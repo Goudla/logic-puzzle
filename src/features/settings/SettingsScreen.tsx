@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Platform, Switch, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Button, IconButton, Screen, Words } from '../../ui/kit';
 import { type Settings, useProgress } from '../progress';
@@ -23,7 +23,7 @@ export function SettingsScreen() {
       {rows.map(([key, name, about]) => (
         <View key={key} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
           <View style={{ flex: 1 }}><Words>{name}</Words>{!!about && <Words kind="small" colour={colours.quiet}>{about}</Words>}</View>
-          <Switch accessibilityLabel={name} value={settings[key]} onValueChange={(on) => change({ [key]: on })} trackColor={{ true: colours.action, false: colours.line }} thumbColor={colours.page} />
+          <Switch accessibilityLabel={name} value={settings[key]} onValueChange={(on) => change({ [key]: on })} trackColor={{ true: colours.action, false: colours.line }} thumbColor={colours.page} {...(Platform.OS === 'web' ? { activeThumbColor: colours.page } : null)} />
         </View>
       ))}
       <Words kind="small" colour={colours.quiet} style={{ marginVertical: 20 }}>No ads, no accounts, nothing collected. Everything stays on this device.</Words>

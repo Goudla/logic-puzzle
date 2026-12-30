@@ -16,9 +16,9 @@ export function Words({ kind = 'body', colour, style, children, live }: { kind?:
   );
 }
 
-export function Screen({ children, scroll = false, colour }: { children: ReactNode; scroll?: boolean; colour?: string }) {
+export function Screen({ children, scroll = false, wide = false, colour }: { children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
-  const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
+  const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
   return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page }}>{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
 

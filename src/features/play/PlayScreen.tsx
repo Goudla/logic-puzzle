@@ -21,7 +21,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const { colours } = theme;
   const screen = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { board: width, tray } = layout(screen.width, screen.height - insets.top - insets.bottom);
+  const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, screen.height - insets.top - insets.bottom);
   const { session, hint, seconds, open, tick, tap, place, note } = usePlay();
   const settings = useProgress((p) => p.settings);
   const seenRules = useProgress((p) => p.seenRules);
@@ -50,8 +50,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const coached = slot.kind === 'level' && slot.n === 1 && !seenRules && status === 'playing';
   const shown = coached ? findHint(session, true) : hint?.found;
 
-  return (
-    <Screen colour={won ? colours.stage : colours.page}>
+  const top = (
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}>
         <View style={{ width: 92, alignItems: 'flex-start' }}><IconButton icon="back" label="Home" onPress={() => router.dismissTo('/')} /></View>
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -66,19 +66,29 @@ export function PlayScreen({ slot }: { slot: Slot }) {
         <RuleSigns size={30} />
         <Left session={session} />
       </Pressable>
+    </>
+  );
+  const middle = (
+    <View style={{ alignSelf: 'center', marginTop: 4, padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.style === 'blobs' ? colours.tray : undefined }}>
+      <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, coached || hint?.stage === 'why') : null}
+        patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} />
+    </View>
+  );
+  const panel = (
+    <View style={{ flex: 1, justifyContent: 'center', paddingTop: 10, minHeight: 150 }}>
+      {won ? <Won session={session} seconds={seconds} next={next} day={slot.kind === 'day'} />
+        : status === 'outOfLives' ? <OutOfLives />
+        : coached ? <Coach session={session} />
+        : hint ? <HintCard hint={hint.found} why={hint.stage === 'why'} size={board.size} />
+        : <Tools session={session} />}
+    </View>
+  );
 
-      <View style={{ alignSelf: 'center', marginTop: 4, padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.style === 'blobs' ? colours.tray : undefined }}>
-        <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, coached || hint?.stage === 'why') : null}
-          patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} />
-      </View>
-
-      <View style={{ flex: 1, justifyContent: 'center', paddingTop: 10, minHeight: 150 }}>
-        {won ? <Won session={session} seconds={seconds} next={next} day={slot.kind === 'day'} />
-          : status === 'outOfLives' ? <OutOfLives />
-          : coached ? <Coach session={session} />
-          : hint ? <HintCard hint={hint.found} why={hint.stage === 'why'} size={board.size} />
-          : <Tools session={session} />}
-      </View>
+  return (
+    <Screen colour={won ? colours.stage : colours.page} wide={beside}>
+      {beside
+        ? <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>{middle}<View style={{ flex: 1, maxWidth: 420, alignSelf: 'stretch', maxHeight: 640, marginVertical: 'auto' }}>{top}{panel}</View></View>
+        : <>{top}{middle}{panel}</>}
       {rules && <Rules close={() => setRules(false)} />}
     </Screen>
   );
