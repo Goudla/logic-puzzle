@@ -1,5 +1,12 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { Mood, Theme } from '../types';
+import note from './sounds/note.wav';
+import clear from './sounds/clear.wav';
+import undo from './sounds/undo.wav';
+import right from './sounds/right.wav';
+import wrong from './sounds/wrong.wav';
+import outOfLives from './sounds/outOfLives.wav';
+import won from './sounds/won.wav';
 
 const INK = '#1f2430';
 const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58' };
@@ -36,6 +43,6 @@ export const plain: Theme = {
   type: { title: { fontWeight: '800' }, body: { fontWeight: '400' }, number: { fontWeight: '700' } },
   Piece: Counter,
   Hero: Counter,
-  sounds: {},
+  sounds: { note, clear, undo, right, wrong, outOfLives, won },
   fonts: {},
 };

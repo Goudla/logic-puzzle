@@ -28,6 +28,17 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   expect(problems).toEqual([]);
 });
 
+test('the first level teaches itself and can be skipped', async ({ page }) => {
+  await page.goto('/play/1');
+  await expect(page.getByText('Tap the marked squares')).toBeVisible();
+  await page.getByRole('button', { name: 'Rule out' }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByText('Tap the marked squares')).toBeHidden();
+  await page.reload();
+  await expect(page.getByTestId('board')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeHidden();
+});
+
 test('marks, wrong tries, lives and undo', async ({ page }) => {
   await page.goto('/play/1');
   const board = levelBoard(1, 8);
@@ -69,6 +80,7 @@ test('a half-played board is still there after closing', async ({ page }) => {
 
 test('hints alone finish a level, by keyboard', async ({ page }) => {
   await page.goto('/play/1');
+  await page.getByRole('button', { name: 'Skip' }).press('Enter');
   const [hint, next] = [page.getByRole('button', { name: 'Hint' }), page.getByRole('button', { name: 'Next level' })];
   const [why, doIt] = [page.getByRole('button', { name: 'Show me why' }), page.getByRole('button', { name: 'Do it' })];
   for (let n = 0; n < 60; n++) {

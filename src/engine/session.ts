@@ -91,12 +91,14 @@ export function restart(s: Session): Session {
   return act(s, { cells: fresh.cells, lives: LIVES, run: 0, bestRun: 0, score: 0 }, { kind: 'restart' });
 }
 
-/** What to look at next. The same board always gives the same hint. */
-export function findHint(s: Session): Hint | null {
+/** What to look at next. The same board always gives the same hint. Teaching shows every blocked cell first. */
+export function findHint(s: Session, teaching = false): Hint | null {
   if (s.status !== 'playing') return null;
   const wrong = notesOf(s).filter((c) => s.board.solution.includes(c));
   if (wrong.length) return { kind: 'fix', cells: wrong };
-  const step = new Reasoner(s.board).next({ pieces: new Set(piecesOf(s)), notes: new Set(notesOf(s)) }, 6);
+  const reasoner = new Reasoner(s.board);
+  const marks = { pieces: new Set(piecesOf(s)), notes: new Set(notesOf(s)) };
+  const step = (teaching && reasoner.blocked(marks)) || reasoner.next(marks, 6);
   return step && { kind: 'step', step };
 }
 

@@ -4,8 +4,8 @@ import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
-import { LIVES, type Hint, type Session, regionsLeft } from '../../engine/session';
-import { buzz } from '../../lib/feedback';
+import { LIVES, type Hint, type Session, findHint, regionsLeft } from '../../engine/session';
+import { feel } from '../../lib/feedback';
 import { type Theme, useTheme } from '../../theme';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, IconButton, Screen, Sheet, Words } from '../../ui/kit';
@@ -26,6 +26,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const { session, hint, seconds, open, tick, tap, place, note } = usePlay();
   const settings = useProgress((p) => p.settings);
   const still = useReducedMotion() || settings.lessMovement;
+  const seenRules = useProgress((p) => p.seenRules);
   const [rules, setRules] = useState(false);
   const slotKey = slot.kind === 'level' ? slot.n : slot.date;
 
@@ -38,14 +39,16 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   }, [tick]);
 
   useEffect(() => {
-    if (!session?.turn || !settings.vibration) return;
+    if (!session?.turn) return;
     const { kind } = session.event;
-    if (kind !== 'start' && kind !== 'redo' && kind !== 'goOn' && kind !== 'restart') buzz(kind);
+    if (kind !== 'start' && kind !== 'redo' && kind !== 'goOn' && kind !== 'restart') feel(kind, theme.sounds, settings);
   }, [session?.turn]);
 
   const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${slot.n + 1}`) : router.dismissTo('/')), [slot]);
   if (!session) return <Screen>{null}</Screen>;
   const { board, status } = session;
+  const coached = slot.kind === 'level' && slot.n === 1 && !seenRules;
+  const shown = coached ? findHint(session, true) : hint?.found;
 
   return (
     <Screen>
@@ -64,12 +67,12 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       <Left session={session} />
 
       <View style={{ alignItems: 'center', marginTop: 10, marginHorizontal: -8 }}>
-        <Board board={board} cells={session.cells} width={width} event={session.event} pointer={hint && pointerOf(hint.found, hint.stage === 'why')} patterns={settings.patterns} still={still}
+        <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, coached || hint?.stage === 'why') : null} patterns={settings.patterns} still={still}
           won={status === 'won'} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} />
       </View>
 
       <View style={{ flex: 1, justifyContent: 'space-evenly', minHeight: 170 }}>
-        {hint ? <HintCard hint={hint.found} why={hint.stage === 'why'} size={board.size} /> : <Feedback session={session} />}
+        {coached && status === 'playing' ? <Coach session={session} /> : hint ? <HintCard hint={hint.found} why={hint.stage === 'why'} size={board.size} /> : <Feedback session={session} />}
         <Tools />
       </View>
 
@@ -115,6 +118,24 @@ function Feedback({ session }: { session: Session }) {
   const { event, run } = session;
   const says = event.kind === 'wrong' ? words.wrong : event.kind === 'right' && run > 1 ? `${run} in a row` : session.turn ? '' : 'Tap to cross out. Double tap to place.';
   return <View style={{ minHeight: 28 }}><Words live kind="number" colour={event.kind === 'wrong' ? colours.wrong : colours.ink} style={{ textAlign: 'center' }}>{says}</Words></View>;
+}
+
+/** The first level explains itself: what the next reason is, and what to do with a finger. */
+function Coach({ session }: { session: Session }) {
+  const theme = useTheme();
+  const seen = useProgress((p) => p.rulesSeen);
+  const hint = findHint(session, true);
+  if (!hint) return null;
+  const act = hint.kind === 'fix' ? 'Tap it again to clear it.' : hint.step.place === undefined ? 'Tap the marked squares to cross them out, or slide across them.' : `Double tap it to place the ${theme.words.piece.one}.`;
+  return (
+    <View style={{ backgroundColor: theme.colours.card, borderRadius: 18, padding: 14, gap: 6 }}>
+      <Words live>{session.event.kind === 'wrong' ? `${theme.words.wrong}. Undo gives the life back.` : hintWords(theme, session.board.size, hint, 'why')}</Words>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Words style={{ flex: 1, fontWeight: '700' }}>{act}</Words>
+        <Pressable accessibilityRole="button" onPress={seen} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}><Words kind="small" style={{ textDecorationLine: 'underline' }}>Skip</Words></Pressable>
+      </View>
+    </View>
+  );
 }
 
 function HintCard({ hint, why, size }: { hint: Hint; why: boolean; size: number }) {

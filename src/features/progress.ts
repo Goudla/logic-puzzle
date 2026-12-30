@@ -47,7 +47,7 @@ export const useProgress = create<Progress>((set, get) => {
       // Playing an old level again changes nothing.
       if (level !== now.level) return;
       const streak = now.streak + 1;
-      keep({ level: level + 1, score: now.score + score, streak, bestStreak: Math.max(streak, now.bestStreak) });
+      keep({ seenRules: true, level: level + 1, score: now.score + score, streak, bestStreak: Math.max(streak, now.bestStreak) });
     },
     loseStreak: () => keep({ streak: 0 }),
     finishDay: (date, result) => { if (!get().days[date]) keep({ days: { ...get().days, [date]: result } }); },

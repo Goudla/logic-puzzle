@@ -47,7 +47,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "sounds": "tsx scripts/make-sounds.ts"
   },
   "private": true,
   "license": "MIT"

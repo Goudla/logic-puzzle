@@ -64,6 +64,11 @@ export class Reasoner {
     return null;
   }
 
+  /** Idea 1 on its own, for teaching it before anything is built on it. */
+  blocked(marks: Marks): Step | null {
+    return best(this.pieceRulesOut(marks));
+  }
+
   private pieceRulesOut(marks: Marks): Step[] {
     return [...marks.pieces].flatMap((p) => {
       const ruleOut = [...this.sees[p]].filter((c) => !marks.notes.has(c) && !marks.pieces.has(c)).sort(byNumber);
