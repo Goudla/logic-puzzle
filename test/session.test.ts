@@ -73,6 +73,18 @@ describe('helpers', () => {
     expect(s.helps.ruleOut).toBeGreaterThan(3);
   });
 
+  test('ruling out always has something to cross out until every wrong square is crossed', () => {
+    for (const n of [1, 12, 93]) {
+      const b = levelBoard(n, 10);
+      let s = b.solution.slice(0, 2).reduce((at, c) => game.place(at, c), game.start(b));
+      while ([...s.cells].some((c, i) => c === '.' && !b.solution.includes(i))) {
+        const next = game.ruleOutAFew(s);
+        expect(next).not.toBe(s);
+        s = next;
+      }
+    }
+  });
+
   test('placing one is always right, scores nothing and keeps the run', () => {
     let s = game.place(game.start(board), board.solution[2]);
     s = game.placeOne(s);

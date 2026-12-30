@@ -4,6 +4,7 @@ import { dailyBoard, levelBoard } from '../../content/boards';
 import { pack, unpack } from '../../content/pack';
 import * as game from '../../engine/session';
 import { forget, load, save } from '../../lib/storage';
+import type { Spot } from './Board';
 import { useProgress } from '../progress';
 
 export type Slot = { readonly kind: 'level'; readonly n: number } | { readonly kind: 'day'; readonly date: string };
@@ -21,6 +22,8 @@ const Saved = Snapshot.extend({
 
 /** Two taps on a cell closer together than this place a piece. */
 export const DOUBLE_TAP = 320;
+/** A second tap that slips over the edge into the next cell still belongs to the first. Two cells tapped on purpose are further apart. */
+const near = (a?: Spot, b?: Spot) => !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) < 14;
 export type HintStage = 'where' | 'why';
 
 type Play = {
@@ -29,7 +32,7 @@ type Play = {
   hint: { readonly found: game.Hint; readonly stage: HintStage } | null;
   seconds: number;
   open(slot: Slot, largest: number): Promise<void>;
-  tap(cell: number, now?: number): void;
+  tap(cell: number, spot?: Spot, now?: number): void;
   place(cell: number): void;
   note(cells: readonly number[], on: boolean): void;
   undo(): void;
@@ -45,7 +48,7 @@ type Play = {
 };
 
 export const usePlay = create<Play>((set, get) => {
-  let lastTap: { cell: number; at: number; before: game.Session } | null = null;
+  let lastTap: { cell: number; spot?: Spot; at: number; before: game.Session } | null = null;
 
   const move = (change: (s: game.Session) => game.Session) => {
     const { session, slot, seconds } = get();
@@ -81,16 +84,16 @@ export const usePlay = create<Play>((set, get) => {
         set({ session: { ...rest, board: unpack(line), status: rest.lives > 0 ? 'playing' : 'outOfLives', event: { kind: 'start' }, turn: 0 }, seconds });
       } else set({ session: game.start(board) });
     },
-    tap: (cell, now = Date.now()) => {
+    tap: (cell, spot, now = Date.now()) => {
       const { session } = get();
       if (!session) return;
-      if (lastTap && lastTap.cell === cell && now - lastTap.at < DOUBLE_TAP) {
+      if (lastTap && now - lastTap.at < DOUBLE_TAP && (lastTap.cell === cell || near(lastTap.spot, spot))) {
         // The first tap already noted the cell. Take that back, so the two taps are one act.
-        const { before } = lastTap;
+        const { before, cell: meant } = lastTap;
         lastTap = null;
-        return move(() => ({ ...game.place(before, cell, options()), turn: session.turn + 1 }));
+        return move(() => ({ ...game.place(before, meant, options()), turn: session.turn + 1 }));
       }
-      lastTap = { cell, at: now, before: session };
+      lastTap = { cell, spot, at: now, before: session };
       move((s) => game.note(s, [cell], s.cells[cell] === '.'));
     },
     place: (cell) => move((s) => game.place(s, cell, options())),

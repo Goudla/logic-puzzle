@@ -9,17 +9,22 @@ const paths = {
   placeOne: 'M12 3V13M8 9.5L12 13.5L16 9.5M5 17H19V21H5Z',
   settings: 'M4 7H14M18 7H20M4 17H6M10 17H20M16 5V9M8 15V19',
   day: 'M4 6H20V20H4ZM4 10.5H20M8 3V7M16 3V7',
-  life: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7A4.5 4.5 0 0 1 21 8.5C21 11.5 19 15 12 20Z',
+next: 'M9 5L16 12L9 19',
   close: 'M6 6L18 18M18 6L6 18',
   rules: 'M9 9A3 3 0 1 1 12 12.5V14M12 18V18.01',
   tick: 'M5 13L10 18L19 7',
 } as const;
 export type IconName = keyof typeof paths;
 
-export function Icon({ name, size = 24, colour, fill = 'none' }: { name: IconName; size?: number; colour: string; fill?: string }) {
+export function Icon({ name, size = 24, colour }: { name: IconName; size?: number; colour: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <Path d={paths[name]} stroke={colour} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill={fill} />
+      <Path d={paths[name]} stroke={colour} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </Svg>
   );
+}
+
+/** A life, in whatever shape the theme gives it. An empty one keeps its outline. */
+export function Life({ path, full, colour, edge = colour, size = 28 }: { path: string; full: boolean; colour: string; edge?: string; size?: number }) {
+  return <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><Path d={path} fill={full ? colour : 'none'} stroke={edge} strokeWidth={1.8} strokeLinejoin="round" strokeDasharray={full ? undefined : '2.5 2.5'} /></Svg>;
 }

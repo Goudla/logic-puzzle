@@ -21,7 +21,7 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   await expect(page.getByRole('heading', { name: 'Level 2' })).toBeVisible();
   await finish(page, 2);
   await expect(page.getByRole('button', { name: 'Next level' })).toBeVisible();
-  await page.getByText('Home', { exact: true }).click();
+  await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByRole('button', { name: 'Play level 3' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Play level 3' })).toBeVisible();
@@ -31,16 +31,16 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
 test('the first level teaches itself and can be skipped', async ({ page }) => {
   await page.goto('/play/1');
   await expect(page.getByText('Tap the marked squares')).toBeVisible();
-  await page.getByRole('button', { name: 'Rule out' }).click();
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByText('Tap the marked squares')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId('board')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Skip' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
 });
 
 test('marks, wrong tries, lives and undo', async ({ page }) => {
   await page.goto('/play/1');
+  await page.getByRole('button', { name: 'Skip' }).click();
   const board = levelBoard(1, 8);
   const free = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
   await cell(page, free[0]).click();
@@ -68,6 +68,7 @@ test('marks, wrong tries, lives and undo', async ({ page }) => {
 
 test('a half-played board is still there after closing', async ({ page }) => {
   await page.goto('/play/1');
+  await page.getByRole('button', { name: 'Skip' }).click();
   await page.getByRole('button', { name: 'Place one' }).click();
   const before = await page.getByTestId('board').innerText();
   const labels = () => page.locator('[data-testid^="cell-"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
@@ -84,9 +85,9 @@ test('hints alone finish a level, by keyboard', async ({ page }) => {
   const [hint, next] = [page.getByRole('button', { name: 'Hint' }), page.getByRole('button', { name: 'Next level' })];
   const [why, doIt] = [page.getByRole('button', { name: 'Show me why' }), page.getByRole('button', { name: 'Do it' })];
   for (let n = 0; n < 60; n++) {
-    await hint.press('Enter');
-    await expect(why.or(next)).toBeVisible();
+    await expect(hint.or(next)).toBeVisible();
     if (await next.isVisible()) break;
+    await hint.press('Enter');
     await why.press('Enter');
     await doIt.press('Enter');
     await expect(doIt).toBeHidden();

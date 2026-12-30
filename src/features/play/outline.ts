@@ -1,12 +1,8 @@
 import type { Board } from '../../engine/board';
 
 /** The lines between regions, as one path. `cell` is the width of a cell in points. */
-export function regionLines({ size, regions }: Pick<Board, 'size' | 'regions'>, cell: number, wobble = 0): string {
-  const point = (r: number, c: number) => {
-    const inside = r > 0 && c > 0 && r < size && c < size;
-    const shift = (salt: number) => (inside ? (noise(r * 31 + c * 17 + salt + regions[(r - 1) * size + c - 1]) - 0.5) * 2 * wobble * cell : 0);
-    return [c * cell + shift(1), r * cell + shift(2)].map((n) => +n.toFixed(2)).join(' ');
-  };
+export function regionLines({ size, regions }: Pick<Board, 'size' | 'regions'>, cell: number): string {
+  const point = (r: number, c: number) => `${+(c * cell).toFixed(2)} ${+(r * cell).toFixed(2)}`;
   const parts: string[] = [];
   const run = (differs: (step: number) => boolean, at: (step: number) => string) => {
     for (let i = 0; i < size; ) {
@@ -28,9 +24,4 @@ export function cellAt(size: number, cell: number, x: number, y: number): number
   const c = Math.floor(x / cell);
   const r = Math.floor(y / cell);
   return r < 0 || c < 0 || r >= size || c >= size ? null : r * size + c;
-}
-
-function noise(n: number): number {
-  const x = Math.sin(n * 127.1) * 43758.5453;
-  return x - Math.floor(x);
 }

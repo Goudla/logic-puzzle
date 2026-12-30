@@ -119,8 +119,9 @@ export function ruleOutAFew(s: Session, howMany = 3): Session {
   const pieces = new Set(piecesOf(s));
   const notes = new Set(notesOf(s).filter((c) => !s.board.solution.includes(c)));
   const found: number[] = [];
-  while (found.length < howMany && pieces.size < s.board.size) {
-    const step = reasoner.next({ pieces, notes }, 6);
+  while (found.length < howMany) {
+    // What the pieces already block comes first. After that, what the harder reasons would show.
+    const step = reasoner.blocked({ pieces, notes }) ?? (pieces.size < s.board.size ? reasoner.next({ pieces, notes }, 6) : null);
     if (!step) break;
     apply(step, pieces, notes);
     found.push(...step.ruleOut.filter((c) => s.cells[c] === '.'));

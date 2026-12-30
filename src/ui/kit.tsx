@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import { Modal, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -17,10 +16,10 @@ export function Words({ kind = 'body', colour, style, children, live }: { kind?:
   );
 }
 
-export function Screen({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = false, colour }: { children: ReactNode; scroll?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colours.page }}>{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page }}>{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
 
 export function Button({ label, onPress, quiet = false, icon, style }: { label: string; onPress(): void; quiet?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
@@ -28,7 +27,7 @@ export function Button({ label, onPress, quiet = false, icon, style }: { label: 
   const ink = quiet ? colours.ink : colours.onAction;
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 56, borderRadius: 18, paddingHorizontal: 22, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.card : colours.action, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
+      style={({ pressed }) => [{ minHeight: 56, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.page : colours.action, borderWidth: quiet ? 2 : 0, borderColor: colours.ink, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
       {icon && <Icon name={icon} colour={ink} />}
       <Text maxFontSizeMultiplier={1.5} style={[type.title, { fontSize: 20, lineHeight: 26, color: ink, textAlign: 'center' }]}>{label}</Text>
     </Pressable>
@@ -44,13 +43,15 @@ export function IconButton({ icon, label, onPress, children }: { icon: IconName;
   );
 }
 
-/** A panel over the board. The board stays in view behind it. */
-export function Sheet({ children }: { children: ReactNode }) {
+/** A card over the whole screen. The rest is out of reach until it closes. */
+export function Popup({ children, close }: { children: ReactNode; close(): void }) {
   const { colours } = useTheme();
   return (
-    <View accessibilityViewIsModal style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end' }}>
-      <Animated.View entering={FadeIn.duration(160)} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.45 }} />
-      <Animated.View entering={SlideInDown.duration(260)} style={{ backgroundColor: colours.page, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: 32, gap: 14, alignItems: 'center' }}>{children}</Animated.View>
-    </View>
+    <Modal transparent animationType="fade" onRequestClose={close}>
+      <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
+        <View style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
+        <View style={{ backgroundColor: colours.page, borderRadius: 28, padding: 22, gap: 16, width: '100%', maxWidth: 460, alignSelf: 'center' }}>{children}</View>
+      </View>
+    </Modal>
   );
 }
