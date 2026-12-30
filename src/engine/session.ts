@@ -1,0 +1,162 @@
+import { apply, type Idea, Reasoner, type Step } from './ideas';
+import type { PlayBoard } from './level-path';
+
+/**
+ * One board being played. Plain data and pure functions: no screen, sound, storage or theme.
+ * Cells are one letter each, so a session is small to save:
+ * `.` empty, `n` noted, `w` a wrong try (stays noted), `p` piece, `g` piece given at the start.
+ */
+export type Snapshot = { readonly cells: string; readonly lives: number; readonly run: number; readonly bestRun: number; readonly score: number };
+export type Help = 'hint' | 'ruleOut' | 'placeOne';
+export type Status = 'playing' | 'outOfLives' | 'won';
+
+export type GameEvent =
+  | { readonly kind: 'start' | 'undo' | 'redo' | 'goOn' | 'restart' }
+  | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[] }
+  | { readonly kind: 'right' | 'wrong' | 'outOfLives' | 'won'; readonly cells: readonly number[] };
+
+export type Session = Snapshot & {
+  readonly board: PlayBoard;
+  readonly past: readonly Snapshot[];
+  readonly future: readonly Snapshot[];
+  readonly helps: Readonly<Record<Help, number>>;
+  readonly status: Status;
+  /** The last thing that happened, for movement and sound. `turn` goes up with each one. */
+  readonly event: GameEvent;
+  readonly turn: number;
+};
+
+export const LIVES = 3;
+
+export type Hint =
+  /** Something noted is wrong, so sort that out first. */
+  | { readonly kind: 'fix'; readonly cells: readonly number[] }
+  | { readonly kind: 'step'; readonly step: Step };
+
+export function start(board: PlayBoard): Session {
+  const cells = board.regions.map((_, i) => (board.givens.includes(i) ? 'g' : '.')).join('');
+  return { board, cells, lives: LIVES, run: 0, bestRun: 0, score: 0, past: [], future: [], helps: { hint: 0, ruleOut: 0, placeOne: 0 }, status: 'playing', event: { kind: 'start' }, turn: 0 };
+}
+
+export const isPiece = (letter: string) => letter === 'p' || letter === 'g';
+export const isNoted = (letter: string) => letter === 'n' || letter === 'w';
+export const piecesOf = (s: Pick<Session, 'cells'>) => [...s.cells].flatMap((c, i) => (isPiece(c) ? [i] : []));
+const notesOf = (s: Pick<Session, 'cells'>) => [...s.cells].flatMap((c, i) => (isNoted(c) ? [i] : []));
+
+/** One tap, or one whole drag. Only empty cells can be noted and only the player's own notes cleared. */
+export function note(s: Session, cells: readonly number[], on: boolean): Session {
+  const touched = [...new Set(cells)].filter((c) => s.cells[c] === (on ? '.' : 'n'));
+  if (s.status !== 'playing' || !touched.length) return s;
+  return act(s, { cells: write(s.cells, touched, on ? 'n' : '.') }, { kind: on ? 'note' : 'clear', cells: touched });
+}
+
+/** Places a piece. It is checked at once. */
+export function place(s: Session, cell: number, options: { noteAround?: boolean; helped?: boolean } = {}): Session {
+  if (s.status !== 'playing' || isPiece(s.cells[cell]) || s.cells[cell] === 'w') return s;
+  if (!s.board.solution.includes(cell)) {
+    const lives = s.lives - 1;
+    return act(s, { cells: write(s.cells, [cell], 'w'), lives, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] });
+  }
+  let cells = write(s.cells, [cell], 'p');
+  if (options.noteAround) {
+    const seen = new Reasoner(s.board).sees[cell];
+    cells = write(cells, [...seen].filter((c) => cells[c] === '.'), 'n');
+  }
+  const run = options.helped ? s.run : s.run + 1;
+  const won = piecesOf({ cells }).length === s.board.size;
+  const points = options.helped ? 0 : 100 + 20 * Math.min(run - 1, 5);
+  return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? 50 * s.lives : 0) }, { kind: won ? 'won' : 'right', cells: [cell] });
+}
+
+/** Steps back over one act. A wrong try gives its life back. */
+export function undo(s: Session): Session {
+  const back = s.past.at(-1);
+  if (!back || s.status === 'won') return s;
+  return { ...s, ...back, past: s.past.slice(0, -1), future: [snapshot(s), ...s.future], status: statusOf(s.board, back), event: { kind: 'undo' }, turn: s.turn + 1 };
+}
+
+export function redo(s: Session): Session {
+  const [next, ...future] = s.future;
+  if (!next || s.status === 'won') return s;
+  return { ...s, ...next, past: [...s.past, snapshot(s)], future, status: statusOf(s.board, next), event: { kind: 'redo' }, turn: s.turn + 1 };
+}
+
+/** Three new lives, free, on the same board. */
+export function goOn(s: Session): Session {
+  return s.status === 'outOfLives' ? act(s, { lives: LIVES }, { kind: 'goOn' }) : s;
+}
+
+export function restart(s: Session): Session {
+  const fresh = start(s.board);
+  return act(s, { cells: fresh.cells, lives: LIVES, run: 0, bestRun: 0, score: 0 }, { kind: 'restart' });
+}
+
+/** What to look at next. The same board always gives the same hint. */
+export function findHint(s: Session): Hint | null {
+  if (s.status !== 'playing') return null;
+  const wrong = notesOf(s).filter((c) => s.board.solution.includes(c));
+  if (wrong.length) return { kind: 'fix', cells: wrong };
+  const step = new Reasoner(s.board).next({ pieces: new Set(piecesOf(s)), notes: new Set(notesOf(s)) }, 6);
+  return step && { kind: 'step', step };
+}
+
+export function countHint(s: Session): Session {
+  return { ...s, helps: { ...s.helps, hint: s.helps.hint + 1 } };
+}
+
+/** Does the hint for the player. */
+export function takeHint(s: Session, hint: Hint): Session {
+  if (hint.kind === 'fix') return note(s, hint.cells, false);
+  return hint.step.place === undefined ? note(s, hint.step.ruleOut, true) : place(s, hint.step.place, { helped: true });
+}
+
+/** Notes a few cells that can't hold a piece, those the next reasons would rule out. */
+export function ruleOutAFew(s: Session, howMany = 3): Session {
+  if (s.status !== 'playing') return s;
+  const reasoner = new Reasoner(s.board);
+  const pieces = new Set(piecesOf(s));
+  const notes = new Set(notesOf(s).filter((c) => !s.board.solution.includes(c)));
+  const found: number[] = [];
+  while (found.length < howMany && pieces.size < s.board.size) {
+    const step = reasoner.next({ pieces, notes }, 6);
+    if (!step) break;
+    apply(step, pieces, notes);
+    found.push(...step.ruleOut.filter((c) => s.cells[c] === '.'));
+  }
+  const next = note(s, found.slice(0, howMany), true);
+  return next === s ? s : { ...next, helps: { ...s.helps, ruleOut: s.helps.ruleOut + 1 } };
+}
+
+/** Places one right piece, the one the next reasons lead to. */
+export function placeOne(s: Session, options: { noteAround?: boolean } = {}): Session {
+  if (s.status !== 'playing') return s;
+  const reasoner = new Reasoner(s.board);
+  const pieces = new Set(piecesOf(s));
+  const notes = new Set(notesOf(s).filter((c) => !s.board.solution.includes(c)));
+  for (;;) {
+    const step = reasoner.next({ pieces, notes }, 6);
+    const cell = step ? step.place : s.board.solution.find((c) => !pieces.has(c));
+    if (cell !== undefined) return { ...place(s, cell, { ...options, helped: true }), helps: { ...s.helps, placeOne: s.helps.placeOne + 1 } };
+    apply(step!, pieces, notes);
+  }
+}
+
+/** Regions that still need a piece, for the row of regions under the rules. */
+export function regionsLeft(s: Session): number[] {
+  const done = new Set(piecesOf(s).map((c) => s.board.regions[c]));
+  return Array.from({ length: s.board.size }, (_, i) => i).filter((r) => !done.has(r));
+}
+
+export const hardestIdea = (board: PlayBoard) => (board.level + 1) as Idea;
+
+const snapshot = ({ cells, lives, run, bestRun, score }: Snapshot): Snapshot => ({ cells, lives, run, bestRun, score });
+const statusOf = (board: PlayBoard, at: Snapshot): Status => (piecesOf(at).length === board.size ? 'won' : at.lives <= 0 ? 'outOfLives' : 'playing');
+function act(s: Session, change: Partial<Snapshot>, event: GameEvent): Session {
+  const next = { ...s, ...change };
+  return { ...next, past: [...s.past, snapshot(s)], future: [], status: statusOf(s.board, next), event, turn: s.turn + 1 };
+}
+function write(cells: string, at: readonly number[], letter: string): string {
+  const out = [...cells];
+  for (const c of at) out[c] = letter;
+  return out.join('');
+}

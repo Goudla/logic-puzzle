@@ -1,0 +1,102 @@
+import { describe, expect, test } from 'vitest';
+import { levelBoard } from '../src/content/boards';
+import { randomFrom } from '../src/engine/generate';
+import * as game from '../src/engine/session';
+
+const board = levelBoard(12, 10);
+const wrongCells = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
+
+describe('marking', () => {
+  test('a tap or a drag is one act, and leaves pieces and wrong tries alone', () => {
+    let s = game.place(game.start(board), board.solution[0]);
+    s = game.place(s, wrongCells[0]);
+    const before = s.cells;
+    s = game.note(s, board.regions.map((_, i) => i), true);
+    expect(s.cells[board.solution[0]]).toBe('p');
+    expect(s.cells[wrongCells[0]]).toBe('w');
+    expect(s.cells).not.toContain('.');
+    expect(game.undo(s).cells).toBe(before);
+  });
+});
+
+describe('placing', () => {
+  test('a right piece stays and builds a run', () => {
+    let s = game.start(board);
+    for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
+    expect(s.run).toBe(3);
+    expect(s.score).toBe(100 + 120 + 140);
+    expect(game.note(s, [board.solution[0]], false)).toBe(s);
+  });
+
+  test('a wrong one costs a life, ends the run, stays noted, and cannot cost twice', () => {
+    let s = game.place(game.start(board), board.solution[0]);
+    s = game.place(s, wrongCells[3]);
+    expect(s).toMatchObject({ lives: 2, run: 0, event: { kind: 'wrong', cells: [wrongCells[3]] } });
+    expect(game.place(s, wrongCells[3])).toBe(s);
+  });
+
+  test('undoing a wrong one gives the life back', () => {
+    const s = game.place(game.start(board), wrongCells[3]);
+    expect(game.undo(s)).toMatchObject({ lives: 3, cells: game.start(board).cells });
+  });
+
+  test('with no lives left the board waits, and going on is free', () => {
+    let s = game.start(board);
+    for (const c of wrongCells.slice(0, 3)) s = game.place(s, c);
+    expect(s).toMatchObject({ status: 'outOfLives', lives: 0 });
+    expect(game.place(s, board.solution[0])).toBe(s);
+    const on = game.goOn(s);
+    expect(on).toMatchObject({ status: 'playing', lives: 3, cells: s.cells });
+    expect(game.restart(s)).toMatchObject({ status: 'playing', lives: 3, cells: game.start(board).cells });
+  });
+
+  test('the last right piece finishes the board', () => {
+    let s = game.start(board);
+    for (const c of board.solution) s = game.place(s, c);
+    expect(s).toMatchObject({ status: 'won', event: { kind: 'won' } });
+    expect(game.undo(s)).toBe(s);
+  });
+});
+
+describe('helpers', () => {
+  test('hints alone finish it, even after wrong notes', () => {
+    let s = game.note(game.start(board), board.solution, true);
+    expect(game.findHint(s)).toMatchObject({ kind: 'fix' });
+    for (let n = 0; n < 200 && s.status === 'playing'; n++) s = game.takeHint(s, game.findHint(s)!);
+    expect(s).toMatchObject({ status: 'won', lives: 3 });
+  });
+
+  test('ruling out never hides a right cell', () => {
+    let s = game.start(board);
+    for (let n = 0; n < 40; n++) s = game.ruleOutAFew(s);
+    for (const c of board.solution) expect(s.cells[c]).not.toBe('n');
+    expect(s.helps.ruleOut).toBeGreaterThan(3);
+  });
+
+  test('placing one is always right, scores nothing and keeps the run', () => {
+    let s = game.place(game.start(board), board.solution[2]);
+    s = game.placeOne(s);
+    expect(s).toMatchObject({ run: 1, score: 100, lives: 3 });
+    expect(game.piecesOf(s)).toHaveLength(2);
+  });
+});
+
+test('undoing every act returns the start, and redoing returns the end', () => {
+  const random = randomFrom(5);
+  let s = game.start(board);
+  for (let n = 0; n < 120 && s.status !== 'won'; n++) {
+    const cell = Math.floor(random() * board.size ** 2);
+    const roll = random();
+    s = s.status === 'outOfLives' ? game.goOn(s) : roll < 0.55 ? game.note(s, [cell], s.cells[cell] === '.') : roll < 0.7 && !board.solution.includes(cell) ? game.place(s, cell) : roll < 0.75 ? game.restart(s) : game.ruleOutAFew(s, 1);
+  }
+  const end = s;
+  while (s.past.length) s = game.undo(s);
+  expect(s.cells).toBe(game.start(board).cells);
+  while (s.future.length) s = game.redo(s);
+  expect(s).toMatchObject({ cells: end.cells, lives: end.lives, score: end.score, status: end.status });
+});
+
+test('a session survives being saved as text', () => {
+  const s = game.place(game.start(board), wrongCells[0]);
+  expect(game.undo(JSON.parse(JSON.stringify(s)))).toEqual(game.undo(s));
+});

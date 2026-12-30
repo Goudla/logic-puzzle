@@ -1,0 +1,41 @@
+import Svg, { Circle, Path } from 'react-native-svg';
+import type { Mood, Theme } from '../types';
+
+const INK = '#1f2430';
+const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58' };
+
+/** A counter with a face: as little as a theme can get away with. */
+function Counter({ mood, size }: { mood: Mood; size: number }) {
+  const eyes = mood === 'asleep' ? 'M28 44H40M60 44H72' : null;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Circle cx={50} cy={50} r={42} fill={mood === 'wrong' ? '#e8a598' : '#ffffff'} stroke={INK} strokeWidth={7} />
+      {eyes ? <Path d={eyes} stroke={INK} strokeWidth={7} strokeLinecap="round" /> : <><Circle cx={35} cy={42} r={6} fill={INK} /><Circle cx={65} cy={42} r={6} fill={INK} /></>}
+      <Path d={mouths[mood]} stroke={INK} strokeWidth={7} strokeLinecap="round" fill="none" />
+    </Svg>
+  );
+}
+
+const fills = [['blue', '#a9c8ea'], ['yellow', '#f3dd8c'], ['green', '#b4d8a8'], ['pink', '#f0b9c4'], ['grey', '#cbcfd6'], ['orange', '#f3bd8b'], ['purple', '#c9b8e6'], ['teal', '#9fd6d0'], ['brown', '#d3bba4'], ['white', '#f4f1ea']] as const;
+const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'waves', 'squares', 'chevrons'] as const;
+
+export const plain: Theme = {
+  id: 'plain',
+  words: {
+    app: 'Counters',
+    tagline: 'A logic puzzle',
+    piece: { one: 'counter', many: 'counters', One: 'Counter' },
+    region: { one: 'area', many: 'areas' },
+    wrong: 'Not there',
+    outOfLives: { title: 'No lives left', body: 'Three new ones are free.' },
+    won: ['Solved'],
+  },
+  colours: { page: '#ffffff', card: '#f1f2f5', ink: INK, quiet: '#5a6170', line: '#c5c9d2', action: '#22509c', onAction: '#ffffff', point: '#22509c', wrong: '#a8321f' },
+  regions: fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] })),
+  board: { corner: 4, edge: 3, line: 1, wobble: 0 },
+  type: { title: { fontWeight: '800' }, body: { fontWeight: '400' }, number: { fontWeight: '700' } },
+  Piece: Counter,
+  Hero: Counter,
+  sounds: {},
+  fonts: {},
+};
