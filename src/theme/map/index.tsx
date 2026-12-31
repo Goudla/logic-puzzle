@@ -63,7 +63,7 @@ export const map: Theme = {
     needs: { title: 'A dragon needs', rules: ['its own row and column', 'its own land', 'no neighbours, corners too'] },
     wrong: 'No dragon there',
     life: 'flame', lives: 'flames',
-    outOfLives: { title: 'No flames left', body: 'Tap Keep going for three new ones. They are free.' },
+    outOfLives: { title: 'No flames left', body: 'Three new ones are free, whichever you pick.' },
     praise: ['Toasty', 'On fire', 'Roarsome'],
     lastLife: { title: 'Last flame!', body: 'Take your time.' },
     tidy: { one: 'Well crossed!', all: 'All clear!' },

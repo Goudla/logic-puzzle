@@ -122,7 +122,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const above = (
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} news={news} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={() => use('undo')} room={larger} />
-      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? `Either way, your next contest win is worth ×${contest!.times - 1}, not ×${contest!.times}.` : words.outOfLives.body}</Says>
+      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? `Three new ones are free. In your contest, the next win is ×${contest!.times - 1} instead of ×${contest!.times}.` : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(theme, hint)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
     </View>
@@ -141,7 +141,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const below = (
     <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
       {won ? null
-        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /></View>
+        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" about="Same board" onPress={goOn} style={{ flex: 1.2 }} /><Button quiet label="Start again" about="Empty board" onPress={restart} style={{ flex: 1 }} /></View>
         : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words)); }} />
         : <Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
       {!beside && spare > 60 && status === 'playing' && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? `Tap Undo to get your ${words.life} back.` : session.lives === 1 ? words.lastLife.body : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}

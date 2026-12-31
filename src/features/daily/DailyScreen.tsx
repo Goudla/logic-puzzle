@@ -23,7 +23,7 @@ export function DailyScreen() {
       <Card style={{ marginTop: 12 }}>
         <Words kind="title">{dateOf(now, { weekday: 'long', day: 'numeric', month: 'long' })}</Words>
         <Words>{board ? `${board.size} by ${board.size}, ${levelNames[board.level]}. Everyone gets the same one.` : 'An update has more daily boards. Levels never run out.'}</Words>
-        {!!times.length && <Words kind="number">{days[now] ? `Today: ${clock(days[now].seconds)}. Your fastest: ${clock(Math.min(...times))}` : `Your fastest: ${clock(Math.min(...times))}`}</Words>}
+        {!!times.length && <Words kind="number">{days[now] ? `Today: ${clock(days[now].seconds)}. Your fastest: ${clock(Math.min(...times))}` : `Your fastest ever: ${clock(Math.min(...times))}`}</Words>}
         {board && <Button label={days[now] ? 'Play it again' : 'Play'} quiet={!!days[now]} onPress={() => go(`/daily/${now}`)} />}
       </Card>
       <Month key={monthOf(now)} days={days} now={now} />

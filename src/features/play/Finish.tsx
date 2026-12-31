@@ -81,13 +81,15 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
 /** What the level was worth in the contest, worked out in front of you. */
 function Points({ lives, times, ink }: { lives: number; times: number; ink: string }) {
   const { colours, life, words } = useTheme();
-  const total = usePlayers((p) => me(p).contest?.points ?? 0);
+  const player = usePlayers(me);
+  const total = player.contest?.points ?? 0;
+  const best = !!player.best.length && total > Math.max(...player.best.map((b) => b.points));
   return (
-    <View accessible accessibilityLabel={`${lives} ${lives === 1 ? words.life : words.lives} left, times ${times}: ${lives * times} contest points. ${total} so far`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
+    <View accessible accessibilityLabel={`${lives} ${lives === 1 ? words.life : words.lives} left, times ${times}: ${lives * times} contest points. ${best ? `${total}, your best yet` : `${total} so far`}`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
       <View style={{ flexDirection: 'row' }}>{Array.from({ length: lives }, (_, i) => <Life key={i} path={life} full colour={colours.life} edge={ink} size={24} />)}</View>
       <Words kind="number" colour={ink}>{`× ${times} = ${lives * times}`}</Words>
       <Words colour={ink}>contest points</Words>
-      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{`${total} so far`}</Words>
+      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{best ? `${total}. Your best contest yet!` : `${total} so far`}</Words>
     </View>
   );
 }

@@ -10,7 +10,7 @@ type Inks = { readonly ink: string; readonly paper: string; readonly flame: stri
 /** Every drawing stands on a rim of paper, like the pieces of the map. */
 function Cut({ size, inks, rim, children }: { size: number; inks: Inks; /** The outline of the whole thing. */ rim: string; children: ReactNode }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+    <Svg width={size} height={size} viewBox="-7 -7 114 114" aria-hidden>
       <Path d={rim} fill={inks.paper} stroke={inks.paper} strokeWidth={13} strokeLinejoin="round" strokeLinecap="round" />
       <G stroke={inks.ink} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round">{children}</G>
     </Svg>
@@ -38,7 +38,7 @@ const turns = (n: number) => Array.from({ length: n }, (_, i) => (360 / n) * i);
 /** Rings that leave the middle free. */
 export const framesOf = ({ ink, paper, flame, gold, sea, leaf, stone }: Inks): readonly Drawn[] => {
   const ring = (fill: string, wide = 9) => <><Circle cx={50} cy={50} r={43} fill="none" stroke={ink} strokeWidth={wide + 5} /><Circle cx={50} cy={50} r={43} fill="none" stroke={fill} strokeWidth={wide} /></>;
-  const make = (name: string, inside: ReactNode): Drawn => ({ name, Draw: function Frame({ size }) { return <Svg width={size} height={size} viewBox="-4 -4 108 108" aria-hidden>{inside}</Svg>; } });
+  const make = (name: string, inside: ReactNode): Drawn => ({ name, Draw: function Frame({ size }) { return <Svg width={size} height={size} viewBox="-7 -7 114 114" aria-hidden>{inside}</Svg>; } });
   const round = (n: number, d: string, fill: string, wide = 2.4, off = 0) => turns(n).map((a) => <Path key={a} d={d} transform={`rotate(${a + off} 50 50)`} fill={fill} stroke={ink} strokeWidth={wide} strokeLinejoin="round" strokeLinecap="round" />);
   return [
     make('plain ring', ring(paper, 5)),

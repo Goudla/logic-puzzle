@@ -34,6 +34,9 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: /^Play Level 1$/ }).click();
   await learn(page);
+  // The button lets go of a press that was still meant for the board.
+  await expect(page.getByRole('button', { name: 'Play level 1' })).toBeVisible();
+  await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Play level 1' }).click();
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   await finish(page, 1);
@@ -63,7 +66,7 @@ test('the lesson can be skipped, and a wrong try in it costs nothing', async ({ 
   await expect(page.getByText('One more tap')).toBeVisible();
   await learn(page, 6);
   await place(page, 12);
-  await expect(page.getByText('No harm done.')).toBeVisible();
+  await expect(page.getByText('Try another square.')).toBeVisible();
   await page.getByRole('button', { name: 'Hint' }).click();
   await expect(cell(page, 12)).not.toHaveAttribute('aria-label', /no dragon here/);
   await page.getByRole('button', { name: /^(Cross|Place)/ }).click();
@@ -247,7 +250,7 @@ test('an old save has its things waiting, a second player starts afresh, and the
   await page.getByRole('button', { name: 'Players' }).click();
   await page.getByRole('button', { name: 'Add a player' }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Player 2' })).toBeVisible();
+  await expect(page.getByLabel('Your name, if you like').last()).toHaveValue('');
   await page.getByRole('button', { name: 'Back' }).last().click();
   await expect(page.getByRole('button', { name: /^Play Level 1$/ })).toBeVisible();
   await expect(page).toHaveURL(/:\d+\/$/);

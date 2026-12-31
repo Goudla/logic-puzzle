@@ -71,8 +71,30 @@ test('a contest counts the levels won in it, and another go takes one off what a
   expect(me(players()).contest).toMatchObject({ points: 3, times: 1 });
 });
 
+test('changing players never puts one game in the place of the other, whatever is saved on the way', async () => {
+  kept.set('player.2.progress.v1', JSON.stringify({ ...first, level: 5 }));
+  const stop = usePlayers.subscribe(() => useProgress.getState().see(['face9']));
+  await playAs('2');
+  stop();
+  expect(useProgress.getState().level).toBe(5);
+  expect(JSON.parse(kept.get('player.2.progress.v1')!).level).toBe(5);
+  await playAs('1');
+});
+
+test('a contest that ran out while nobody looked is told once, and then a new one can start', () => {
+  const players = usePlayers.getState;
+  players().startContest(Date.now() - 25 * 3_600_000);
+  usePlayers.setState({ list: players().list.map((p) => (p.id === players().now ? { ...p, contest: { ...p.contest!, points: 12 } } : p)) });
+  players().settleContest(Date.now());
+  expect(me(players())).toMatchObject({ contest: null, over: 12 });
+  players().startContest(Date.now());
+  expect(me(players()).over).toBeNull();
+});
+
 test('removing a player takes away what was kept for them and nothing else, and never the last one', async () => {
   usePlayers.getState().remove('2');
+  // The one who stays keeps their number.
+  expect(nameOf(usePlayers.getState().list, '1')).toBe('Player 1');
   await new Promise((done) => { setTimeout(done, 5); });
   expect([...kept.keys()].filter((k) => k.startsWith('player.2.'))).toEqual([]);
   expect(kept.has('progress.v1')).toBe(true);

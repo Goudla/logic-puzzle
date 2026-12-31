@@ -12,6 +12,8 @@ const Player = z.object({
   frame: z.number().int().min(0),
   contest: Contest.nullable().default(null),
   best: z.array(Result).default([]),
+  /** The points of a contest that ran out, until the player has seen it or starts another. */
+  over: z.number().int().nullable().default(null),
 });
 const Saved = z.object({ now: z.string(), list: z.array(Player).min(1) });
 export type Player = z.infer<typeof Player>;
@@ -19,7 +21,7 @@ export type Player = z.infer<typeof Player>;
 /** The first player keeps what was saved before there were players, so an old save is theirs. */
 const FIRST = '1';
 export const MOST_PLAYERS = 6;
-const fresh = (id: string, face = 0): Player => ({ id, name: '', face, frame: 0, contest: null, best: [] });
+const fresh = (id: string, face = 0): Player => ({ id, name: '', face, frame: 0, contest: null, best: [], over: null });
 
 /** Where something of a player's is kept. */
 export const placeFor = (id: string, key: string) => (id === FIRST ? key : `player.${id}.${key}`);
@@ -68,19 +70,19 @@ export const usePlayers = create<Players>((set, get) => {
       keep({ list, now: get().now === id ? list[0].id : get().now });
       void forgetAll((key) => (id === FIRST ? /^(play|progress)\./.test(key) : key.startsWith(placeFor(id, ''))));
     },
-    startContest: (now) => alter((p) => ({ best: [...settle(p.contest, p.best, now).best], contest: begin(now) })),
+    startContest: (now) => alter((p) => ({ best: [...settle(p.contest, p.best, now).best], contest: begin(now), over: null })),
     wonLevel: (lives, now) => {
       const { contest } = me(get());
       if (!contest || !isOn(contest, now)) return null;
       alter(() => ({ contest: win(contest, lives) }));
       return { lives, times: contest.times };
     },
-    forgetContests: () => alter(() => ({ contest: null, best: [] })),
+    forgetContests: () => alter(() => ({ contest: null, over: null, best: [] })),
     lowerContest: (now) => alter((p) => (p.contest && isOn(p.contest, now) ? { contest: lower(p.contest) } : {})),
-    settleContest: (now) => { const { contest, best } = me(get()); if (contest && !isOn(contest, now)) alter(() => ({ contest: null, best: [...settle(contest, best, now).best] })); },
+    settleContest: (now) => { const { contest, best } = me(get()); if (contest && !isOn(contest, now)) alter(() => ({ contest: null, over: contest.points, best: [...settle(contest, best, now).best] })); },
   };
 });
 
 export const me = ({ now, list }: Pick<Players, 'now' | 'list'>): Player => list.find((p) => p.id === now) ?? list[0];
-/** What a player is called. Without a name, by their place. */
-export const nameOf = (list: readonly Player[], id: string) => list.find((p) => p.id === id)?.name.trim() || `Player ${list.findIndex((p) => p.id === id) + 1}`;
+/** What a player is called. A number stays with its player when another one goes. */
+export const nameOf = (list: readonly Player[], id: string) => list.find((p) => p.id === id)?.name.trim() || `Player ${id}`;

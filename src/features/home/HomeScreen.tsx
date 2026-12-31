@@ -14,7 +14,6 @@ import { clock } from '../play/clock';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { Week, useWeek } from '../prizes/Week';
-import { WEEK } from '../prizes/earned';
 import { usePrizes } from '../prizes/use-prizes';
 import { useProgress } from '../progress';
 
@@ -34,7 +33,8 @@ export function HomeScreen() {
   const name = list.length > 1 || player.name ? nameOf(list, player.id) : '';
   const { shown, things } = usePrizes();
   const fresh = shown.some((p) => p.fresh);
-  const { done } = useWeek();
+  const { left } = useWeek();
+  const gift = left ? `${left} ${left === 1 ? 'day' : 'days'} to a gift` : 'Your week is full!';
   const hard = levelIsHard(level);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
@@ -55,8 +55,8 @@ export function HomeScreen() {
           </Pressable>
         ) : <View style={{ width: 48 }} />}
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
-          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${done} of ${WEEK} days to your next gift`} />}
-          {(level > WEEK_FROM || !!name) && <Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, ...(level > WEEK_FROM ? [`${done} of ${WEEK} days`] : [])].filter(Boolean).join(' · ')}</Words>}
+          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={gift} />}
+          {(level > WEEK_FROM || !!name) && <Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words>}
         </View>
         <IconButton icon="settings" label="Settings" own onPress={() => go('/settings')} />
       </View>
@@ -75,13 +75,13 @@ export function HomeScreen() {
 function Extras({ level }: { level: number }) {
   const now = useNow();
   const done = useProgress((p) => p.days[today(new Date(now))]);
-  const { contest } = usePlayers(me);
+  const { contest, over } = usePlayers(me);
   const [open, both] = [level > DAILY_FROM, level > CONTEST_FROM];
   const on = contest && isOn(contest, now) ? contest : null;
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <Button big quiet off={!open} icon={open ? undefined : 'lock'} label="Daily" about={!open ? `Opens after level ${DAILY_FROM}` : done ? `Done in ${clock(done.seconds)}` : 'A new one today'} onPress={() => go('/daily')} style={{ flex: 1 }} />
-      {both && <Button big quiet label="Contest" about={on ? `${on.points} ${on.points === 1 ? 'point' : 'points'}` : '24 hours'} onPress={() => go('/contest')} style={{ flex: 1 }} />}
+      {both && <Button big quiet label="Contest" about={(contest && !on) || over !== null ? 'Time’s up!' : on ? `${on.points} ${on.points === 1 ? 'point' : 'points'}` : '24 hours'} onPress={() => go('/contest')} style={{ flex: 1 }} />}
     </View>
   );
 }

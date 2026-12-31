@@ -2,13 +2,14 @@ import { View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { today } from '../../content/boards';
 import { useTheme } from '../../theme';
+import { useNow } from '../../ui/use-now';
 import { useProgress } from '../progress';
 import { WEEK } from './earned';
 
 /** Days done in this week. A full one stays full for the rest of its day. */
 export function useWeek() {
   const played = useProgress((p) => p.played);
-  const now = played.includes(today());
+  const now = played.includes(today(new Date(useNow())));
   const done = played.length % WEEK || (now && played.length ? WEEK : 0);
   return { done, now, left: WEEK - done };
 }

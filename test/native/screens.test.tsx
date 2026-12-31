@@ -9,7 +9,7 @@ import { useProgress } from '../../src/features/progress';
 import { themes } from '../../src/theme';
 import { touch } from './finger';
 
-afterEach(async () => { await AsyncStorage.clear(); usePlayers.setState({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [] }] }); });
+afterEach(async () => { await AsyncStorage.clear(); usePlayers.setState({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [], over: null }] }); });
 
 /** A player who is past the lesson. */
 const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 3, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
@@ -72,7 +72,7 @@ test('new things on the home screen come one at a time', async () => {
     await far({ level });
     const view = await renderRouter('./src/app', { initialUrl: '/' });
     await screen.findByRole('button', { name: /^Play/ });
-    seen.push([level, [!!screen.queryByLabelText(/days to your next gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
+    seen.push([level, [!!screen.queryByLabelText(/days? to a gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
     await view.unmount();
   }
   expect(seen).toEqual([[1, [false, false, false, false]], [3, [true, false, false, false]], [4, [true, true, false, false]], [11, [true, true, true, false]], [14, [true, true, true, true]]]);
@@ -112,7 +112,7 @@ test('a contest starts on a press and says what the table holds', async () => {
 
 test('a player is deleted only behind a sum, and their name goes with them', async () => {
   await far();
-  usePlayers.setState({ now: '2', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [] }, { id: '2', name: 'Pip', face: 1, frame: 0, contest: null, best: [] }] });
+  usePlayers.setState({ now: '2', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [], over: null }, { id: '2', name: 'Pip', face: 1, frame: 0, contest: null, best: [], over: null }] });
   await AsyncStorage.setItem('players.v1', JSON.stringify({ now: '2', list: usePlayers.getState().list }));
   await renderRouter('./src/app', { initialUrl: '/players' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Delete Pip' }));

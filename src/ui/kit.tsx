@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
-import { Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { say } from '../lib/say';
@@ -27,10 +27,10 @@ function useSpoken(text: ReactNode) {
   }, [text]);
 }
 
-export function Screen({ children, scroll = false, wide = false, colour, behind, top }: { /** Stays in sight above what scrolls. */ top?: ReactNode; /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
+export function Screen({ children, scroll = false, wide = false, colour, behind, top, scrolled }: { /** Told when the top of the page goes out of sight, and when it is back. */ scrolled?(away: boolean): void; /** Stays in sight above what scrolls. */ top?: ReactNode; /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={64} onScroll={scrolled && (({ nativeEvent }) => scrolled(nativeEvent.contentOffset.y > 140))} contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
 
 export function Button({ label, about, tag, onPress, quiet = false, big = false, off = false, icon, style }: { label: string; /** A second, smaller line. */ about?: string; tag?: string; onPress(): void; quiet?: boolean; big?: boolean; off?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
@@ -39,8 +39,9 @@ export function Button({ label, about, tag, onPress, quiet = false, big = false,
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: off }} disabled={off} onPress={onPress}
       style={({ pressed }) => [{ minHeight: big ? 72 : 56, borderRadius: big ? 26 : 20, opacity: off ? 0.75 : 1, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.key : colours.action, borderWidth: shape.edge || (quiet ? 2 : 0), borderColor: colours.ink }, raised(shape, colours.ink, pressed), style]}>
-      {icon && <Icon name={icon} colour={ink} />}
-      <View style={{ alignItems: 'center' }}>
+      {/* A lock stands at the side, so the words stay in the middle. */}
+      {icon && <View style={icon === 'lock' ? { position: 'absolute', left: 18, top: 0, bottom: 0, justifyContent: 'center' } : undefined}><Icon name={icon} colour={ink} /></View>}
+      <View style={{ alignItems: 'center', flexShrink: 1 }}>
         <Text maxFontSizeMultiplier={1.5} style={[type.title, { fontSize: big ? 27 : 20, lineHeight: big ? 32 : 26, color: ink, textAlign: 'center' }]}>{label}</Text>
         {about && <Words kind="small" colour={ink} style={{ textAlign: 'center' }}>{about}</Words>}
       </View>
@@ -75,13 +76,13 @@ export function Panel({ children, style, off = false }: { /** For buttons that s
 export function Lettering({ children, size }: { children: string; size: number }) {
   const { colours, shape: { lettering } } = useTheme();
   const style = { textAlign: 'center', fontSize: size, lineHeight: size * 1.04 } as const;
-  if (!lettering) return <Words kind="title" colour={colours.onStage} style={style}>{children}</Words>;
+  if (!lettering) return <Words kind="title" maxScale={1.15} colour={colours.onStage} style={style}>{children}</Words>;
   const by = size * 0.055;
   const round = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8) * by, Math.sin((i * Math.PI) / 8) * by + (i < 9 ? by * 0.7 : 0)]);
   return (
     <View>
-      {round.map(([x, y], i) => <View key={i} aria-hidden style={{ position: 'absolute', left: x, right: -x, top: y }}><Words kind="title" as="text" colour={colours.ink} style={style}>{children}</Words></View>)}
-      <Words kind="title" colour={lettering} style={style}>{children}</Words>
+      {round.map(([x, y], i) => <View key={i} aria-hidden style={{ position: 'absolute', left: x, right: -x, top: y }}><Words kind="title" as="text" maxScale={1.15} colour={colours.ink} style={style}>{children}</Words></View>)}
+      <Words kind="title" maxScale={1.15} colour={lettering} style={style}>{children}</Words>
     </View>
   );
 }
@@ -117,16 +118,16 @@ export function Popup({ children, close, title, foot }: { /** Stays in sight bel
   const { colours, shape } = useTheme();
   return (
     <Modal transparent animationType="fade" onRequestClose={close}>
-      <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
         <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, width: '100%', maxWidth: 460, maxHeight: '100%', alignSelf: 'center' }}>
           <ScrollView persistentScrollbar keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title">{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title" maxScale={1.4} style={{ flex: 1 }}>{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
           {children}
           </ScrollView>
           {foot && <View style={{ gap: 12, paddingTop: 12, paddingBottom: shape.lift }}>{foot}</View>}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

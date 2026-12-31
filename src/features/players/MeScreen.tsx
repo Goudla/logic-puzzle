@@ -23,7 +23,7 @@ export const MeScreen = () => <Mine key={usePlayers((p) => p.now)} />;
 /** Everything that is the player's own: how they look, how far their week is and what they have earned. */
 function Mine() {
   const { colours, type, shape } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const { list, now, dress } = usePlayers();
   const player = usePlayers(me);
   const { shown, deeds } = usePrizes();
@@ -31,11 +31,12 @@ function Mine() {
   // What was new when the screen opened stays marked until it closes.
   const [fresh] = useState(() => shown.filter((p) => p.fresh).map((p) => p.id));
   useEffect(() => useProgress.getState().see(fresh), [fresh]);
+  const [away, setAway] = useState(false);
   const inside = Math.min(width, 700) - 32;
-  const across = Math.max(3, Math.floor(inside / 130));
+  const across = Math.max(fontScale > 1.3 ? 2 : 3, Math.floor(inside / 130 / Math.max(1, fontScale / 1.2)));
   const tile = Math.floor((inside - GAP * (across - 1)) / across);
   return (
-    <Screen scroll top={<Header title={nameOf(list, now)} back={() => router.dismissTo('/')} before={<Avatar face={player.face} frame={player.frame} size={48} />}><IconButton own icon="players" label="Players" onPress={() => go('/players')} /></Header>}>
+    <Screen scroll scrolled={setAway} top={<Header title={away ? nameOf(list, now) : 'You'} back={() => router.dismissTo('/')} before={away && <Avatar face={player.face} frame={player.frame} size={48} />}><IconButton own icon="players" label="Players" onPress={() => go('/players')} /></Header>}>
       <View style={{ alignItems: 'center', gap: 12, marginTop: 4, marginBottom: 18 }}>
         <Avatar face={player.face} frame={player.frame} size={132} />
         <View>
@@ -46,7 +47,8 @@ function Mine() {
       </View>
       <WeekCard width={inside - 42} />
       {groups.map(([kind, title]) => {
-        const some = shown.filter((p) => p.kind === kind);
+        // What the player has comes first, and then what there is to earn.
+        const some = shown.filter((p) => p.kind === kind).sort((a, b) => Number(b.got) - Number(a.got));
         return some.length ? (
           <View key={kind} style={{ marginTop: 24, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}><Words kind="heading">{title}</Words><Words kind="small" colour={colours.quiet}>{`${some.filter((p) => p.got).length} of ${some.length}`}</Words></View>
@@ -91,11 +93,11 @@ function Tile({ prize, size, goal: { todo, have, need }, worn, fresh, wear }: { 
   const box = (
     <>
       <View style={{ opacity: got ? 1 : 0.4 }}><Draw size={size * 0.58} /></View>
-      <Words kind="small" maxScale={1.3} colour={got ? colours.ink : colours.quiet} style={{ textAlign: 'center' }}>{got ? sentence(name) : todo}</Words>
+      <Words kind="small" colour={got ? colours.ink : colours.quiet} style={{ textAlign: 'center' }}>{got ? sentence(name) : todo}</Words>
       {!got && (
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 2, marginTop: 'auto' }}>
           <View style={{ alignSelf: 'stretch', height: 8, borderRadius: 4, backgroundColor: colours.line, overflow: 'hidden' }}><View style={{ width: `${(100 * have) / need}%`, height: 8, borderRadius: 4, backgroundColor: colours.ink }} /></View>
-          <Words kind="small" maxScale={1.3} colour={colours.quiet}>{`${have} of ${need}`}</Words>
+          <Words kind="small" colour={colours.quiet}>{`${have} of ${need}`}</Words>
         </View>
       )}
       {!got && <View style={{ position: 'absolute', right: 8, top: 8 }}><Icon name="lock" size={18} colour={colours.quiet} /></View>}

@@ -3,8 +3,8 @@ import type { Deeds } from './earned';
 
 const what: Readonly<Record<keyof Deeds, (n: number) => string>> = {
   levels: (n) => `Win ${n} levels`,
-  weeks: (n) => (n === 1 ? 'Fill 1 week' : `Fill ${n} weeks`),
-  dailies: (n) => `Do ${n} dailies`,
+  weeks: (n) => (n === 1 ? 'Fill your week once' : `Fill your week ${n} times`),
+  dailies: (n) => `Do ${n} daily boards`,
   run: (n) => `Get ${n} right in a row`,
   contest: (n) => `Get ${n} points in one contest`,
 };

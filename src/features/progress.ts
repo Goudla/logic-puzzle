@@ -36,6 +36,8 @@ const fresh: Saved = { level: 1, score: 0, streak: 0, bestStreak: 0, run: 0, bes
 
 type Progress = Saved & {
   ready: boolean;
+  /** The player whose progress this is. It is saved under them, also while another one takes over. */
+  owner: string;
   open(): Promise<void>;
   finishLevel(level: number, result: { score: number; run: number; bestRun: number }): void;
   loseStreak(): void;
@@ -53,12 +55,13 @@ export const useProgress = create<Progress>((set, get) => {
   const keep = (change: Partial<Saved>) => {
     set(change);
     const { level, score, streak, bestStreak, run, bestRun, days, played, seen, seenRules, met, settings } = get();
-    void save(own(KEY), { level, score, streak, bestStreak, run, bestRun, days, played, seen, seenRules, met, settings });
+    void save(placeFor(get().owner, KEY), { level, score, streak, bestStreak, run, bestRun, days, played, seen, seenRules, met, settings });
   };
   return {
     ...fresh,
     ready: false,
-    open: async () => { const place = own(KEY); const saved = (await load(place, Saved)) ?? fresh; if (place === own(KEY)) set({ ...saved, ready: true }); },
+    owner: '1',
+    open: async () => { const owner = usePlayers.getState().now; set({ ...((await load(placeFor(owner, KEY), Saved)) ?? fresh), owner, ready: true }); },
     finishLevel: (level, { score, run, bestRun }) => {
       const now = get();
       // Playing an old level again changes nothing.
@@ -85,16 +88,18 @@ export const deedsNow = () => deedsOf(useProgress.getState(), me(usePlayers.getS
 
 /** Hands the game to another player on this device. */
 export async function playAs(id: string) {
+  const theirs = (await load(placeFor(id, KEY), Saved)) ?? fresh;
   usePlayers.getState().pick(id);
-  await useProgress.getState().open();
+  useProgress.setState({ ...theirs, owner: id });
 }
 
 /** Starts a new player, as loud or as quiet as the one before: that is about the room, not about the player. */
 export function playAsNew() {
   const { sound, music, voice, vibration } = useProgress.getState().settings;
   const { add, pick } = usePlayers.getState();
-  pick(add());
-  useProgress.setState(fresh);
+  const owner = add();
+  pick(owner);
+  useProgress.setState({ ...fresh, owner });
   useProgress.getState().change({ sound, music, voice, vibration });
 }
 

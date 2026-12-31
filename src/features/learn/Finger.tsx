@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import { useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
 
@@ -31,6 +31,7 @@ export function Finger({ path, twice, cell, size, still }: { /** Points, and doe
   const ring = useAnimatedStyle(() => ({ opacity: press.value, transform: [{ translateX: x.value - RING / 2 }, { translateY: y.value - RING / 2 }, { scale: 0.7 + press.value * 0.3 }] }));
   return (
     <>
+    {path.length > 1 && <Trail path={path} cell={cell} size={size} />}
     {/* One ring for a tap, and two for a tap that comes twice. */}
     <Animated.View pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 3.5, borderColor: colours.point, alignItems: 'center', justifyContent: 'center' }, ring]}>
       {twice && <View style={{ width: RING * 0.66, height: RING * 0.66, borderRadius: RING, borderWidth: 3.5, borderColor: colours.point }} />}
@@ -42,5 +43,23 @@ export function Finger({ path, twice, cell, size, still }: { /** Points, and doe
       </Svg>
     </Animated.View>
     </>
+  );
+}
+
+/** The way of the finger over the squares, with an arrow at its end. */
+function Trail({ path, cell, size }: { path: readonly number[]; cell: number; size: number }) {
+  const { colours } = useTheme();
+  const at = path.map((c) => [(c % size) * cell + cell / 2, Math.floor(c / size) * cell + cell / 2] as const);
+  const [[ax, ay], [bx, by]] = [at.at(-2)!, at.at(-1)!];
+  const turn = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
+  const line = `M${at.map(([x, y]) => `${x} ${y}`).join('L')}`;
+  return (
+    <View pointerEvents="none" aria-hidden style={{ position: 'absolute', left: 0, top: 0 }}>
+      <Svg width={size * cell} height={size * cell}>
+        {[{ stroke: colours.ink, strokeWidth: 10 }, { stroke: colours.point, strokeWidth: 5 }].map((ink) => (
+          <G key={ink.strokeWidth} {...ink} fill="none" strokeLinecap="round" strokeLinejoin="round"><Path d={line} /><Path d="M-12 -11L0 0L-12 11" transform={`translate(${bx} ${by}) rotate(${turn})`} /></G>
+        ))}
+      </Svg>
+    </View>
   );
 }

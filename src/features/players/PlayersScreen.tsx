@@ -45,7 +45,7 @@ export function PlayersScreen() {
           <Words>{`They start at level 1. ${name}’s game stays safe, and you can change back here.`}</Words>
         </Popup>
       )}
-      {asking === 'remove' && <GrownUp title={`Delete ${name}?`} about={`All of ${name}’s levels and things will be gone for good.`} label="Delete" close={() => setAsking(null)} go={() => { setAsking(null); remove(now); void playAs(usePlayers.getState().now); }} />}
+      {asking === 'remove' && <GrownUp title={`Delete ${name}?`} about={`All of ${name}’s levels and things will be gone for good.`} label="Delete" close={() => setAsking(null)} go={() => { setAsking(null); void playAs(list.find((p) => p.id !== now)!.id).then(() => remove(now)); }} />}
     </Screen>
   );
 }

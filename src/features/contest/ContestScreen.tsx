@@ -1,5 +1,5 @@
 import { Redirect, router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '../../theme';
@@ -21,23 +21,17 @@ export function ContestScreen() {
   const { level, settings } = useProgress();
   const still = useReducedMotion() || settings.lessMovement;
   const { list, now: who, startContest, settleContest } = usePlayers();
-  const { contest } = usePlayers(me);
+  const { contest, over } = usePlayers(me);
   const on = contest && isOn(contest, now) ? contest : null;
-  // The time can run out while somebody is looking.
-  const last = useRef(on);
-  const [ended, setEnded] = useState<number | null>(null);
-  useEffect(() => {
-    if (last.current && !on) setEnded(last.current.points);
-    last.current = on;
-    settleContest(Date.now());
-  }, [settleContest, on]);
+  // It may have run out just now, or while nobody was looking.
+  useEffect(() => settleContest(Date.now()), [settleContest, on]);
   if (level <= CONTEST_FROM) return <Redirect href="/" />;
   const rows = table(list, who, now);
   const play = () => router.replace(`/play/${level}`);
   return (
     <Screen scroll top={<Header title="24-hour contest" back={() => router.dismissTo('/')} />}>
       <View style={{ gap: 12, marginTop: 8 }}>
-        <Banner mood={ended === null ? 'calm' : 'happy'} still={still} />
+        <Banner mood={over === null ? 'calm' : 'happy'} still={still} />
         <Card>
           {on ? (
             <>
@@ -50,12 +44,13 @@ export function ContestScreen() {
             </>
           ) : (
             <>
-              {ended !== null && <Words kind="title" live>{`Time’s up! ${points(ended)}`}</Words>}
-              <Words kind="heading">{ended === null ? 'How many points can you get in 24 hours?' : 'Another go?'}</Words>
-              <Words>{`Win a level, and the ${words.lives} you have left turn into points:`}</Words>
+              {over !== null && <Words kind="title" live>{`Time’s up! ${points(over)}`}</Words>}
+              <Words kind="heading">{over === null ? 'How many points can you get in 24 hours?' : 'Another go?'}</Words>
+              <Words>{`Win a level, and each ${words.life} you have left is a point.`}</Words>
               <Sum />
-              <Words>{`Every win makes the next one worth more, up to ×${MOST}. Run out of ${words.lives} or start again, and it goes one step back.`}</Words>
-              <Words colour={colours.quiet}>The 24 hours go on while you sleep. You can start a new one any time.</Words>
+              <Ladder at={1} />
+              <Words>{`Win: one step up, and each ${words.life} is worth more. Run out of ${words.lives} or start a board again: one step down.`}</Words>
+              <Words kind="small" colour={colours.quiet}>The clock keeps going at night. That’s OK, start a new one any time.</Words>
               <Button label="Start my 24 hours" onPress={() => { startContest(Date.now()); play(); }} style={{ marginTop: 6 }} />
             </>
           )}
@@ -84,34 +79,40 @@ export function ContestScreen() {
   );
 }
 
-/** One win worked out, the way the finish screen will do it. */
+/** A first win worked out, the way the finish screen will do it. */
 function Sum() {
   const { colours, life, words } = useTheme();
-  const [lives, times] = [3, 2];
   return (
-    <View accessible accessibilityLabel={`${lives} ${words.lives}, times ${times}, is ${lives * times} points`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8, borderRadius: 16, backgroundColor: colours.key }}>
-      <View style={{ flexDirection: 'row' }}>{Array.from({ length: lives }, (_, i) => <Life key={i} path={life} full colour={colours.life} edge={colours.ink} size={30} />)}</View>
-      <Words kind="number">{`× ${times} = ${lives * times} points`}</Words>
+    <View accessible accessibilityLabel={`3 ${words.lives}, times 1, is 3 points`} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8, borderRadius: 16, backgroundColor: colours.key }}>
+      <View style={{ flexDirection: 'row' }}>{[0, 1, 2].map((i) => <Life key={i} path={life} full colour={colours.life} edge={colours.ink} size={30} />)}</View>
+      <Words kind="number">× 1 = 3 points</Words>
     </View>
   );
 }
 
 /** What each life left is worth now, out of the most it can be. */
 function Worth({ times }: { times: number }) {
-  const { colours, words, shape } = useTheme();
+  const { words } = useTheme();
   return (
     <View accessible accessibilityLabel={`On your next win, each ${words.life} is worth ${points(times)}. The most is ${MOST}`} style={{ gap: 6 }}>
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {Array.from({ length: MOST }, (_, i) => {
-          const now = i + 1 === times;
-          return (
-            <View key={i} style={{ flex: 1, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: now ? shape.edge || 3 : 0, borderColor: colours.ink, backgroundColor: now ? colours.action : 'transparent' }}>
-              <Words kind="number" maxScale={1.2} colour={now ? colours.onAction : colours.quiet}>{`×${i + 1}`}</Words>
-            </View>
-          );
-        })}
-      </View>
+      <Ladder at={times} />
       <Words>{`Next win: each ${words.life} is ${points(times)}.`}</Words>
+    </View>
+  );
+}
+
+function Ladder({ at }: { at: number }) {
+  const { colours, shape } = useTheme();
+  return (
+    <View aria-hidden style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+      {Array.from({ length: MOST }, (_, i) => {
+        const now = i + 1 === at;
+        return (
+          <View key={i} style={{ flex: 1, height: 32 + i * 6, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: now ? shape.edge || 3 : 2, borderColor: now ? colours.ink : colours.line, backgroundColor: now ? colours.action : 'transparent' }}>
+            <Words kind="number" maxScale={1.2} colour={now ? colours.onAction : colours.quiet}>{`×${i + 1}`}</Words>
+          </View>
+        );
+      })}
     </View>
   );
 }
