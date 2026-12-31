@@ -38,9 +38,9 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
 
 test('the first level teaches itself and can be skipped', async ({ page }) => {
   await page.goto('/play/1');
-  await expect(page.getByText('Tap them all')).toBeVisible();
+  await expect(page.getByText('Tap the dashed squares')).toBeVisible();
   await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByText('Tap them all')).toBeHidden();
+  await expect(page.getByText('Tap the dashed squares')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
@@ -53,7 +53,7 @@ test('the lesson can be played again without losing a half-played board', async 
   await state(page, 0, 'crossed out');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'How to play' }).click();
-  await expect(page.getByText('Tap them all')).toBeVisible();
+  await expect(page.getByText('Tap the dashed squares')).toBeVisible();
   await finish(page, 1);
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 12' })).toBeVisible();
@@ -172,7 +172,8 @@ test('settings open over the board, and starting again clears it', async ({ page
   await state(page, free, 'crossed out');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByRole('button', { name: 'Start again' })).toBeHidden();
+  await page.getByRole('button', { name: 'Yes, clear it' }).click();
+  await expect(page.getByRole('button', { name: 'Keep playing' })).toBeHidden();
   await state(page, free, 'empty');
 });
 

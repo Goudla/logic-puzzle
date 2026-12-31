@@ -94,6 +94,8 @@ export function Cheer({ children, sad = false }: { children: string; sad?: boole
 
 /** How far a long text may come down over the markers. The border of the board starts below that. */
 const OVER_MARKS = 14;
+/** The gap when it stays above them. */
+const ABOVE_MARKS = 6;
 
 /** One thing to read, over the rules. It grows upwards, so the board never moves, then down over the markers, and scrolls when very large text needs more than there is. */
 export function Says({ title, room, children, close }: { title?: string; /** Height it may take. */ room: number; children: string; close?(): void }) {
@@ -103,12 +105,12 @@ export function Says({ title, room, children, close }: { title?: string; /** Hei
   // Without room for a line of its own, a title is the first sentence.
   const apart = title && room > 84;
   const measured = (_: number, needs: number) => {
-    setLong(needs > room);
+    setLong(needs > room - ABOVE_MARKS);
     if (needs > room + OVER_MARKS) scroller.current?.flashScrollIndicators?.();
   };
   return (
-    <Animated.View entering={FadeIn.duration(motion.card)} style={{ position: 'absolute', left: 0, right: 0, bottom: long ? -OVER_MARKS : 0, minHeight: heights.rules, maxHeight: room + (long ? OVER_MARKS : 0), borderRadius: 22, backgroundColor: colours.card, paddingRight: close ? 4 : 0, flexDirection: 'row', alignItems: 'center' }}>
-      <ScrollView ref={scroller} persistentScrollbar onContentSizeChange={measured} style={{ flexGrow: 0, flexShrink: 1, flexBasis: '100%', maxHeight: '100%' }} contentContainerStyle={{ paddingLeft: 18, paddingRight: 18, paddingVertical: 6 }} alwaysBounceVertical={false}>
+    <Animated.View entering={FadeIn.duration(motion.card)} style={{ position: 'absolute', left: 0, right: 0, bottom: long ? -OVER_MARKS : ABOVE_MARKS, minHeight: heights.rules - ABOVE_MARKS * 2, maxHeight: room + (long ? OVER_MARKS : -ABOVE_MARKS), borderRadius: 22, backgroundColor: colours.card, paddingRight: close ? 4 : 0, flexDirection: 'row', alignItems: 'center' }}>
+      <ScrollView ref={scroller} persistentScrollbar onContentSizeChange={measured} style={{ flexGrow: 0, flexShrink: 1, flexBasis: '100%', maxHeight: '100%' }} contentContainerStyle={{ paddingLeft: 18, paddingRight: 18, paddingVertical: 5 }} alwaysBounceVertical={false}>
         {apart && <Words kind="heading" live>{title}</Words>}
         <Words live style={{ lineHeight: 23 }}>{title && !apart ? `${title}. ${children}` : children}</Words>
       </ScrollView>

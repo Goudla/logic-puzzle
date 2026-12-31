@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+import { say } from '../lib/say';
 import { type Theme, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
@@ -17,9 +18,6 @@ export function Words({ kind = 'body', colour, style, children, live, as, maxSca
       style={[sizes[kind], face, { color: colour ?? colours.ink }, style]}>{children}</Text>
   );
 }
-
-/** Said by a screen reader, after whatever it is saying now. */
-export const say = (text: string) => AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
 
 /** iPhones have no live regions, so what changes is said there directly. */
 function useSpoken(text: ReactNode) {

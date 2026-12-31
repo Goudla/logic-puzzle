@@ -21,6 +21,14 @@ test('a finger that stays down long still makes a double tap', () => {
   expect(play().session!.cells[right()]).toBe('p');
 });
 
+test('a double tap on what a hint shows places the piece', () => {
+  play().askHint();
+  play().tap(right(), undefined, 1000, 1060);
+  expect(play().session!.cells[right()]).toBe('.');
+  play().tap(right(), undefined, 1200, 1260);
+  expect(play().session!.cells[right()]).toBe('p');
+});
+
 test('two slow taps cross out and clear', () => {
   play().tap(right(), undefined, 1000, 1060);
   play().tap(right(), undefined, 1500, 1560);

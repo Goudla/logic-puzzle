@@ -29,7 +29,7 @@ export type Theme = {
   };
   /** The board without its pieces, drawn once for a whole board. `squares` and `map` make one. */
   readonly Ground: ComponentType<GroundProps>;
-  /** The home screen's picture with the character in it. `alone` makes the simplest one. */
+  /** The picture with the character in it, on the home screen and when a board is done. `alone` makes the simplest one. */
   readonly Scene: ComponentType<SceneProps>;
   readonly shape: {
     /** The outline of a button, and how far it stands off the page. Nought for flat ones. */
@@ -56,7 +56,7 @@ export type Theme = {
 };
 
 /** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */
-export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean };
+export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean };
 
 export type PieceMood = 'calm' | 'happy' | 'wrong';
 export type Mood = PieceMood | 'sad' | 'asleep';

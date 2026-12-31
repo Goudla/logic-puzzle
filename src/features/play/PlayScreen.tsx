@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
 import { type Hint, type Session, blockedNow, clash, findHint, justTidied } from '../../engine/session';
 import { feel, warmUp } from '../../lib/feedback';
+import { say } from '../../lib/say';
 import { type Theme, useTheme } from '../../theme';
-import { Button, Panel, Popup, Screen, Words, say } from '../../ui/kit';
+import { Button, Panel, Popup, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useProgress } from '../progress';
 import { SettingRows } from '../settings/SettingRows';
@@ -35,6 +36,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const { settings, seenRules, rulesSeen, met, meet } = useProgress();
   const still = useReducedMotion() || settings.lessMovement;
   const [panel, setPanel] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const closePanel = () => { setPanel(false); setClearing(false); };
   const slotKey = slot.kind === 'level' ? slot.n : slot.date;
   // Until the new board is here, the last one is still in the store. It must not show.
   const session = keptSlot && keyOf(keptSlot) === keyOf(slot) ? kept : null;
@@ -103,7 +106,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading }}>
       <Rules />
       {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{words.outOfLives.body}</Says>
-        : coached && shown ? <Says room={room}>{wrong ? `${words.wrong}. Undo gives the ${words.life} back.` : starting ? `One ${words.piece.one} in every row, column and ${words.region.one}. None can touch.` : hintWords(theme, shown)}</Says>
+        : coached && shown ? <Says room={room}>{wrong ? `${words.wrong}. Undo gives the ${words.life} back.` : starting ? `One ${words.piece.one} in every row, column and coloured ${words.region.one}. Not even corners touch.` : hintWords(theme, shown)}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(theme, hint)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
     </View>
@@ -121,16 +124,16 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const below = (
     <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
       {won ? <Pressable accessibilityLabel="Go on" onPress={() => setHurried(true)} style={{ flex: 1 }} />
-        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /><Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /></View>
+        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /></View>
         : coached && shown ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Words kind="number" colour={beside ? colours.onTable : undefined} style={{ flex: 1 }}>{wrong ? 'Take it back and look again.' : starting ? `This ${words.piece.one} blocks the dashed squares. Tap them all.` : whatToDo(shown, words)}</Words>
+            <Words kind="number" maxScale={1.3} colour={beside ? colours.onTable : undefined} style={{ flex: 1 }}>{wrong ? 'Take it back and look again.' : starting ? 'Tap the dashed squares.' : whatToDo(shown, words)}</Words>
             <Button quiet label={wrong ? 'Undo' : 'Skip'} onPress={wrong ? undo : rulesSeen} style={{ minWidth: 92 }} />
           </View>
         )
         : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (ready) takeHint(); }} />
         : <Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
-      {!beside && spare > 60 && status === 'playing' && !coached && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{cheer && wrong ? `Undo gives your ${words.life} back.` : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
+      {!beside && spare > 60 && status === 'playing' && !coached && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{cheer && wrong ? `Tap Undo to get your ${words.life} back.` : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
     </Panel>
   );
   const bar = <Bar lives={session.lives} hard={isHard(board.level)} back={back} settings={() => setPanel(true)} facts={slot.kind === 'level' ? [['Level', slot.n], ['Score', session.score]] : [['Daily', clock(seconds)], ['Score', session.score]]} />;
@@ -147,11 +150,14 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       )}
       {won && finished && <Finish session={session} seconds={seconds} slot={slot} placed={placed} still={still} next={next} home={back} />}
       {panel && (
-        <Popup title="Settings" close={() => setPanel(false)}>
-          <SettingRows leave={() => setPanel(false)} />
+        <Popup title="Settings" close={closePanel}>
+          <SettingRows leave={closePanel} />
+          {clearing && <Words live>This clears the whole board.</Words>}
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button quiet label="Start again" onPress={() => { restart(); setPanel(false); }} style={{ flex: 1 }} />
-            <Button label="Play" onPress={() => setPanel(false)} style={{ flex: 1 }} />
+            {clearing
+              ? <Button quiet label="Yes, clear it" onPress={() => { restart(); closePanel(); }} style={{ flex: 1 }} />
+              : <Button quiet label="Start again" onPress={() => setClearing(true)} style={{ flex: 1 }} />}
+            <Button label="Keep playing" onPress={closePanel} style={{ flex: 1.15 }} />
           </View>
         </Popup>
       )}
@@ -168,7 +174,7 @@ function pointerOf(hint: Hint, session: Session, preview: boolean): Pointer {
 }
 
 const whatToDo = (hint: Hint, { piece }: Theme['words']) =>
-  hint.kind === 'fix' ? 'Tap it again to clear it.' : hint.step.place === undefined ? 'Tap each dashed square to cross it out.' : `Double tap to place the ${piece.one}.`;
+  hint.kind === 'fix' ? 'Tap it again to clear it.' : hint.step.place === undefined ? 'Tap each dashed square.' : `Double tap to place the ${piece.one}.`;
 
 /** False until `ms` after `on` turned true. */
 function useAfter(on: boolean, ms: number): boolean {
@@ -191,6 +197,7 @@ function useCheer(session: Session | null, words: Theme['words']): string | null
       : event.kind === 'right' && run > 1 ? (run % 2 ? `${words.praise[Math.min(words.praise.length, (run - 1) / 2) - 1]}! ${run} right so far` : `${run} right so far`)
       : justTidied(session) ? 'Neatly crossed out' : null;
     setSaid(text);
+    if (event.kind === 'right' && !text) say(`${words.piece.One} placed`);
     if (!text) return;
     const timer = setTimeout(() => setSaid(null), event.kind === 'wrong' ? motion.notice : motion.cheer);
     return () => clearTimeout(timer);

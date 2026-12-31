@@ -10,10 +10,10 @@ const LAND = { x: 0.5, y: 0.618 };
 
 /** The whole map, from the open sea at the top down past the panel, with the character on its own land in the middle. */
 export function mapScene(Hero: Theme['Hero'], { size, up }: { /** Share of the map's width. */ size: number; /** How much of the character is above the middle of its land. */ up: number }): ComponentType<SceneProps> {
-  return function MapScene({ mood, width, top, height, still }) {
+  return function MapScene({ mood, width, top, height, still, near = false }) {
     const middle = top + height * 0.56;
     // As wide as a phone, or as tall as there is room for on a wide screen.
-    const wide = Math.min(width * 1.24, (height * 0.9) / size);
+    const wide = Math.min(width * (near ? 1.7 : 1.24), (height * (near ? 0.96 : 0.9)) / size);
     const hero = wide * size;
     const left = width / 2 - wide * LAND.x;
     // The coast runs on: a mirrored map joins at the edge without a seam.

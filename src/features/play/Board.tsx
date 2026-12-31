@@ -49,7 +49,7 @@ export function Board({ board, cells, width, event, upset, pointer, patterns, st
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={i === upset ? 'wrong' : moodOf(i, cells, event, won)} still={still}
             just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} />
         ))}
-        {pointer && <Pointing pointer={pointer} size={board.size} width={width} theme={theme} />}
+        {pointer && <Pointing pointer={pointer} regions={board.regions} size={board.size} width={width} theme={theme} />}
       </View>
     </GestureDetector>
   );
@@ -65,11 +65,13 @@ const Pressed = ({ index, size, cell, theme }: { index: number; size: number; ce
 };
 
 /** A hint turns the lights down on everything it isn't about, and shows in place what it would add. */
-function Pointing({ pointer, size, width, theme }: { pointer: Pointer; size: number; width: number; theme: Theme }) {
+function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; regions: readonly number[]; size: number; width: number; theme: Theme }) {
   const cell = width / size;
-  const { colours, Piece, board: { gap, round, cut } } = theme;
+  const { colours, Piece, board: { gap, round, cut, busy } } = theme;
   const side = cell - gap;
   const at = (i: number) => ({ x: colOf(size, i) * cell + gap / 2, y: rowOf(size, i) * cell + gap / 2 });
+  /** A drawing under a cross is hidden, as it is once the cross is really there. */
+  const clear = (i: number) => busy && <View style={{ position: 'absolute', width: side * 0.84, height: side * 0.84, borderRadius: side * 0.16, backgroundColor: theme.regions[regions[i]].fill }} />;
   const dark = Array.from({ length: size * size }, (_, i) => i).filter((i) => !pointer.lit.includes(i));
   // A phone cuts off what is drawn outside the picture, and a ring runs round its square.
   const room = 6;
@@ -96,8 +98,8 @@ function Pointing({ pointer, size, width, theme }: { pointer: Pointer; size: num
         {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `m${i}`, colours.point, 3))}
         {pointer.out.map((i) => ring(i, cut ? 4.5 : 2, `o${i}`, colours.tray, 2.2, [5, 4]))}
       </Svg>
-      {pointer.preview && pointer.out.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}><Cross size={side * 0.62} theme={theme} /></View>)}
-      {pointer.gone.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.6 }}><Cross size={side * 0.36} theme={theme} /></View>)}
+      {pointer.preview && pointer.out.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.85 }}>{clear(i)}<View><Cross size={side * 0.62} theme={theme} /></View></View>)}
+      {pointer.gone.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.85 }}>{clear(i)}<View><Cross size={side * 0.46} theme={theme} /></View></View>)}
       {pointer.place !== undefined && <View testID="shown" style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, alignItems: 'center', justifyContent: 'center' }}><Piece mood="calm" size={side * 0.94} still /></View>}
     </View>
   );
@@ -167,6 +169,8 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
       {face
         ? <Piece mood="wrong" size={size * 0.94} />
         : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.key, alignItems: 'center', justifyContent: 'center' }}><Svg width={size * 0.44} height={size * 0.44} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colours.wrong} strokeWidth={3.8} strokeLinecap="round" /></Svg></View>}
+      {/* Which one it was, when the piece it clashed with looks shocked too. */}
+      {face && <View style={{ position: 'absolute', inset: -size * 0.03, borderRadius: size * 0.2, borderWidth: 3, borderColor: colours.wrong }} />}
     </Animated.View>
   );
 }

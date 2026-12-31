@@ -33,7 +33,7 @@ export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: strin
         {used.map((r, k) => <Path key={r} d={edges[k]} fill={styles[r].fill} />)}
         <Path d={all} fill="none" stroke={paper} strokeWidth={8 * point} strokeLinejoin="round" />
         {patterns && (
-          <G opacity={0.7}>
+          <G opacity={size < 8 ? 0.7 : 0.58}>
             {regions.map((_, i) => {
               const { stamps: put, paths } = drawing(i);
               return (

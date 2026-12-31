@@ -95,8 +95,11 @@ export const usePlay = create<Play>((set, get) => {
     tap: (cell, spot, down = Date.now(), up = Date.now()) => {
       const { session, hint } = get();
       if (!session) return;
-      // While a hint has the screen, a tap on the board only puts it away.
-      if (hint) return set({ hint: null });
+      // While a hint has the screen, a tap on the board only puts it away. It can still be the first of two.
+      if (hint) {
+        lastTap = { cell, spot, at: up, before: session };
+        return set({ hint: null });
+      }
       if (lastTap && down - lastTap.at < DOUBLE_TAP && (lastTap.cell === cell || near(lastTap.spot, spot))) {
         // The first tap already noted the cell. Take that back, so the two taps are one act.
         const { before, cell: meant } = lastTap;
