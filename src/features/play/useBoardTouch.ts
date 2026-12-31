@@ -14,6 +14,8 @@ type Board = {
   readonly locked: boolean;
   onTap(cell: number, at: Spot): void;
   onNote(cells: readonly number[], on: boolean): void;
+  /** The finger slid over one more cell. */
+  onPass(): void;
 };
 
 /** How far a finger may roll and still be a tap. */
@@ -29,12 +31,13 @@ const rollOf = (cell: number) => Math.min(18, Math.max(12, cell * 0.4));
 export function useBoardTouch(board: Board) {
   const { cell, locked } = board;
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [pressed, setPressed] = useState<number | null>(null);
   // The gesture outlives a change of cells, so it is never swapped between the two taps of a double tap.
   const now = useRef(board);
   useLayoutEffect(() => { now.current = board; });
 
   const gesture = useMemo(() => {
-    const finger = followFinger(() => now.current, setDrag);
+    const finger = followFinger(() => now.current, setDrag, setPressed);
 
     const tap = Gesture.Tap()
       .enabled(!locked)
@@ -60,7 +63,7 @@ export function useBoardTouch(board: Board) {
     return Gesture.Race(pan, tap);
   }, [cell, locked]);
 
-  return { gesture, drag };
+  return { gesture, drag, pressed };
 }
 
 /**
@@ -69,7 +72,7 @@ export function useBoardTouch(board: Board) {
  * It stands apart from the gestures because the build hands every function written inside a gesture its own copy
  * of the variables around it. One written there would never see what another had noted.
  */
-function followFinger(board: () => Board, show: (drag: Drag | null) => void) {
+function followFinger(board: () => Board, show: (drag: Drag | null) => void, press: (cell: number | null) => void) {
   let from: Spot = { x: 0, y: 0 };
   let fingers = 1;
   let stroke: { cells: Set<number>; on: boolean; last: number } | null = null;
@@ -79,20 +82,29 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void) {
   const moved = (at: Spot) => {
     const here = under(at);
     if (!stroke || here === null) return;
+    const before = stroke.cells.size;
     for (const c of between(board().size, stroke.last, here)) stroke.cells.add(c);
     stroke.last = here;
+    if (stroke.cells.size > before) board().onPass();
     show({ cells: [...stroke.cells], on: stroke.on });
   };
 
   return {
     moved,
-    count: ({ numberOfTouches }: { numberOfTouches: number }) => { fingers = numberOfTouches; },
-    down: ({ x, y }: Spot) => { from = { x, y }; },
+    count: ({ numberOfTouches }: { numberOfTouches: number }) => {
+      fingers = numberOfTouches;
+      if (fingers > 1) press(null);
+    },
+    down: ({ x, y }: Spot) => {
+      from = { x, y };
+      press(under(from));
+    },
     tapped: (_: unknown, finished: boolean) => {
       const hit = under(from);
       if (finished && fingers === 1 && hit !== null) board().onTap(hit, from);
     },
     dragged: (at: Spot) => {
+      press(null);
       const first = under(from);
       // A drag that starts on a piece or a wrong try does nothing.
       if (first === null || !'.n'.includes(board().cells[first])) return;
@@ -103,6 +115,7 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void) {
       const done = stroke;
       stroke = null;
       show(null);
+      press(null);
       if (done && finished && fingers === 1) board().onNote([...done.cells], done.on);
     },
   };

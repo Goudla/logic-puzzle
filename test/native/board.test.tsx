@@ -17,6 +17,8 @@ const empty = board.regions.map((_, i) => i).filter((i) => !board.solution.inclu
 const play = usePlay.getState;
 const letter = (i: number) => play().session!.cells[i];
 
+const passed = jest.fn();
+
 /** The real board on the real game, as the play screen puts them together. */
 function Playing() {
   const { session, tap, place, note } = usePlay();
@@ -24,7 +26,7 @@ function Playing() {
   return (
     <GestureHandlerRootView>
       <Board board={session.board} cells={session.cells} width={CELL * session.board.size} event={session.event} pointer={null} patterns still won={false}
-        locked={session.status !== 'playing'} onTap={tap} onPlace={place} onNote={note} />
+        locked={session.status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={passed} />
     </GestureHandlerRootView>
   );
 }
@@ -35,6 +37,7 @@ const wait = (ms: number) => { clock += ms; };
 beforeEach(async () => {
   jest.spyOn(Date, 'now').mockImplementation(() => clock);
   wait(5000);
+  passed.mockClear();
   await AsyncStorage.clear();
   await act(async () => { await useProgress.getState().open(); await play().open({ kind: 'level', n: LEVEL }, 8); });
   await render(<Playing />);
@@ -71,6 +74,17 @@ test('a drag crosses out every empty square on its way, in one act', async () =>
   await touch(row.map(middle));
   expect(row.map(letter).join('')).toBe('n'.repeat(board.size));
   expect(play().session!.past).toHaveLength(1);
+  // The first move is already in the second square, so every square after the first gives one tick.
+  expect(passed).toHaveBeenCalledTimes(board.size - 1);
+});
+
+test('the square under a finger answers before the finger lifts, and not for a second finger', async () => {
+  await touch([middle(empty[0])], { stillDown: true });
+  expect(screen.getByTestId('pressed', { includeHiddenElements: true })).toBeTruthy();
+  await touch([middle(empty[0])], { interrupted: true });
+  expect(screen.queryByTestId('pressed')).toBeNull();
+  await touch([middle(empty[0])], { secondFinger: true, stillDown: true });
+  expect(screen.queryByTestId('pressed')).toBeNull();
 });
 
 test('a second finger or an interruption does nothing, for a tap and for a drag', async () => {

@@ -35,7 +35,8 @@ export type Theme = {
 
 export type PieceMood = 'calm' | 'happy' | 'wrong';
 export type Mood = PieceMood | 'sad' | 'asleep';
-export type Moment = 'note' | 'clear' | 'right' | 'wrong' | 'outOfLives' | 'won' | 'undo' | 'tap';
+/** `pass` is a finger sliding over one more cell. */
+export type Moment = 'note' | 'clear' | 'right' | 'wrong' | 'outOfLives' | 'won' | 'undo' | 'pass';
 
 export type Colours = {
   readonly page: string;

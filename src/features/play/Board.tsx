@@ -7,6 +7,7 @@ import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
 import { patternPaths } from '../../theme/patterns';
+import { motion } from '../../ui/motion';
 import { regionBlobs } from './blobs';
 import { regionLines } from './outline';
 import { type Spot, useBoardTouch } from './useBoardTouch';
@@ -27,14 +28,15 @@ type Props = {
   onTap(cell: number, at?: Spot): void;
   onPlace(cell: number): void;
   onNote(cells: readonly number[], on: boolean): void;
+  onPass(): void;
 };
 
 const web = Platform.OS === 'web';
 
-export function Board({ board, cells, width, event, pointer, patterns, still, won, locked, onTap, onPlace, onNote }: Props) {
+export function Board({ board, cells, width, event, pointer, patterns, still, won, locked, onTap, onPlace, onNote, onPass }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
-  const { gesture, drag } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote });
+  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass });
 
   const letterOf = (i: number) => (drag?.cells.includes(i) && cells[i] === (drag.on ? '.' : 'n') ? (drag.on ? 'n' : '.') : cells[i]);
 
@@ -43,6 +45,7 @@ export function Board({ board, cells, width, event, pointer, patterns, still, wo
       <View testID="board" style={{ width, height: width }} accessibilityRole="none">
         <Ground board={board} width={width} theme={theme} patterns={patterns} />
         {pointer && <Pointing pointer={pointer} size={board.size} width={width} theme={theme} />}
+        {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} colour={theme.colours.tray} />}
         {[...cells].map((_, i) => (
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={moodOf(i, cells, event, won)} still={still}
             just={'cells' in event && event.cells.includes(i)} onTap={onTap} onPlace={onPlace} locked={locked} won={won} />
@@ -85,6 +88,11 @@ const Ground = memo(function Ground({ board, width, theme, patterns }: { board: 
   );
 });
 
+/** The square under the finger answers at once, before it is known whether this is a tap or a drag. */
+const Pressed = ({ index, size, cell, colour }: { index: number; size: number; cell: number; colour: string }) => (
+  <View pointerEvents="none" testID="pressed" style={{ position: 'absolute', left: colOf(size, index) * cell + 4, top: rowOf(size, index) * cell + 4, width: cell - 8, height: cell - 8, borderRadius: cell * 0.22, backgroundColor: colour, opacity: 0.16 }} />
+);
+
 /** A hint turns the lights down on everything it isn't about. */
 function Pointing({ pointer, size, width, theme }: { pointer: Pointer; size: number; width: number; theme: Theme }) {
   const cell = width / size;
@@ -117,8 +125,8 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   const region = theme.regions[regions[index]];
   const state = isPiece(letter) ? theme.words.piece.one : letter === 'w' ? `crossed out, no ${theme.words.piece.one} here` : letter === 'n' ? 'crossed out' : 'empty';
   const label = `Row ${row + 1}, column ${col + 1}, ${region.name}, ${state}`;
-  const arriving = still ? undefined : ZoomIn.springify().damping(just ? 11 : 18).stiffness(320).reduceMotion(ReduceMotion.System);
-  const leaving = still ? undefined : ZoomOut.duration(110).reduceMotion(ReduceMotion.System);
+  const arriving = still ? undefined : ZoomIn.springify().damping(just ? motion.land.livelyDamping : motion.land.damping).stiffness(motion.land.stiffness).reduceMotion(ReduceMotion.System);
+  const leaving = still ? undefined : ZoomOut.duration(motion.leave).reduceMotion(ReduceMotion.System);
   const act = ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'place' ? onPlace(index) : onTap(index));
   const { Piece } = theme;
   return (
@@ -153,8 +161,8 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
   const shake = useSharedValue(0);
   useEffect(() => {
     if (!arrived) return;
-    shake.value = withSequence(...[-1, 1, -0.7, 0.7, 0].map((to) => withTiming(to, { duration: 70 })));
-    const timer = setTimeout(() => setFace(false), 750);
+    shake.value = withSequence(...[-1, 1, -0.7, 0.7, 0].map((to) => withTiming(to, { duration: motion.shake })));
+    const timer = setTimeout(() => setFace(false), motion.face);
     return () => clearTimeout(timer);
   }, [arrived, shake]);
   const moving = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * size * 0.1 }] }));
@@ -167,11 +175,13 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
   );
 }
 
+const { hop } = motion;
+
 /** One after another, every piece jumps when the board is done. */
 function Hop({ on, order, children }: { on: boolean; order: number; children: ReactNode }) {
   const up = useSharedValue(0);
   useEffect(() => {
-    if (on) up.value = withDelay(180 + order * 45, withRepeat(withSequence(withTiming(1, { duration: 170, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 190, easing: Easing.in(Easing.quad) })), 3));
+    if (on) up.value = withDelay(hop.wait + order * hop.step, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), hop.times));
   }, [on, order, up]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -9 }, { scaleY: 1 + up.value * 0.05 }] }));
   return <Animated.View style={style}>{children}</Animated.View>;
