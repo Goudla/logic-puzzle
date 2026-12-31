@@ -58,7 +58,9 @@
     "test:phone": "jest",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm test && npm run test:phone",
-    "sounds": "tsx scripts/make-sounds.ts"
+    "sounds": "tsx scripts/make-sounds.ts",
+    "music": "tsx scripts/make-music.ts",
+    "voice": "tsx scripts/make-voice.ts"
   },
   "private": true,
   "license": "MIT"
