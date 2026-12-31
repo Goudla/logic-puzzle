@@ -17,7 +17,7 @@ const FLAME = 34;
 
 const { warm } = motion;
 
-type Props = { session: Session; width: number };
+type Props = { session: Session; width: number; /** It is simply there, at its low glow, for as long as the run lasts. */ still?: boolean };
 type Colour = 'action' | 'life';
 
 /** Rings round the edge, the innermost first, each a little wider than the one before. More heat brings in more of them: it grows wider and never fades into the sea. */
@@ -35,17 +35,18 @@ const BURNING = motion.story.land + warm.rise + flames.hold + flames.fall + flam
 const LOW = [0, 0.5, 1.3, 2];
 
 /** Flares up once for each right piece of a run, falls back to a low glow within a second, and goes out with a mistake. One that comes while it is up only keeps it up, so it never flickers. */
-function useHeat({ event, run, turn }: Session, low: readonly number[]) {
+function useHeat({ event, run, turn }: Session, low: readonly number[], still: boolean) {
   const level = heatOf(run);
   const rest = low[level];
   const heat = useSharedValue(rest);
   useEffect(() => {
     if (event.kind === 'note' || event.kind === 'clear') return;
+    if (still) { heat.value = rest; return; }
     const flares = (event.kind === 'right' || event.kind === 'won') && !event.helped && level > 0;
     heat.value = flares
       ? withDelay(motion.story.land, withSequence(withTiming(level, { duration: warm.rise }), withTiming(level, { duration: warm.hold }), withTiming(rest, { duration: warm.fall, easing: Easing.inOut(Easing.quad) })))
       : withTiming(rest, { duration: warm.cool });
-  }, [turn]);
+  }, [turn, still]);
   return heat;
 }
 
@@ -62,8 +63,8 @@ function useBurn({ event, run, turn }: Session) {
 }
 
 /** Lies under the board and shows round its edge. */
-export const Warmth = memo(function Warmth({ session, width }: Props) {
-  const heat = useHeat(session, LOW);
+export const Warmth = memo(function Warmth({ session, width, still = false }: Props) {
+  const heat = useHeat(session, LOW, still);
   return <View pointerEvents="none" aria-hidden testID="warmth">{RINGS.map((ring) => <Ring key={ring.wide} {...ring} heat={heat} size={session.board.size} width={width} />).reverse()}</View>;
 });
 

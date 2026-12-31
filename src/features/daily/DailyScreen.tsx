@@ -10,6 +10,7 @@ import { useLessMotion } from '../../ui/less-motion';
 import { useNow } from '../../ui/use-now';
 import { useWords } from '../../words';
 import { clock, dateOf, headingOf } from '../play/clock';
+import { WAY_HOME, keeps } from '../prizes/Slipping';
 import { useProgress } from '../progress';
 import { firstWeekday } from '../../lib/week';
 import { before, daysIn, doneIn, hasMonth, isOpen, monthOf, step } from './month';
@@ -24,7 +25,7 @@ export function DailyScreen() {
   const { height } = useWindowDimensions();
   const still = useLessMotion() || lessMovement;
   return (
-    <Screen scroll top={<Header title={w.days.title} back={() => router.dismissTo('/')} />}>
+    <Screen scroll top={<Header marks={keeps(WAY_HOME)} title={w.days.title} back={() => router.dismissTo('/')} />}>
       {height > 700 && <View style={{ marginTop: 8 }}><Banner mood={days[now] ? 'happy' : 'calm'} still={still} /></View>}
       <Card style={{ marginTop: 12 }}>
         <Words kind="title">{headingOf(locale, now, { weekday: 'long', day: 'numeric', month: 'long' })}</Words>

@@ -29,6 +29,7 @@ export function Climbing({ from, gap, still, children }: { from: number; gap: nu
     const { wait, each } = motion.climb;
     away.value = withDelay(wait, withTiming(0, { duration: from > 0 ? takes(from) : each * 2, easing: Easing.inOut(Easing.cubic) }));
   }, [moves, high, from, away]);
-  const climbing = useAnimatedStyle(() => ({ transform: [{ translateY: away.value * from * (high + gap) }, { scale: 1 + (from > 0 ? 0.04 * Math.min(1, away.value * 4) : 0) }] }));
+  // What it passes goes pale for a moment, so that two rows of words never mix.
+  const climbing = useAnimatedStyle(() => ({ opacity: from < 0 ? 1 - 0.75 * Math.sin(away.value * Math.PI) : 1, transform: [{ translateY: away.value * from * (high + gap) }, { scale: 1 + (from > 0 ? 0.04 * Math.min(1, away.value * 4) : 0) }] }));
   return <Animated.View style={[{ zIndex: from > 0 ? 1 : 0 }, climbing]}><View onLayout={moves ? ({ nativeEvent }) => setHigh(nativeEvent.layout.height) : undefined}>{children}</View></Animated.View>;
 }

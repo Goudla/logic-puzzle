@@ -1,6 +1,6 @@
 import { type ComponentRef, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { BONUS, LIVES } from '../../engine/session';
 import { useTheme } from '../../theme';
@@ -14,18 +14,20 @@ import { useProgress } from '../progress';
 import { CORNER } from './Key';
 import { Rolling } from './Rolling';
 import { heights } from './fit';
+import type { Box } from './story';
 
 /** Back, how far you are, the lives between the two numbers, and settings. */
-export function Bar({ fact, score, paid = Infinity, together = false, hard, still, lives, worth, back, settings }: { fact: Fact; score: number; /** How many lives have paid their points at the end. */ paid?: number; /** The lives stay where they are, because the next screen counts them. */ together?: boolean; still: boolean; hard: boolean; lives: number; /** How many of them pay at the end. */ worth: number; back(): void; settings(): void }) {
+export function Bar({ fact, score, paid = Infinity, together = false, hard, still, lives, worth, back, settings, from }: { /** Where a life comes back from, when a mistake has just been taken back. */ from: (() => Promise<Box | null>) | null; fact: Fact; score: number; /** How many lives have paid their points at the end. */ paid?: number; /** The lives stay where they are, because the next screen counts them. */ together?: boolean; still: boolean; hard: boolean; lives: number; /** How many of them pay at the end. */ worth: number; back(): void; settings(): void }) {
   const { w } = useWords();
   const { colours } = useTheme();
   const goal = useRef<ComponentRef<typeof View>>(null);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: heights.bar }}>
+    // A life that comes back flies over everything below.
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: heights.bar, zIndex: from ? 2 : 0 }}>
       <View ref={keeps(WAY_HOME)} collapsable={false}><IconButton icon="back" label={w.home} own onPress={back} /></View>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
         <Number fact={fact} hard={hard} main />
-        <Lives left={lives} paid={together ? Infinity : paid} goal={goal} />
+        <Lives left={lives} paid={together ? Infinity : paid} goal={goal} from={from} />
         <Number fact={[w.playing.score, score]}><View ref={goal} collapsable={false}><Rolling value={score - (paid < worth ? (worth - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: motion.bonus.fly * 0.8, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} hot={colours.action} /></View></Number>
       </View>
       <IconButton icon="settings" label={w.settings} own onPress={settings} />
@@ -49,16 +51,17 @@ function Number({ fact: [name, value], hard = false, main = false, children }: {
 
 type Goal = RefObject<ComponentRef<typeof View> | null>;
 
-function Lives({ left, paid, goal }: { left: number; paid: number; goal: Goal }) {
+function Lives({ left, paid, goal, from }: { left: number; paid: number; goal: Goal; from: (() => Promise<Box | null>) | null }) {
   const { colours, life, shape, words } = useTheme();
   const { w } = useWords();
   const last = left === 1;
   const lost = useLost(left);
-  const here = (i: number) => i < left && !(paid < Infinity && paid > i);
-  const one = (i: number) => <Life path={life} full={here(i)} colour={here(i) ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={!last || !i ? 30 : 22} />;
+  // One that has paid leaves gold behind. An empty place would look like a life that was lost.
+  const gold = (i: number) => paid < Infinity && paid > i;
+  const one = (i: number) => <Life path={life} full={i < left} colour={i >= left ? colours.onTable : gold(i) ? colours.action : colours.life} edge={shape.edge ? colours.onTable : undefined} size={!last || !i ? 30 : 22} />;
   return (
     <View accessible accessibilityRole={oneThing} accessibilityLabel={w.playing.livesOf(left, LIVES)} testID="lives" style={{ zIndex: 1, alignItems: 'center', paddingTop: last ? 3 : 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => <Pays key={i} now={paid < Infinity && paid > i} goal={goal} flame={<Life path={life} full colour={colours.life} edge={shape.edge ? colours.onTable : undefined} size={30} />}>{last && !i ? <Beat>{one(i)}</Beat> : one(i)}{i === lost && <Smoke />}</Pays>)}</View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => <Pays key={i} now={paid < Infinity && paid > i} goal={goal} flame={<Life path={life} full colour={colours.life} edge={shape.edge ? colours.onTable : undefined} size={30} />}>{from && i === left - 1 ? <Back from={from}>{one(i)}</Back> : last && !i ? <Beat>{one(i)}</Beat> : one(i)}{i === lost && <Smoke />}</Pays>)}</View>
       {last && <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 19 }}>{words.lastLife.title}</Words>}
     </View>
   );
@@ -89,6 +92,25 @@ function Pays({ now, goal, flame, children }: { now: boolean; goal: Goal; flame:
       {now && <Animated.View aria-hidden pointerEvents="none" style={[{ position: 'absolute', top: 27, left: -12, right: -12 }, dropping]}><Words kind="heading" as="text" maxScale={1} colour={colours.onTable} style={{ fontSize: 18, lineHeight: 20, textAlign: 'center' }}>{`+${BONUS}`}</Words></Animated.View>}
     </View>
   );
+}
+
+/** A life that comes back: it flies to its place and gives a little as it lands. */
+function Back({ from, children }: { from: () => Promise<Box | null>; children: ReactNode }) {
+  const here = useRef<ComponentRef<typeof View>>(null);
+  const [part, size, way] = [useSharedValue(0), useSharedValue(1), useSharedValue({ x: 0, y: 0 })];
+  useEffect(() => {
+    let gone = false;
+    const { fly, land } = motion.comeBack;
+    void from().then((box) => here.current?.measureInWindow((x, y, width, height) => {
+      if (gone) return;
+      way.value = box ? { x: box.x + box.width / 2 - x - width / 2, y: box.y + box.height / 2 - y - height / 2 } : { x: 0, y: 0 };
+      part.value = withTiming(1, { duration: fly, easing: Easing.inOut(Easing.quad) });
+      size.value = withDelay(fly - 20, withSequence(withTiming(1.4, { duration: land * 0.4 }), withTiming(1, { duration: land * 0.6, easing: Easing.out(Easing.back(2)) })));
+    }));
+    return () => { gone = true; };
+  }, [from, part, size, way]);
+  const flying = useAnimatedStyle(() => ({ opacity: Math.min(1, part.value * 8), transform: [{ translateX: way.value.x * (1 - part.value) }, { translateY: way.value.y * (1 - part.value) }, { scale: size.value }] }));
+  return <View ref={here} collapsable={false}><Animated.View testID="comes-back" style={flying}>{children}</Animated.View></View>;
 }
 
 /** The life that has just gone out, or null. */

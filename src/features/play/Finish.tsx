@@ -11,7 +11,7 @@ import { Icon, Life } from '../../ui/Icon';
 import { Button, IconButton, Panel, TALL, Words, raised } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useWords } from '../../words';
-import { EACH, MOST, worth } from '../contest/contest';
+import { MOST, worth } from '../contest/contest';
 import { daysIn, doneIn, monthOf } from '../daily/month';
 import { me, usePlayers } from '../players/store';
 import { WAY_HOME, placeOf, slip } from '../prizes/Slipping';
@@ -62,14 +62,14 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const large = !tight && !TALL.test(title);
   const facts: Fact[] = day
     ? [[(part) => clock(Math.round(seconds * part)), w.finish.time], [(part) => clock(Math.round(best * part)), w.finish.best], [() => w.of(doneIn(monthOf(slot.date), days), daysIn(monthOf(slot.date)).length), w.finish.daysIn(dateOf(locale, slot.date, { month: 'long' }))]]
-    : [[up(session.score), w.finish.score], [up(session.bestRun), w.finish.inARow], ...(streak > 1 ? [[up(streak), w.finish.levels] as Fact] : [])];
+    : [[() => session.score, w.finish.score], [up(session.bestRun), w.finish.inARow], ...(streak > 1 ? [[up(streak), w.finish.levels] as Fact] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
-  const onward = <Button big label={day ? w.done : bigger ? w.finish.bigger.no : w.finish.next} tag={!day && levelIsHard(slot.n + 1 + aheadOf(progress)) ? w.hard : undefined} onPress={leave(next, day ? undefined : WAY_HOME)} style={{ flex: 1 }} />;
+  const onward = <Button big label={day ? w.done : bigger ? w.finish.bigger.no : w.finish.next} tag={!day && levelIsHard(slot.n + 1 + aheadOf(progress)) ? w.hard : undefined} onPress={leave(next, WAY_HOME)} style={{ flex: 1 }} />;
   const yes = bigger && <Button quiet big={side} label={w.finish.bigger.yes} onPress={leave(() => { goBigger(bigger.ahead); next(); }, WAY_HOME)} style={side && { flex: 1 }} />;
   // On its side the phone has no room for a button in here, so it stands beside the way on.
-  const question = bigger && <Bigger after={bigger.after}>{!side && yes}</Bigger>;
-  const gains = <Part at={parts.gains} style={{ alignSelf: 'stretch', alignItems: 'center' }}>{tight && question}{contest && <Points {...contest} brief={tight} ink={ink} />}{ended !== null && <Words colour={ink} style={{ textAlign: 'center', marginTop: 6 }}>{w.finish.timeUp(ended)}</Words>}{!!won.length && <Won all={won} ink={ink} put={earned.put} />}{!tight && question}</Part>;
+  const question = bigger && <Bigger after={bigger.after}>{!side && <Part waits at={parts.gains}>{yes}</Part>}</Bigger>;
+  const gains = <Part at={parts.gains} style={{ alignSelf: 'stretch', alignItems: 'center' }}>{tight && question}{contest && <Points {...contest} ink={ink} />}{ended !== null && <Words colour={ink} style={{ textAlign: 'center', marginTop: 6 }}>{w.finish.timeUp(ended)}</Words>}{!!won.length && <Won all={won} ink={ink} put={earned.put} />}{!tight && question}</Part>;
   const page = (
     <View style={{ flex: 1, width: '100%', maxWidth: side ? 760 : 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: side ? 4 : 14 }}>
       {day ? <View style={{ height: 48 }} /> : <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label={w.home} onPress={leave(home)} /></View>}
@@ -87,7 +87,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
           {/* What is new comes first where the rest has to be scrolled to. */}
           {tight && !side && gains}
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 }}>
-            {facts.map(([value, name], i) => <Part key={name} at={parts.facts + i * parts.each} style={{ flex: 1, maxWidth: 120 }}><Counted value={value} name={name} at={parts.facts + i * parts.each} ink={ink} /></Part>)}
+            {facts.map(([value, name], i) => <Part key={name} pops={!day && !i} at={parts.facts + i * parts.each} style={{ flex: 1, maxWidth: 120 }}><Counted value={value} name={name} at={parts.facts + i * parts.each} ink={ink} /></Part>)}
           </View>
           {!tight && !side && gains}
           {day && !won.length && <Part at={parts.gains} style={{ alignSelf: 'stretch' }}><Days date={slot.date} seconds={seconds} ink={ink} /></Part>}
@@ -140,7 +140,7 @@ function Share({ label, about, onPress }: { label: string; about: string; onPres
 }
 
 /** What the level was worth in the contest, worked out in front of you. */
-function Points({ lives, grown, brief, ink }: { lives: number; grown: number; /** Where there is little room. */ brief: boolean; ink: string }) {
+function Points({ lives, grown, ink }: { lives: number; grown: number; ink: string }) {
   const { colours, life, words, Growing } = useTheme();
   const points = worth(lives, grown);
   // Each life drops into the sum, then what has grown, and the sum counts up as they do.
@@ -149,18 +149,17 @@ function Points({ lives, grown, brief, ink }: { lives: number; grown: number; /*
   const { finish, stop } = useWords().w;
   const player = usePlayers(me);
   const total = player.contest?.points ?? 0;
-  const nextOne = brief || !player.contest ? '' : words.contest.next(player.contest.grown * EACH);
   const best = !!player.best.length && total > Math.max(...player.best.map((b) => b.points));
   const soFar = best ? `${finish.soFar(total)}${stop}${finish.bestYet}` : finish.soFar(total);
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={[words.contest.earned(lives, grown, points), soFar, nextOne].filter(Boolean).join(' ')} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={`${words.contest.earned(lives, grown, points)} ${soFar}`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
       {/* What each part is worth stands under it. */}
       {(lives > 0 || !grown) && <View style={{ alignItems: 'center' }}><View style={{ height: 40, flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: lives }, (_, i) => <Part key={i} pops at={parts.gains + parts.sum * (i + 1)}><Life path={life} full colour={colours.life} edge={ink} size={28} /></Part>)}</View><Words kind="number" maxScale={1.3} colour={ink}>{worth(lives, 0)}</Words></View>}
       {lives > 0 && grown > 0 && <Words kind="number" colour={ink}>+</Words>}
       {grown > 0 && <View style={{ alignItems: 'center' }}><Part pops at={sum}><Growing size={40} at={grown} most={MOST} /></Part><Words kind="number" maxScale={1.3} colour={ink}>{worth(0, grown)}</Words></View>}
       <Words kind="number" colour={ink}>{`= ${Math.round(points * part)}`}</Words>
       <Words colour={ink}>{finish.contestPoints(points)}</Words>
-      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{[soFar, nextOne].filter(Boolean).join('\n')}</Words>
+      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{soFar}</Words>
     </View>
   );
 }
@@ -187,7 +186,7 @@ function Won({ all, ink, put }: { put(id: string): (view: ComponentRef<typeof Vi
   const { comma, finish: { newOnes } } = useWords().w;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink }}>
-      {all.slice(0, SHOWN).map(({ id, Draw }, i) => <Part key={id} pops at={parts.gains + parts.each * (i + 1)}><View ref={put(id)} collapsable={false}><Draw size={all.length > 1 ? 52 : 64} /></View></Part>)}
+      {all.slice(0, SHOWN).map(({ id, Draw }, i) => <Part key={id} pops at={parts.gains + parts.each * i}><View ref={put(id)} collapsable={false}><Draw size={all.length > 1 ? 52 : 64} /></View></Part>)}
       <View style={{ flexShrink: 1 }}><Words kind="number" colour={ink}>{all.length > 1 ? newOnes : all[0].says}</Words><Words colour={ink}>{sentence(all.map((p) => p.name).join(comma))}</Words></View>
     </View>
   );

@@ -395,13 +395,19 @@ test('without movement the points and the marker still show, and nothing flies',
 test('less movement that is switched on in the middle also holds on the next screen', async ({ page }) => {
   await at(page, 16, {}, 3);
   await page.goto('/play/16');
-  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  await expect(page.getByTestId('unrolling')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.getByTestId('warmth')).toHaveCount(0);
+  await expect(page.getByTestId('unrolling')).toHaveCount(0);
+  // The glow that says how the run stands is no movement. It stays, and simply is there.
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
   await page.getByRole('button', { name: 'Home' }).click();
   await page.getByRole('button', { name: /^Play/ }).click();
   await expect(page.getByTestId('board')).toBeVisible();
-  await expect(page.getByTestId('warmth')).toHaveCount(0);
+  await expect(page.getByTestId('unrolling')).toHaveCount(0);
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await expect(page.locator('[aria-label$="crossed out"]')).toHaveCount(3);
+  await expect(page.getByTestId('helper')).toHaveCount(0);
 });
 
 test('a half-played board is still there after closing', async ({ page }) => {
@@ -769,4 +775,61 @@ test('with less movement the whole finish is there at once, and nothing slips or
   const row = page.getByLabel(/^1\. Pip, 11 points, now$/);
   await expect(row).toBeVisible();
   await expect(row).toHaveText(/^1/, { timeout: 100 });
+});
+
+test('a finger that comes down while the helper is still at work never rubs out what it brings', async ({ page }) => {
+  // The clock stands still while the test looks for a cross that can't be seen yet, so a slow machine finds one too.
+  await page.clock.install();
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('unrolling')).toHaveCount(1);
+  await expect(page.getByTestId('unrolling')).toHaveCount(0, { timeout: 3000 });
+  await page.clock.pauseAt(new Date(Date.now() + 5000));
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await page.clock.runFor(300);
+  const crossed = page.locator('[aria-label$="crossed out"]');
+  await expect(crossed).toHaveCount(3);
+  await expect(page.getByTestId('helper')).toBeVisible();
+  // All three are crossed out for the game, and at least one of them still looks empty.
+  const hidden = page.getByTestId((await crossed.evaluateAll((all) => all.find((one) => !one.querySelector('svg'))!.getAttribute('data-testid')))!);
+  await hidden.click();
+  await page.clock.runFor(100);
+  await expect(hidden.locator('svg').first()).toBeVisible();
+  await expect(page.getByTestId('helper')).toHaveCount(0);
+  await page.clock.runFor(1500);
+  await expect(crossed).toHaveCount(3);
+  // From now on it is a cross like any other.
+  await hidden.click();
+  await page.clock.runFor(100);
+  await expect(crossed).toHaveCount(2);
+});
+
+test('the question about bigger boards takes no finger before it can be seen', async ({ page }) => {
+  await page.goto('/');
+  await at(page, 16);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('progress.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('progress.v1')!), level: 16, flawless: 4, declined: 0, played: [new Date().toLocaleDateString('sv')] })));
+  await page.reload();
+  await page.getByRole('button', { name: /^Play Level 16/ }).click();
+  await finish(page, 16);
+  await expect(page.getByTestId('finish')).toBeVisible({ timeout: 8000 });
+  const yes = page.getByRole('button', { name: 'Yes, bigger ones' });
+  const spot = (await yes.boundingBox())!;
+  // Two eager taps where it is about to come up. The first brings everything in, and the second does nothing yet.
+  await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await page.waitForTimeout(100);
+  await expect(page.getByTestId('finish')).toBeVisible();
+  await yes.click();
+  await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
+});
+
+test('a run is told as it grows, and when a mistake ends it', async ({ page }) => {
+  await at(page, 16, {}, 4);
+  await page.goto('/play/16');
+  const board = levelBoard(16, 8);
+  await expect(page.getByText('4 right in a row')).toBeVisible();
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByText('Your run starts again.', { exact: true })).toBeVisible();
+  await expect(page.locator('[aria-live]').last()).toContainText('Your run starts again.');
 });

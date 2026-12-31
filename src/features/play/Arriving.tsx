@@ -2,6 +2,7 @@ import { type ReactNode, createContext, useContext, useEffect, useRef, useState 
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { motion } from '../../ui/motion';
+import { useAfter } from '../../ui/use-after';
 
 const { parts } = motion;
 /** Whether everything is to be there now, because of less movement or an impatient finger. */
@@ -18,7 +19,12 @@ export function Part({ at, pops = false, waits = false, children, style }: { at:
     else if (how === 'hurried') there.value = withTiming(1, { duration: parts.hurry });
     else there.value = withDelay(at, withTiming(1, { duration: parts.rise, easing: Easing.out(Easing.quad) }));
   }, [how, at, there]);
-  const seen = useReached(at);
+  // The tap that brings everything in is not meant for a button that wasn't there yet, and neither is the one right after it.
+  const [reached, calm] = [useReached(at), useAfter(how === 'hurried', motion.guard)];
+  // Once it takes a finger it goes on taking it. The press itself hurries the rest, and must not take its own button away.
+  const live = useRef(false);
+  if (reached && (how !== 'hurried' || calm)) live.current = true;
+  const seen = live.current;
   const arriving = useAnimatedStyle(() => ({ opacity: Math.min(1, there.value * 1.6), transform: pops ? [{ scale: 0.4 + 0.6 * there.value + 0.22 * Math.sin(there.value * Math.PI) }] : [{ translateY: (1 - there.value) * 16 }] }));
   return <Animated.View pointerEvents={waits && !seen ? 'none' : 'box-none'} style={[style, arriving]}>{children}</Animated.View>;
 }

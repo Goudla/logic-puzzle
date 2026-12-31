@@ -1,15 +1,16 @@
 import { type ComponentRef, type ComponentType, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
+import { useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
 
 type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
-type Slip = { readonly id: string; readonly Draw: ComponentType<{ size: number }>; readonly from: Box; readonly to: string };
+type Slip = { readonly id: string; readonly Draw: ComponentType<{ size: number }>; readonly from: Box; readonly to: string; /** It is where it belongs, so its place may show it. */ readonly landed?: boolean };
 
 const useSlips = create<{ readonly all: readonly Slip[] }>(() => ({ all: [] }));
 /** Where things are on their way to. */
-export const useComing = () => useSlips().all.map((s) => s.to);
+export const useComing = () => useSlips().all.filter((s) => !s.landed).map((s) => s.to);
 /** Sends what was just earned over to where it is kept. The next screen may come up under it meanwhile. */
 export const slip = (all: readonly Slip[]) => useSlips.setState({ all });
 
@@ -44,7 +45,8 @@ export function Slipping() {
 
 function One({ id, Draw, from, to }: Slip) {
   const [goal, setGoal] = useState<Box | null | undefined>(undefined);
-  const part = useSharedValue(0);
+  const { colours } = useTheme();
+  const [part, ring] = [useSharedValue(0), useSharedValue(0)];
   // A new screen may still be sliding in. Only a place that stays put for a moment is the right one.
   useEffect(() => {
     let [gone, tries] = [false, 0];
@@ -64,13 +66,23 @@ function One({ id, Draw, from, to }: Slip) {
     if (goal === undefined) return;
     const duration = goal ? motion.earned.slip : motion.earned.away;
     part.value = withTiming(1, { duration, easing: Easing.inOut(Easing.quad) });
-    const timer = setTimeout(() => useSlips.setState((s) => ({ all: s.all.filter((x) => x.id !== id) })), duration + 40);
-    return () => clearTimeout(timer);
-  }, [goal, part, id]);
+    if (goal) ring.value = withDelay(duration - 60, withTiming(1, { duration: motion.earned.ring, easing: Easing.out(Easing.quad) }));
+    const landing = setTimeout(() => useSlips.setState((s) => ({ all: s.all.map((x) => (x.id === id ? { ...x, landed: true } : x)) })), duration - 80);
+    const timer = setTimeout(() => useSlips.setState((s) => ({ all: s.all.filter((x) => x.id !== id) })), duration + (goal ? motion.earned.ring : 0) + 40);
+    return () => { clearTimeout(landing); clearTimeout(timer); };
+  }, [goal, part, ring, id]);
   const [x, y, size] = goal ? [goal.x + goal.width / 2 - from.x - from.width / 2, goal.y + goal.height / 2 - from.y - from.height / 2, Math.min(1.4, (goal.width * 0.8) / from.width)] : [0, 0, 0.6];
   const moving = useAnimatedStyle(() => ({
     opacity: Math.min(1, (1 - part.value) * (x || y ? 6 : 1)),
     transform: [{ translateX: x * part.value }, { translateY: y * part.value - Math.sin(part.value * Math.PI) * 30 }, { scale: 1 + (size - 1) * part.value }],
   }));
-  return <Animated.View testID="slipping" aria-hidden pointerEvents="none" style={[{ position: 'absolute', zIndex: 9, left: from.x, top: from.y, width: from.width, height: from.height, alignItems: 'center', justifyContent: 'center' }, moving]}><Draw size={from.width} /></Animated.View>;
+  // Where it goes in, a ring opens, so that a child sees which place that was.
+  const ringing = useAnimatedStyle(() => ({ opacity: ring.value ? 1 - ring.value : 0, transform: [{ scale: 0.7 + 0.75 * ring.value }] }));
+  const wide = goal ? Math.max(goal.width, goal.height) : 0;
+  return (
+    <>
+      {goal && <Animated.View aria-hidden pointerEvents="none" style={[{ position: 'absolute', zIndex: 9, left: goal.x + (goal.width - wide) / 2, top: goal.y + (goal.height - wide) / 2, width: wide, height: wide, borderRadius: wide / 2, borderWidth: 5, borderColor: colours.action }, ringing]} />}
+      <Animated.View testID="slipping" aria-hidden pointerEvents="none" style={[{ position: 'absolute', zIndex: 9, left: from.x, top: from.y, width: from.width, height: from.height, alignItems: 'center', justifyContent: 'center' }, moving]}><Draw size={from.width} /></Animated.View>
+    </>
+  );
 }

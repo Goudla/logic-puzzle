@@ -2,6 +2,8 @@ import { type ComponentRef, type RefObject, useEffect, useRef, useState } from '
 import { AccessibilityInfo, Platform, View } from 'react-native';
 
 let page: HTMLElement | null = null;
+let saidAt = 0;
+const TOGETHER = 100;
 
 /** Said by a screen reader, after whatever it is saying now. Browsers read out what appears in a corner nobody sees. */
 export function say(text: string) {
@@ -13,8 +15,11 @@ export function say(text: string) {
     page.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
     document.body.append(page);
   }
+  // Whatever is said in the same moment is read out as one, or the last would wipe out the first.
+  const all = Date.now() - saidAt < TOGETHER && page.textContent !== text ? `${page.textContent} ${text}` : text;
+  saidAt = Date.now();
   // The same words twice are only read out twice when something about them has changed.
-  page.textContent = page.textContent === text ? `${text}\u00a0` : text;
+  page.textContent = page.textContent === all ? `${all}\u00a0` : all;
 }
 
 /** Where a screen reader goes on reading when what it stood on is gone: once this has appeared, or each time `turn` goes up from nought. */

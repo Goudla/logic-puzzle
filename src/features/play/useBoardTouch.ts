@@ -17,6 +17,8 @@ type Board = {
   onNote(cells: readonly number[], on: boolean): void;
   /** The finger slid over one more cell. */
   onPass(): void;
+  /** A square that is crossed out already, though the cross can't be seen yet. */
+  unseen?(cell: number): boolean;
   /** A finger is on the board. */
   onTouch?(): void;
   /** A drag may start anywhere, and always crosses out. */
@@ -83,6 +85,8 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
   let fingers = 1;
   // A browser makes a tap in the first square out of a key. Every square answers to its own keys already.
   let key = false;
+  // The finger came down on a cross that couldn't be seen yet.
+  let blind = false;
   let stroke: { cells: Set<number>; on: boolean; last: number } | null = null;
 
   const under = ({ x, y }: Spot) => cellAt(board().size, board().cell, x, y);
@@ -110,18 +114,20 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
       if (key) return;
       from = { x, y };
       since = Date.now();
+      const first = under(from);
+      blind = first !== null && !!board().unseen?.(first);
       board().onTouch?.();
       press(under(from));
     },
     tapped: (_: unknown, finished: boolean) => {
       const hit = under(from);
-      if (!key && finished && fingers === 1 && hit !== null) board().onTap(hit, from, since);
+      if (!key && !blind && finished && fingers === 1 && hit !== null) board().onTap(hit, from, since);
     },
     dragged: (at: Spot) => {
       press(null);
       const first = under(from);
       // A drag that starts on a piece or a wrong try does nothing.
-      if (first === null || (!board().anywhere && !'.n'.includes(board().cells[first]))) return;
+      if (first === null || blind || (!board().anywhere && !'.n'.includes(board().cells[first]))) return;
       stroke = { cells: new Set([first]), on: board().anywhere || board().cells[first] === '.', last: first };
       moved(at);
     },

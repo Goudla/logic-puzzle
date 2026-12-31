@@ -19,9 +19,10 @@ export type Help = 'hint' | 'ruleOut' | 'placeOne';
 export type Status = 'playing' | 'outOfLives' | 'won';
 
 export type GameEvent =
-  | { readonly kind: 'start' | 'undo' | 'goOn' | 'restart' }
+  | { readonly kind: 'start' | 'goOn' | 'restart' }
+  | { readonly kind: 'undo'; /** It brought a life back. */ readonly life?: boolean }
   | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[]; /** A helper did it. */ readonly helped?: boolean }
-  | { readonly kind: 'wrong' | 'outOfLives'; readonly cells: readonly number[] }
+  | { readonly kind: 'wrong' | 'outOfLives'; readonly cells: readonly number[]; /** How long the run was that it broke. */ readonly broke: number }
   | { readonly kind: 'right' | 'won'; readonly cells: readonly number[]; /** What the piece itself was worth. */ readonly points: number; /** A helper did it. */ readonly helped?: boolean };
 
 export type Session = Snapshot & {
@@ -86,7 +87,7 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   if (s.status !== 'playing' || isPiece(s.cells[cell]) || s.cells[cell] === 'w') return s;
   if (!s.board.solution.includes(cell)) {
     const lives = s.lives - 1;
-    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, lost: s.lost + 1, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] }), slips: s.slips + 1, from: 0 };
+    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, lost: s.lost + 1, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell], broke: s.run }), slips: s.slips + 1, from: 0 };
   }
   let cells = write(s.cells, [cell], 'p');
   if (options.noteAround) {
@@ -112,7 +113,7 @@ export function undo(s: Session): Session {
   const takes = takesBack(s);
   if (takes !== 'crosses' && takes !== 'mistake') return s;
   const back = s.past.at(-1)!;
-  return { ...s, ...back, run: s.run, undos: s.undos - Number(takes === 'mistake'), past: s.past.slice(0, -1), event: { kind: 'undo' }, turn: s.turn + 1 };
+  return { ...s, ...back, run: s.run, undos: s.undos - Number(takes === 'mistake'), past: s.past.slice(0, -1), event: { kind: 'undo', ...(takes === 'mistake' ? { life: true } : null) }, turn: s.turn + 1 };
 }
 
 /** Three new lives, free, on the same board. */

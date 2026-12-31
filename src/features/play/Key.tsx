@@ -21,7 +21,7 @@ const SIDE = 5 * SWATCH + 4 * BETWEEN;
 export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, waiting, uncounted, places, still, news, lamps, broken = [], undo, room = 0 }: { /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
+export function Key({ session, waiting, uncounted, places, still, news, lamps, broken = [], undo, open, room = 0 }: { /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
@@ -29,6 +29,7 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
   return (
     <View style={{ height: heights.key + room, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 7, borderRadius: CORNER, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.card }}>
       <View style={{ flex: 1, alignSelf: 'stretch', justifyContent: 'center' }}>
+        <Pressable accessible={false} focusable={false} disabled={!open} onPress={open}>
         <Animated.View style={reading}>
         <View accessible accessibilityRole={oneThing} accessibilityLabel={[playing.rules, `${words.needs.title} ${words.needs.rules.join(', ')}.`, broken.length && playing.broken(words.needs.rules.filter((_, i) => broken.includes(i)).join(', '))].filter(Boolean).join(' ')}>
         <Title>{words.needs.title}</Title>
@@ -43,6 +44,7 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
         })}
         </View>
         </Animated.View>
+        </Pressable>
         {/* Praise covers what everybody knows by now, and never what was just found. */}
         {news && !news.sad && <Said key={news.title} news={news} still={still} undo={undo} />}
       </View>
@@ -57,10 +59,9 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
 
 const Title = ({ children, colour }: { children: ReactNode; colour?: string }) => <Words kind="heading" as="text" maxScale={1.15} oneLine colour={colour} style={{ fontSize: 18, lineHeight: 21, letterSpacing: 0.4 }}>{children}</Words>;
 
-/** What a word covers goes out before the word comes in, and comes back after it has gone, so the two never mix. */
-const useAway = (away: boolean) => useAnimatedStyle(() => ({ opacity: withDelay(away ? 0 : motion.leave / 2, withTiming(away ? 0 : 1, { duration: motion.leave })) }), [away]);
+/** What a word covers goes out as the word comes in over it, and the other way round, so the place is never empty. */
+const useAway = (away: boolean) => useAnimatedStyle(() => ({ opacity: withTiming(away ? 0 : 1, { duration: motion.leave }) }), [away]);
 
-/** They go out before a word comes in, and come back after it has gone, so the two never mix. */
 function Regions({ session, waiting, uncounted, places, still, lamps, away, columns }: { lamps: boolean; session: Session; waiting: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
   const { words } = useTheme();
   const { playing } = useWords().w;
@@ -131,7 +132,7 @@ const Mark = memo(function Mark({ region, found, coming, still, lamp, put }: { /
     <Animated.View style={lifting}>
       <View ref={put} collapsable={false} style={{ width: SWATCH, height: SWATCH }}>
         <Animated.View style={[{ width: SWATCH, height: SWATCH }, swelling]}>
-          <Animated.View style={[{ position: 'absolute', inset: -3.5, borderRadius: 10, backgroundColor: colours.life }, edging]} />
+          <Animated.View style={[{ position: 'absolute', inset: -3.5, borderRadius: 10, backgroundColor: lamp < 0 ? colours.life : colours.action }, edging]} />
           <View style={{ width: SWATCH, height: SWATCH, borderRadius: 7, borderWidth: 1.5, borderColor: colours.ink, backgroundColor: regions[region].fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {/* Until it is found it shows its drawing, so nobody has to go by the colour alone. */}
             {found ? <Animated.View testID={`found-${region}`} entering={still ? FadeIn.duration(motion.card) : undefined} style={popping}><Found region={region} size={SWATCH - 3} /></Animated.View> : <Marker region={region} size={SWATCH - 3} />}
@@ -158,7 +159,7 @@ function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: N
   const popping = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
   const ink = sad || fiery ? colours.key : colours.onAction;
   return (
-    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad && undo ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
+    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave / 3).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad && undo ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
       <Animated.View style={[{ flex: 1, borderRadius: 10, backgroundColor: sad ? colours.wrong : fiery ? colours.ink : colours.action }, popping]}>
         <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           {fiery && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}

@@ -18,7 +18,7 @@ export function Unrolling({ width, fresh, hurry }: { width: number; /** Only a b
   const slow = useAfter(rolled, wait + open + 160);
   const soon = useAfter(rolled && hurry, quick);
   useEffect(() => {
-    part.value = hurry ? withTiming(1, { duration: quick }) : withDelay(wait, withTiming(1, { duration: open, easing: Easing.inOut(Easing.cubic) }));
+    part.value = hurry ? withTiming(1, { duration: quick }) : withDelay(wait, withTiming(1, { duration: open, easing: Easing.bezier(0.35, 0.1, 0.3, 1) }));
     // The roll gets thinner as there is less on it.
     thick.value = hurry ? withTiming(0, { duration: quick }) : withDelay(wait, withTiming(0, { duration: open + 120, easing: Easing.in(Easing.cubic) }));
   }, [hurry, part, thick, wait, open, quick]);

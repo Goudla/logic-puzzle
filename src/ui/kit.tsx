@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, createContext, useContext, useEffect } from 'react';
+import { type ComponentRef, type ReactNode, type Ref, createContext, useContext, useEffect } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -131,8 +131,8 @@ export function IconButton({ icon, label, onPress, own = false, off = false }: {
 }
 
 /** The top of every screen that isn't the board or home. */
-export function Header({ title, back, children, before }: { title: string; back(): void; /** What stands at the other end. */ children?: ReactNode; /** A small picture before the words. */ before?: ReactNode }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><IconButton own icon="back" label={useWords().w.back} onPress={back} />{before}<Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
+export function Header({ title, back, children, before, marks }: { /** Told where the way back stands. */ marks?: Ref<ComponentRef<typeof View>>; title: string; back(): void; /** What stands at the other end. */ children?: ReactNode; /** A small picture before the words. */ before?: ReactNode }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><View ref={marks} collapsable={false}><IconButton own icon="back" label={useWords().w.back} onPress={back} /></View>{before}<Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
 }
 
 /** A sheet of its own on a page. */
