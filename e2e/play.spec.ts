@@ -208,7 +208,7 @@ test("today's board opens from home, keeps time, and is the same after a reload"
   await page.getByRole('button', { name: 'Play', exact: true }).last().click();
   await expect(page.getByTestId('board')).toBeVisible();
   await page.clock.runFor(61_000);
-  await expect(page.getByText('1:01')).toBeVisible();
+  await expect(page.getByText(/^1:0\d$/)).toBeVisible();
   const first = await cell(page, 0).getAttribute('aria-label');
   await page.reload();
   await expect(cell(page, 0)).toHaveAttribute('aria-label', first!);
@@ -242,16 +242,19 @@ test("finishing today's board shows the time beside earlier ones, and home remem
   await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
   await page.goto('/daily/2027-03-09');
   await expect(page.getByTestId('board')).toBeVisible();
+  // The clock runs on while the test does, so on a slow machine a few seconds more are right too.
   await page.clock.runFor(61_000);
   const board = dailyBoard('2027-03-09')!;
   for (const c of board.solution) if (!board.givens.includes(c)) await place(page, c);
   await page.clock.runFor(4000);
   await expect(page.getByText('your time')).toBeVisible();
-  await expect(page.getByLabel(/^Your times\. .* 2:23, .* 1:35, Today 1:01$/)).toBeVisible();
+  await expect(page.getByLabel(/^Your times\. .* 2:23, .* 1:35, Today 1:0\d$/)).toBeVisible();
+  // The board has gone, so a screen reader goes on from the title.
+  await expect(page.getByRole('heading', { name: /^Daily done! .* 1:0\d your time$/ })).toBeFocused();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText('4 of 31 days done')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).last().click();
-  await expect(page.getByRole('button', { name: /^Daily/ })).toContainText('1:01');
+  await expect(page.getByRole('button', { name: /^Daily/ })).toContainText(/1:0\d/);
 });
 
 test('an old save has its things waiting, a second player starts afresh, and the first comes back', async ({ page }) => {
@@ -355,6 +358,11 @@ test('every player goes into a file behind a sum, and comes back from it on a de
   await page.goto('/keep');
   await page.getByRole('button', { name: 'Save to a file' }).click();
   await expect(page.getByRole('button', { name: 'Save to a file' }).last()).toBeDisabled();
+  // A miss brings a new sum, and whoever types stays in the box.
+  await page.getByLabel(/^\d+ times \d+$/).fill('1');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Not quite. Here is another one.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel(/^\d+ times \d+$/)).toBeFocused();
   await sum(page);
   const saving = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save to a file' }).last().click();

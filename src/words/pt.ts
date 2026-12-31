@@ -98,7 +98,7 @@ export const pt: Sentences = {
   players: {
     title: 'Quem está jogando?', nameless: (n) => `Jogador ${n}`, playing: 'Jogando', playingNow: 'jogando agora', add: 'Adicionar jogador', own: 'Cada jogador tem seus próprios níveis, ajustes e coisas. Tudo fica neste aparelho.',
     fresh: 'Um novo jogador', freshAbout: (name) => `Começa no nível 1. O jogo de ${name} fica salvo, e você pode voltar para ele aqui.`, addIt: 'Adicionar',
-    remove: (name) => `Apagar ${name}`, removeAsk: (name) => `Apagar ${name}?`, removeAbout: (name) => `Todos os níveis e coisas de ${name} serão perdidos para sempre.`, removeIt: 'Apagar',
+    remove: (name) => `Apagar ${name}`, removeAsk: (name) => `Apagar ${name}?`, removeAbout: (name) => `Todos os níveis e coisas de ${name} serão perdidos para sempre.`, removeIt: 'Apagar', removed: (name, next) => `${name} não está mais aqui. Agora é a vez de ${next}.`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const pt: Sentences = {
     over: 'Começar do zero', overAsk: 'Começar do zero?', overAbout: (name) => `${name} volta ao nível 1. Todos os resultados diários, desafios e coisas de ${name} serão perdidos para sempre.`,
   },
 
-  sum: { wrong: 'Quase. Aqui vai outra.', ask: 'Uma conta para um adulto:', label: (a, b) => `${a} vezes ${b}` },
+  sum: { wrong: 'Quase. Aqui vai outra.', right: (label) => `Certo. Agora toque em “${label}”.`, ask: 'Uma conta para um adulto:', label: (a, b) => `${a} vezes ${b}` },
 
   keep: {
     title: 'Salvar o jogo',

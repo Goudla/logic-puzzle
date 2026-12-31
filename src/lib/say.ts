@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform } from 'react-native';
+import { type ComponentRef, type RefObject, useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 
 let page: HTMLElement | null = null;
 
@@ -14,6 +14,27 @@ export function say(text: string) {
     document.body.append(page);
   }
   page.textContent = text;
+}
+
+/** Where a screen reader goes on reading when what it stood on is gone: once this has appeared, or each time `turn` goes up from nought. */
+export function useReadFrom(turn = 1): RefObject<ComponentRef<typeof View> | null> {
+  const place = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    if (!turn) return;
+    // The page has to be there, and out from under what it replaces.
+    const timer = setTimeout(() => {
+      if (!place.current) return;
+      if (Platform.OS !== 'web') return AccessibilityInfo.sendAccessibilityEvent(place.current, 'focus');
+      const element = place.current as unknown as HTMLElement;
+      if (element.tabIndex < 0) {
+        element.tabIndex = -1;
+        element.style.outline = 'none';
+      }
+      element.focus({ preventScroll: true });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [turn]);
+  return place;
 }
 
 /** Whether a screen reader is on. Then nothing may go by before it has been read. */

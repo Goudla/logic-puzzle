@@ -55,7 +55,7 @@ export function Button({ label, about, tag, onPress, quiet = false, big = false,
         {about && <Words kind="small" colour={ink} style={{ textAlign: 'center' }}>{about}</Words>}
       </View>
       {/* Stuck on the edge, clear of the words however long they are. */}
-      {tag && <View style={{ position: 'absolute', right: 16, top: -12, borderRadius: 12, borderWidth: shape.edge ? 2.5 : 0, borderColor: colours.ink }}><Tag light={!quiet}>{tag}</Tag></View>}
+      {tag && <View style={{ position: 'absolute', right: 16, bottom: '100%', marginBottom: -15, borderRadius: 12, borderWidth: shape.edge ? 2.5 : 0, borderColor: colours.ink }}><Tag light={!quiet}>{tag}</Tag></View>}
     </Pressable>
   );
 }
@@ -100,7 +100,7 @@ export function Lettering({ children, size }: { children: string; size: number }
 
 export function Tag({ children, light = false }: { children: string; light?: boolean }) {
   const { colours } = useTheme();
-  return <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: light ? colours.key : colours.ink }}><Words kind="small" maxScale={1.15} colour={light ? colours.ink : colours.key}>{children}</Words></View>;
+  return <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: light ? colours.key : colours.ink }}><Words kind="small" maxScale={1.4} colour={light ? colours.ink : colours.key}>{children}</Words></View>;
 }
 
 export function IconButton({ icon, label, onPress, own = false, off = false }: { /** Nothing there now, but it keeps its place. */ off?: boolean; icon: IconName; label: string; onPress(): void; /** Stands on the page by itself, so a look with outlined buttons draws one. */ own?: boolean }) {

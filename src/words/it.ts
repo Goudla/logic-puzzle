@@ -98,7 +98,7 @@ export const it: Sentences = {
   players: {
     title: 'Chi gioca?', nameless: (n) => `Giocatore ${n}`, playing: 'In gioco', playingNow: 'sta giocando', add: 'Aggiungi un giocatore', own: 'Ogni giocatore ha i suoi livelli, le sue impostazioni e le sue cose. Restano su questo dispositivo.',
     fresh: 'Un nuovo giocatore', freshAbout: (name) => `Inizia dal livello 1. La partita di ${name} resta al sicuro, e puoi tornarci da qui.`, addIt: 'Aggiungi',
-    remove: (name) => `Elimina ${name}`, removeAsk: (name) => `Eliminare ${name}?`, removeAbout: (name) => `Tutti i livelli e le cose di ${name} andranno persi per sempre.`, removeIt: 'Elimina',
+    remove: (name) => `Elimina ${name}`, removeAsk: (name) => `Eliminare ${name}?`, removeAbout: (name) => `Tutti i livelli e le cose di ${name} andranno persi per sempre.`, removeIt: 'Elimina', removed: (name, next) => `${name} non c’è più. Ora gioca ${next}.`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const it: Sentences = {
     over: 'Ricomincia da zero', overAsk: 'Ricominciare da zero?', overAbout: (name) => `${name} torna al livello 1. I risultati del giorno, le sfide e le cose di ${name} andranno persi per sempre.`,
   },
 
-  sum: { wrong: 'Non proprio. Eccone un altro.', ask: 'Un conto per un adulto:', label: (a, b) => `${a} per ${b}` },
+  sum: { wrong: 'Non proprio. Eccone un altro.', right: (label) => `Giusto. Ora puoi toccare «${label}».`, ask: 'Un conto per un adulto:', label: (a, b) => `${a} per ${b}` },
 
   keep: {
     title: 'Metti al sicuro il gioco',

@@ -89,7 +89,7 @@ function WeekCard({ width }: { width: number }) {
         <View style={{ flex: 1 }}><Words kind="heading">{title}</Words><Words>{about}</Words></View>
         {drawn && <View style={{ alignItems: 'center', maxWidth: 96 }}><drawn.Draw size={72} /><Words kind="small" maxScale={1.3} style={{ textAlign: 'center' }}>{you.newOne[gift.kind]}</Words></View>}
       </View>
-      <Week width={width} line={theme.colours.quiet} label={`${title}. ${about}`} />
+      <Week width={width} line={theme.colours.quiet} label={title} />
       <Words>{you.missed}</Words>
     </Card>
   );

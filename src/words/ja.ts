@@ -98,7 +98,7 @@ export const ja: Sentences = {
   players: {
     title: 'だれがあそぶ？', nameless: (n) => `プレイヤー${n}`, playing: 'プレイ中', playingNow: 'プレイ中', add: 'プレイヤーをふやす', own: 'レベルも設定も手に入れたものも、プレイヤーごとにべつべつです。この端末にだけ残ります。',
     fresh: '新しいプレイヤー', freshAbout: (name) => `レベル 1から始まります。${name}のゲームはそのまま残り、ここでいつでももどれます。`, addIt: 'ふやす',
-    remove: (name) => `${name}をけす`, removeAsk: (name) => `${name}をけしますか？`, removeAbout: (name) => `${name}のレベルも手に入れたものも、ぜんぶなくなります。もとにはもどせません。`, removeIt: 'けす',
+    remove: (name) => `${name}をけす`, removeAsk: (name) => `${name}をけしますか？`, removeAbout: (name) => `${name}のレベルも手に入れたものも、ぜんぶなくなります。もとにはもどせません。`, removeIt: 'けす', removed: (name, next) => `${name}をけしました。いまは${next}がプレイ中です。`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const ja: Sentences = {
     over: 'はじめからやりなおす', overAsk: 'はじめからやりなおしますか？', overAbout: (name) => `${name}はレベル 1にもどります。${name}の毎日の記録もチャレンジも手に入れたものも、ぜんぶなくなります。もとにはもどせません。`,
   },
 
-  sum: { wrong: 'おしい。もう1問どうぞ。', ask: 'おとなの人が計算してください：', label: (a, b) => `${a}かける${b}` },
+  sum: { wrong: 'おしい。もう1問どうぞ。', right: (label) => `正解です。「${label}」を押せます。`, ask: 'おとなの人が計算してください：', label: (a, b) => `${a}かける${b}` },
 
   keep: {
     title: 'ゲームをのこしておく',
