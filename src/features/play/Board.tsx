@@ -7,10 +7,11 @@ import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
-import { type Spot, useBoardTouch } from './useBoardTouch';
+import type { Spot } from './two-taps';
+import { useBoardTouch } from './useBoardTouch';
 
 /** `lit` stays bright, `look` gets a ring, `gone` can't be used any more, `out` is about to be crossed out and `place` to get a piece. */
-export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number; /** Crosses that are in the wrong place. */ readonly fix: readonly number[]; /** Shows the crosses it would add. Without it the squares wait empty for a finger. */ readonly preview: boolean };
+export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number; /** Crosses that are in the wrong place. */ readonly fix: readonly number[]; /** Shows the crosses and the piece it would add. Without it the squares wait empty for a finger. */ readonly preview: boolean };
 
 type Props = {
   readonly board: BoardShape;
@@ -19,6 +20,10 @@ type Props = {
   readonly event: GameEvent;
   /** The pieces that a wrong try clashed with, for as long as that shows. */
   readonly upset?: readonly number[];
+  /** Pieces that something nice just happened to. */
+  readonly glad?: readonly number[];
+  /** The whole board celebrates for a moment. */
+  readonly party?: boolean;
   readonly pointer: Pointer | null;
   readonly patterns: boolean;
   readonly still: boolean;
@@ -29,14 +34,16 @@ type Props = {
   onNote(cells: readonly number[], on: boolean): void;
   onPass(): void;
   onTouch?(): void;
+  /** A drag may start anywhere, on a piece too. */
+  readonly anywhere?: boolean;
 };
 
 const web = Platform.OS === 'web';
 
-export function Board({ board, cells, width, event, upset, pointer, patterns, still, won, locked, onTap, onPlace, onNote, onPass, onTouch }: Props) {
+export function Board({ board, cells, width, event, upset, glad, party = false, pointer, patterns, still, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
-  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass, onTouch });
+  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass, onTouch, anywhere });
 
   const letterOf = (i: number) => (drag?.cells.includes(i) && cells[i] === (drag.on ? '.' : 'n') ? (drag.on ? 'n' : '.') : cells[i]);
 
@@ -46,8 +53,8 @@ export function Board({ board, cells, width, event, upset, pointer, patterns, st
         <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} />
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
-          <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={upset?.includes(i) ? 'wrong' : moodOf(i, cells, event, won)} still={still}
-            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} />
+          <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={upset?.includes(i) ? 'wrong' : party || glad?.includes(i) ? 'happy' : moodOf(i, cells, event, won)} still={still}
+            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} />
         ))}
         {pointer && <Pointing pointer={pointer} regions={board.regions} size={board.size} width={width} theme={theme} />}
       </View>
@@ -93,25 +100,25 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
             : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={dim[0]} />)}
         </Svg>
       </View>
-      {pointer.place !== undefined && busy && <View style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, borderRadius: side * round, backgroundColor: theme.regions[regions[pointer.place]].fill }} />}
+      {pointer.place !== undefined && pointer.preview && busy && <View style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, borderRadius: side * round, backgroundColor: theme.regions[regions[pointer.place]].fill }} />}
       <Svg width={width + room * 2} height={width + room * 2} viewBox={`${-room} ${-room} ${width + room * 2} ${width + room * 2}`} style={{ position: 'absolute', left: -room, top: -room }}>
         {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `l${i}`, colours.tray, 6))}
         {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `m${i}`, colours.point, 3))}
-        {pointer.out.map((i) => ring(i, cut ? 4.5 : 2, `o${i}`, colours.tray, 2.2, [5, 4]))}
+        {(pointer.preview || pointer.place === undefined ? pointer.out : [...pointer.out, pointer.place]).map((i) => ring(i, cut ? 4.5 : 2, `o${i}`, colours.tray, 2.2, [5, 4]))}
       </Svg>
       {pointer.preview && pointer.out.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.85 }}>{clear(i)}<View><Cross size={side * 0.62} theme={theme} /></View></View>)}
       {pointer.gone.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.85 }}>{clear(i)}<View><Cross size={side * 0.46} theme={theme} /></View></View>)}
-      {pointer.place !== undefined && <View testID="shown" style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, alignItems: 'center', justifyContent: 'center' }}><Piece mood="calm" size={side * 0.94} still /></View>}
+      {pointer.place !== undefined && pointer.preview && <View testID="shown" style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, alignItems: 'center', justifyContent: 'center' }}><Piece mood="calm" size={side * 0.94} still /></View>}
     </View>
   );
 }
 
 type CellProps = {
-  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; still: boolean; locked: boolean;
+  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; still: boolean; locked: boolean;
   onNote(cells: readonly number[], on: boolean): void; onPlace(cell: number): void;
 };
 
-const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, asked, won, still, locked, onNote, onPlace }: CellProps) {
+const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, asked, won, party, still, locked, onNote, onPlace }: CellProps) {
   const { size, regions } = board;
   const [row, col] = [rowOf(size, index), colOf(size, index)];
   const region = theme.regions[regions[index]];
@@ -139,7 +146,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
         <Animated.View entering={just ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Hop on={won && !still} order={row + col}><Land on={just && !still}><Piece mood={feels} size={cell * 0.94} still={still} /></Land></Hop>
+          <Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} order={row + col}><Land on={just && !still}><Piece mood={feels} size={cell * 0.94} still={still} /></Land></Hop>
         </Animated.View>
       )}
     </View>
@@ -203,12 +210,12 @@ function Land({ on, children }: { on: boolean; children: ReactNode }) {
   return <Animated.View style={[{ transformOrigin: '50% 95%' }, style]}>{children}</Animated.View>;
 }
 
-/** One after another, every piece jumps when the board is done. */
-function Hop({ on, order, children }: { on: boolean; order: number; children: ReactNode }) {
+/** One after another, every piece jumps: when the board is done, and once in the middle of a long run. */
+function Hop({ times, order, children }: { times: number; order: number; children: ReactNode }) {
   const up = useSharedValue(0);
   useEffect(() => {
-    if (on) up.value = withDelay(hop.wait + order * hop.step, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), hop.times));
-  }, [on, order, up]);
+    if (times) up.value = withDelay(hop.wait + order * hop.step, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
+  }, [times, order, up]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -9 }, { scaleY: 1 + up.value * 0.05 }] }));
   return <Animated.View style={style}>{children}</Animated.View>;
 }

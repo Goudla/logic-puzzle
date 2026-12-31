@@ -13,6 +13,17 @@ import heads from './pictures/heads.webp';
 import jump from './pictures/jump.webp';
 import picture from './pictures/map.webp';
 import sit from './pictures/sit.webp';
+import harbour from './music/harbour.mp3';
+import highGround from './music/high-ground.mp3';
+import openWater from './music/open-water.mp3';
+import land1 from './voice/land1.mp3';
+import land2 from './voice/land2.mp3';
+import land3 from './voice/land3.mp3';
+import look1 from './voice/look1.mp3';
+import look2 from './voice/look2.mp3';
+import won1 from './voice/won1.mp3';
+import wrong1 from './voice/wrong1.mp3';
+import wrong2 from './voice/wrong2.mp3';
 
 const [INK, PAPER] = ['#14283f', '#e3f0e6'];
 /** The one place the sea's colour is set. The map picture lets it show through. */
@@ -50,7 +61,17 @@ export const map: Theme = {
     life: 'flame',
     outOfLives: { title: 'No flames left', body: 'Tap Keep going for three new ones. They are free.' },
     praise: ['Toasty', 'On fire', 'Roarsome'],
-    won: ['Room for everyone', 'Peace at last', 'All settled in', 'Not one squabble'],
+    lastLife: { title: 'Last flame!', body: 'Take your time.' },
+    tidy: { one: 'Well crossed!', all: 'All clear!' },
+    party: 'Blazing!',
+    hard: { title: 'Hard map!', body: 'Take your time' },
+    won: {
+      again: ['Never gave up', 'Back and better'],
+      hard: ['Even the hard ones', 'That was a tough one'],
+      alone: ['Not one squabble', 'Room for everyone'],
+      clean: ['A place for each', 'All settled in'],
+      slipped: ['Peace at last', 'Home at last'],
+    },
   },
   colours: {
     page: PAPER, card: PAPER, ink: INK, quiet: '#1d3a4e', line: '#a9c7bd',
@@ -68,6 +89,8 @@ export const map: Theme = {
   Hero: Body,
   life: 'M12.6 2C13.4 6 18.5 8.6 18.5 14.4A6.5 6.9 0 0 1 5.5 14.4C5.5 11.6 7 10 8 8.2C8.6 9.6 9.3 10.2 10.2 10.6C9.9 7.4 10.6 4.4 12.6 2Z',
   sounds: plain.sounds,
+  voice: { land: [land1, land2, land3], look: [look1, look2], wrong: [wrong1, wrong2], won: [won1] },
+  music: [{ source: harbour, lasts: 76.8 }, { source: openWater, lasts: 76 }, { source: highGround, lasts: 71.04 }],
   fonts: { LondrinaSolid_900Black, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_700Bold },
   pictures: [heads, headsLarge, sit, jump, picture],
   statusBar: 'light',

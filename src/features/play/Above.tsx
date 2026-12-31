@@ -1,11 +1,12 @@
-import { type ComponentRef, useRef } from 'react';
-import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { LIVES } from '../../engine/session';
 import { useTheme } from '../../theme';
 import { Life } from '../../ui/Icon';
 import { IconButton, Tag, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
+import { useProgress } from '../progress';
 import { CORNER } from './Key';
 import { heights } from './fit';
 
@@ -28,21 +29,35 @@ type Fact = readonly [name: string, value: string | number];
 
 function Number({ fact: [name, value], hard = false, main = false }: { fact: Fact; hard?: boolean; main?: boolean }) {
   const { colours, shape } = useTheme();
+  const { width } = useWindowDimensions();
   return (
     <View accessible accessibilityRole={main ? 'header' : undefined} accessibilityLabel={`${name} ${value}${hard ? ', a hard one' : ''}`} style={{ alignItems: 'center', minWidth: 56 }}>
-      {hard ? <Tag light={shape.edge > 0}>{`Hard ${name.toLowerCase()}`}</Tag> : <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 20 }}>{name}</Words>}
+      {hard ? <Tag light={shape.edge > 0}>{width < 390 ? 'Hard' : `Hard ${name.toLowerCase()}`}</Tag> : <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 20 }}>{name}</Words>}
       <Words kind="heading" as="text" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 26 }}>{value}</Words>
     </View>
   );
 }
 
 function Lives({ left }: { left: number }) {
-  const { colours, life, shape } = useTheme();
+  const { colours, life, shape, words } = useTheme();
+  const last = left === 1;
+  const one = (i: number) => <Life path={life} full={i < left} colour={i < left ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={!last || !i ? 30 : 22} />;
   return (
-    <View accessible accessibilityLabel={`${left} of ${LIVES} lives left`} testID="lives" style={{ flexDirection: 'row' }}>
-      {Array.from({ length: LIVES }, (_, i) => <Life key={i} path={life} full={i < left} colour={i < left ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={30} />)}
+    <View accessible accessibilityLabel={`${left} of ${LIVES} lives left`} testID="lives" style={{ alignItems: 'center', paddingTop: last ? 3 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => (last && !i ? <Beat key={i}>{one(i)}</Beat> : <View key={i}>{one(i)}</View>))}</View>
+      {last && <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 19 }}>{words.lastLife.title}</Words>}
     </View>
   );
+}
+
+/** Grows and shrinks a little, so the eye finds it. */
+function Beat({ children }: { children: ReactNode }) {
+  const less = useProgress((p) => p.settings.lessMovement);
+  const still = useReducedMotion() || less;
+  const size = useSharedValue(1);
+  useEffect(() => { size.value = still ? 1 : withRepeat(withTiming(1.12, { duration: motion.beat }), -1, true); }, [still, size]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  return <Animated.View style={[{ transformOrigin: '50% 90%' }, style]}>{children}</Animated.View>;
 }
 
 /** One thing to read, over the key. It grows upwards, so the board never moves, and scrolls when very large text needs more than there is. */

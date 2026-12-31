@@ -44,7 +44,7 @@ export function Button({ label, about, tag, onPress, quiet = false, big = false,
         <Text maxFontSizeMultiplier={1.5} style={[type.title, { fontSize: big ? 27 : 20, lineHeight: big ? 32 : 26, color: ink, textAlign: 'center' }]}>{label}</Text>
         {about && <Words kind="small" colour={ink} style={{ textAlign: 'center' }}>{about}</Words>}
       </View>
-      {tag && <Tag light={!quiet}>{tag}</Tag>}
+      {tag && <View style={{ position: 'absolute', right: 16, top: 0, bottom: 0, justifyContent: 'center' }}><Tag light={!quiet}>{tag}</Tag></View>}
     </Pressable>
   );
 }
@@ -102,17 +102,18 @@ export function IconButton({ icon, label, onPress, own = false }: { icon: IconNa
 }
 
 /** A card over the whole screen. The rest is out of reach until it closes. */
-export function Popup({ children, close, title }: { children: ReactNode; close(): void; title: string }) {
+export function Popup({ children, close, title, foot }: { /** Stays in sight below what scrolls. */ foot?: ReactNode; children: ReactNode; close(): void; title: string }) {
   const { colours, shape } = useTheme();
   return (
     <Modal transparent animationType="fade" onRequestClose={close}>
       <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
         <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, width: '100%', maxWidth: 460, maxHeight: '100%', alignSelf: 'center' }}>
-          <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
+          <ScrollView persistentScrollbar contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title">{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
           {children}
           </ScrollView>
+          {foot && <View style={{ gap: 12, paddingTop: 12, paddingBottom: shape.lift }}>{foot}</View>}
         </View>
       </View>
     </Modal>

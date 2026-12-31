@@ -4,7 +4,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, withDelay, withTiming } fr
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type Session, regionsLeft } from '../../engine/session';
 import { useTheme } from '../../theme';
-import { Icon } from '../../ui/Icon';
+import { Icon, Life } from '../../ui/Icon';
 import { Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { heights } from './fit';
@@ -16,7 +16,7 @@ const BETWEEN = 3;
 const SIDE = 5 * SWATCH + 4 * BETWEEN;
 
 /** Something just happened, in a few words. */
-export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean };
+export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A long run, which gets its own look. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
 export function Key({ session, news, broken = [], undo, room = 0 }: { session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; undo(): void; /** Height to spare for large text. */ room?: number }) {
@@ -68,12 +68,13 @@ function Regions({ session, away, columns }: { session: Session; away: boolean; 
 }
 
 /** A word on what just happened. It takes the place of the markers, never of a square, and goes away by itself. A sad one can be pressed to take the try back, as the Undo button does. */
-function Said({ news: { title, more, sad }, undo }: { news: News; undo(): void }) {
-  const { colours } = useTheme();
-  const ink = sad ? colours.key : colours.onAction;
+function Said({ news: { title, more, sad, grand }, undo }: { news: News; undo(): void }) {
+  const { colours, life } = useTheme();
+  const ink = sad || grand ? colours.key : colours.onAction;
   return (
-    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, marginVertical: 5, borderRadius: 10, backgroundColor: sad ? colours.wrong : colours.action }}>
+    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, marginVertical: 5, borderRadius: 10, backgroundColor: sad ? colours.wrong : grand ? colours.ink : colours.action }}>
       <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+        {grand && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}
         <Words kind="heading" as="text" maxScale={1.15} oneLine colour={ink} style={{ textAlign: 'center' }}>{title}</Words>
         {more && <Words kind="small" maxScale={1.15} colour={ink} style={{ textAlign: 'center', lineHeight: 18 }}>{more}</Words>}
       </Pressable>
@@ -82,9 +83,9 @@ function Said({ news: { title, more, sad }, undo }: { news: News; undo(): void }
 }
 
 /** Three signs, drawn as a map would: a line each way, one piece of land, and the eight squares all round. */
-function Sign({ rule, ink }: { rule: number; ink: string }) {
+export function Sign({ rule, ink, size = 15 }: { rule: number; ink: string; size?: number }) {
   return (
-    <Svg width={15} height={15} viewBox="0 0 18 18" aria-hidden>
+    <Svg width={size} height={size} viewBox="0 0 18 18" aria-hidden>
       {rule === 0 ? <Path d="M9 1.5V5M9 13V16.5M1.5 9H5M13 9H16.5" stroke={ink} strokeWidth={2.2} strokeLinecap="round" />
         : rule === 1 ? <Path d="M4 3.2C6.5 1.4 10 2.8 12.6 2.4S17 5.4 16 8.6S16.4 14.6 13 15.6S7.4 15 4.8 15.8S1.4 12.4 2.2 9.4S1.8 5 4 3.2Z" stroke={ink} strokeWidth={1.9} fill="none" />
         : [2.2, 9, 15.8].flatMap((x) => [2.2, 9, 15.8].map((y) => (x === 9 && y === 9 ? null : <Circle key={`${x} ${y}`} cx={x} cy={y} r={1.5} fill={ink} />)))}

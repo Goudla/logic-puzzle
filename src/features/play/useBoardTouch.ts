@@ -2,8 +2,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import { colOf, rowOf } from '../../engine/board';
 import { cellAt } from './cell-at';
+import type { Spot } from './two-taps';
 
-export type Spot = { readonly x: number; readonly y: number };
 export type Drag = { readonly cells: readonly number[]; readonly on: boolean };
 
 type Board = {
@@ -19,6 +19,8 @@ type Board = {
   onPass(): void;
   /** A finger is on the board. */
   onTouch?(): void;
+  /** A drag may start anywhere, and always crosses out. */
+  readonly anywhere?: boolean;
 };
 
 /** How far a finger may roll and still be a tap. */
@@ -115,8 +117,8 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
       press(null);
       const first = under(from);
       // A drag that starts on a piece or a wrong try does nothing.
-      if (first === null || !'.n'.includes(board().cells[first])) return;
-      stroke = { cells: new Set([first]), on: board().cells[first] === '.', last: first };
+      if (first === null || (!board().anywhere && !'.n'.includes(board().cells[first]))) return;
+      stroke = { cells: new Set([first]), on: board().anywhere || board().cells[first] === '.', last: first };
       moved(at);
     },
     lifted: (_: unknown, finished: boolean) => {

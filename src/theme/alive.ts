@@ -18,6 +18,13 @@ const acts: readonly (readonly [Look, number][])[] = [
   [['up1', 60], ['up', 700], ['up1', 60], ['front', 90], ['down', 110], ['front', 90], ['down', 110], ['front', 0]],
 ];
 
+/** Told when a head begins to turn, so that it can make a noise. */
+const watchers = new Set<() => void>();
+export function onTurn(told: () => void): () => void {
+  watchers.add(told);
+  return () => { watchers.delete(told); };
+}
+
 type Listener = (look: Look) => void;
 const waiting = new Set<Listener>();
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -29,7 +36,9 @@ function next() {
     const one = all[Math.floor(Math.random() * all.length)];
     if (!one) { timer = null; return; }
     let at = 0;
-    for (const [look, ms] of acts[Math.floor(Math.random() * acts.length)]) {
+    const act = acts[Math.floor(Math.random() * acts.length)];
+    if (act.length > 2) watchers.forEach((told) => told());
+    for (const [look, ms] of act) {
       setTimeout(() => { if (waiting.has(one)) one(look); }, at);
       at += ms;
     }

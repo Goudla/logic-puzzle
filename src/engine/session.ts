@@ -1,5 +1,5 @@
 import { apply, type Idea, Reasoner, type Step } from './ideas';
-import { colOf, rowOf } from './board';
+import { type Unit, colOf, rowOf } from './board';
 import type { PlayBoard } from './level-path';
 
 /**
@@ -14,7 +14,7 @@ export type Status = 'playing' | 'outOfLives' | 'won';
 export type GameEvent =
   | { readonly kind: 'start' | 'undo' | 'redo' | 'goOn' | 'restart' }
   | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[] }
-  | { readonly kind: 'right' | 'wrong' | 'outOfLives' | 'won'; readonly cells: readonly number[] };
+  | { readonly kind: 'right' | 'wrong' | 'outOfLives' | 'won'; readonly cells: readonly number[]; /** A helper did it. */ readonly helped?: boolean };
 
 export type Session = Snapshot & {
   readonly board: PlayBoard;
@@ -23,6 +23,10 @@ export type Session = Snapshot & {
   readonly helps: Readonly<Record<Help, number>>;
   /** Wrong tries, taken back or not. Undo gives the life back, but it did happen. */
   readonly slips: number;
+  /** Right pieces in a row before this board began. A mistake loses them, and starting the board again goes back to them. */
+  readonly from: number;
+  /** Times the player had another go: went on with new lives, or cleared the board. */
+  readonly again: number;
   readonly status: Status;
   /** The last thing that happened, for movement and sound. `turn` goes up with each one. */
   readonly event: GameEvent;
@@ -31,14 +35,22 @@ export type Session = Snapshot & {
 
 export const LIVES = 3;
 
+/** A right piece is worth more the longer the run, up to a limit. */
+const LONGEST = 20;
+export const pointsFor = (run: number) => 100 + 10 * Math.min(run - 1, LONGEST);
+
+/** Every so many right pieces in a row, the whole board celebrates. */
+export const PARTY = 10;
+export const isParty = ({ event, run }: Pick<Session, 'event' | 'run'>) => event.kind === 'right' && !event.helped && run % PARTY === 0;
+
 export type Hint =
   /** Something noted is wrong, so sort that out first. */
   | { readonly kind: 'fix'; readonly cells: readonly number[] }
   | { readonly kind: 'step'; readonly step: Step };
 
-export function start(board: PlayBoard): Session {
+export function start(board: PlayBoard, from = 0): Session {
   const cells = board.regions.map((_, i) => (board.givens.includes(i) ? 'g' : '.')).join('');
-  return { board, cells, lives: LIVES, run: 0, bestRun: 0, score: 0, past: [], future: [], helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
+  return { board, cells, lives: LIVES, run: from, bestRun: from, score: 0, past: [], future: [], helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
 }
 
 export const isPiece = (letter: string) => letter === 'p' || letter === 'g';
@@ -58,7 +70,7 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   if (s.status !== 'playing' || isPiece(s.cells[cell]) || s.cells[cell] === 'w') return s;
   if (!s.board.solution.includes(cell)) {
     const lives = s.lives - 1;
-    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] }), slips: s.slips + 1 };
+    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] }), slips: s.slips + 1, from: 0 };
   }
   let cells = write(s.cells, [cell], 'p');
   if (options.noteAround) {
@@ -67,8 +79,8 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   }
   const run = options.helped ? s.run : s.run + 1;
   const won = piecesOf({ cells }).length === s.board.size;
-  const points = options.helped ? 0 : 100 + 20 * Math.min(run - 1, 5);
-  return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? 50 * s.lives : 0) }, { kind: won ? 'won' : 'right', cells: [cell] });
+  const points = options.helped ? 0 : pointsFor(run);
+  return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? 50 * s.lives : 0) }, { kind: won ? 'won' : 'right', cells: [cell], ...(options.helped ? { helped: true } : null) });
 }
 
 /** Steps back over one act. A wrong try gives its life back, but not the run it broke. */
@@ -86,12 +98,12 @@ export function redo(s: Session): Session {
 
 /** Three new lives, free, on the same board. */
 export function goOn(s: Session): Session {
-  return s.status === 'outOfLives' ? act(s, { lives: LIVES }, { kind: 'goOn' }) : s;
+  return s.status === 'outOfLives' ? { ...act(s, { lives: LIVES }, { kind: 'goOn' }), again: s.again + 1 } : s;
 }
 
 export function restart(s: Session): Session {
   const fresh = start(s.board);
-  return act(s, { cells: fresh.cells, lives: LIVES, run: 0, bestRun: 0, score: 0 }, { kind: 'restart' });
+  return { ...act(s, { cells: fresh.cells, lives: LIVES, run: s.from, bestRun: s.from, score: 0 }, { kind: 'restart' }), again: s.again + 1 };
 }
 
 /** What to look at next. The same board always gives the same hint. Teaching shows every blocked cell first. */
@@ -147,13 +159,18 @@ export function placeOne(s: Session, options: { noteAround?: boolean } = {}): Se
   }
 }
 
-/** True when the last marks finished off every square the pieces already block. The player can see that for themselves, so saying so gives nothing away. */
-export function justTidied(s: Session): boolean {
+/**
+ * What the last marks finished off: every square that one piece blocks, or that all of them do. The player can see
+ * that for themselves, so saying so gives nothing away.
+ */
+export function tidied(s: Session): { readonly pieces: readonly number[]; readonly all: boolean } | null {
   const before = s.past.at(-1);
-  if (s.event.kind !== 'note' || !before) return false;
-  const reasoner = new Reasoner(s.board);
-  const open = (at: Snapshot) => reasoner.blocked({ pieces: new Set(piecesOf(at)), notes: new Set(notesOf(at)) });
-  return !!open(before) && !open(s);
+  if (s.event.kind !== 'note' || !before) return null;
+  const { sees } = new Reasoner(s.board);
+  const open = (cells: string, piece: number) => [...sees[piece]].some((c) => cells[c] === '.');
+  const all = piecesOf(s);
+  const pieces = all.filter((p) => open(before.cells, p) && !open(s.cells, p));
+  return pieces.length ? { pieces, all: all.every((p) => !open(s.cells, p)) } : null;
 }
 
 /** Empty squares that a piece already rules out. A hint counts them as gone, so it has to show them. */
@@ -176,6 +193,13 @@ export function clashes(s: Session): readonly { readonly with: number; readonly 
     return { with: c, by: (['touch', 'region', 'row', 'column'] as const).filter((rule) => broken[rule]) };
   }).filter(({ by }) => by.length);
   return found.sort((x, y) => Number(y.by[0] === 'touch') - Number(x.by[0] === 'touch'));
+}
+
+/** A row, column or region that a piece on `cell` would leave with no square at all, in the order of the rules. Only a lesson says so: on a real board it would give things away. */
+export function starved(s: Session, cell: number): Unit | null {
+  const { sees, units } = new Reasoner(s.board);
+  const pieces = [...piecesOf(s), cell];
+  return units.find((u) => !u.cells.some((c) => pieces.includes(c)) && u.cells.every((c) => pieces.some((p) => sees[p].has(c)))) ?? null;
 }
 
 /** Regions that still need a piece, for the row of regions under the rules. */

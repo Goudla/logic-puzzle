@@ -1,7 +1,7 @@
 import { type AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
-import type { Moment, Theme } from '../theme';
+import type { Moment, Theme, Utterance } from '../theme';
 
 const strength: Record<Moment, () => Promise<void>> = {
   pass: Haptics.selectionAsync,
@@ -21,21 +21,23 @@ const nothing = () => undefined;
 // Without the zeros an iPhone may stop anywhere it likes, and these sounds are shorter than a second.
 const rewind = (player: AudioPlayer) => player.seekTo(0, 0, 0).catch(nothing);
 
+/** Other apps' music carries on, and the phone's silent switch is obeyed. */
+export const obeySwitch = () => (quietMode ??= setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(nothing));
+
 function playerOf(source: number): AudioPlayer {
   const known = players.get(source);
   if (known) return known;
-  // Other apps' music carries on, and the phone's silent switch is obeyed.
-  quietMode ??= setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(nothing);
+  void obeySwitch();
   const player = createAudioPlayer(source, { keepAudioSessionActive: true });
   player.addListener('playbackStatusUpdate', ({ didJustFinish }) => { if (didJustFinish) void rewind(player); });
   players.set(source, player);
   return player;
 }
 
-/** Loads the sounds before they are needed, so the first one is not late. */
-export function warmUp(sounds: Theme['sounds']): void {
+/** Loads sounds before they are needed, so the first one is not late. */
+export function warmUp(sounds: readonly number[]): void {
   try {
-    Object.values(sounds).forEach(playerOf);
+    sounds.forEach(playerOf);
   } catch {
     // No sound, then.
   }
@@ -46,6 +48,18 @@ export function feel(moment: Moment, sounds: Theme['sounds'], on: { sound: boole
   if (on.vibration && Platform.OS !== 'web') void strength[moment]().catch(nothing);
   const source = sounds[moment];
   if (on.sound && source !== undefined) void play(source);
+}
+
+const said = new Map<readonly number[], number>();
+
+/** The character makes a noise, and never the same one twice running if it has another. It comes just after the sound of the moment, so the two don't cover each other. */
+export function utter(what: Utterance, voice: Theme['voice'], on: { voice: boolean }): void {
+  const noises = voice[what];
+  if (!on.voice || !noises?.length) return;
+  const last = said.get(noises) ?? -1;
+  const pick = (last + 1 + Math.floor(Math.random() * Math.max(1, noises.length - 1))) % noises.length;
+  said.set(noises, pick);
+  setTimeout(() => void play(noises[pick]), what === 'look' ? 0 : 130);
 }
 
 async function play(source: number): Promise<void> {

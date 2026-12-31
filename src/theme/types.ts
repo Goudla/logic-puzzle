@@ -50,6 +50,10 @@ export type Theme = {
   /** The character at large size, on the home and finish screens. */
   readonly Hero: ComponentType<{ mood: Mood; size: number; still?: boolean }>;
   readonly sounds: Partial<Record<Moment, number>>;
+  /** Small noises the character makes, a few of each, so it doesn't repeat itself. Never words. */
+  readonly voice: Partial<Record<Utterance, readonly number[]>>;
+  /** Calm tunes, one after another. `lasts` is when the next one begins, while this one still rings. */
+  readonly music: readonly { readonly source: number; readonly lasts: number }[];
   /** What a life looks like, as a filled path on a 24 by 24 grid. */
   readonly life: string;
   readonly fonts: Readonly<Record<string, number>>;
@@ -66,6 +70,9 @@ export type PieceMood = 'calm' | 'happy' | 'wrong';
 export type Mood = PieceMood | 'sad' | 'asleep';
 /** `pass` is a finger sliding over one more cell. */
 export type Moment = 'note' | 'clear' | 'right' | 'wrong' | 'outOfLives' | 'won' | 'undo' | 'pass';
+
+/** What the character has something to say about: landing, looking around, a mistake and a win. */
+export type Utterance = 'land' | 'look' | 'wrong' | 'won';
 
 export type Colours = {
   readonly page: string;
@@ -97,6 +104,9 @@ export type Colours = {
 
 export type RegionStyle = { readonly name: string; readonly fill: string };
 
+/** How a board went. `again` took another go, `hard` was a hard board, `alone` had no help and no mistakes, `clean` no mistakes, and `slipped` one or more. */
+export type Ending = 'again' | 'hard' | 'alone' | 'clean' | 'slipped';
+
 export type Words = {
   readonly app: string;
   /** The same, broken into lines for the home screen. */
@@ -110,7 +120,15 @@ export type Words = {
   /** What one life is called. */
   readonly life: string;
   readonly outOfLives: { readonly title: string; readonly body: string };
-  readonly won: readonly string[];
+  readonly lastLife: { readonly title: string; readonly body: string };
+  /** For crossing out all that one piece blocks, and all that every piece blocks. */
+  readonly tidy: { readonly one: string; readonly all: string };
+  /** For a long run, when the whole board celebrates. */
+  readonly party: string;
+  /** Said on the way into a hard board. */
+  readonly hard: { readonly title: string; readonly body: string };
+  /** The large words when a board is done, by how it went. */
+  readonly won: Readonly<Record<Ending, readonly string[]>>;
   /** Said now and then, for a run of right pieces. */
   readonly praise: readonly string[];
 };

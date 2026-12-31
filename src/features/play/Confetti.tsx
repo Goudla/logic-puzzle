@@ -2,15 +2,12 @@ import { useEffect } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../theme';
+import { spread } from '../../ui/Embers';
 import { motion } from '../../ui/motion';
 
-const COUNT = 26;
-/** Steps that never line up with each other: looks random, never clumps, and is the same every time. */
-const spread = (i: number, by = 0.7549) => (i * by) % 1;
-
 /** The board's own squares, falling once. */
-export function Confetti() {
-  return <View pointerEvents="none" aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>{Array.from({ length: COUNT }, (_, i) => <Piece key={i} i={i} />)}</View>;
+export function Confetti({ count = 26 }: { count?: number }) {
+  return <View pointerEvents="none" aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>{Array.from({ length: count }, (_, i) => <Piece key={i} i={i} />)}</View>;
 }
 
 function Piece({ i }: { i: number }) {

@@ -11,11 +11,11 @@ Code flows one way, and the linter enforces it.
 | `src/content` | the shipped levels and daily boards, made by `npm run boards` | engine |
 | `src/theme` | the look: character, colours, patterns, fonts, sounds, words | nothing else |
 | `src/ui`, `src/lib` | buttons, icons, saving, vibration | theme |
-| `src/features` | home, play, daily, settings | all of the above |
+| `src/features` | home, the lesson, play, daily, settings | all of the above |
 | `src/app` | routes only | features |
 
 ## Changing the look
-A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. A theme brings its own board ground (`squares.tsx` or `map/lands.tsx`), home scene, character pictures and button shape. `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
+A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. A theme brings its own board ground (`squares.tsx` or `map/lands.tsx`), home scene, character pictures and button shape. It can also bring music and a voice for the character: `npm run music` and `npm run voice` make the map's own from scratch, so nothing you hear needs a licence (they need `ffmpeg`). `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
 
 ## On your phone
 With Expo Go installed and the phone on the same Wi-Fi: `npm ci`, then `npx expo start`, and scan the code it prints with the camera.

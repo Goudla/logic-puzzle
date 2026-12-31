@@ -25,7 +25,7 @@ const settle = () => new Promise((done) => setTimeout(done, 0));
 beforeEach(() => { mockHeard.mockClear(); });
 
 test('a sound is heard every time, not only the first', async () => {
-  warmUp({ note: 1 });
+  warmUp([1]);
   feel('note', { note: 1 }, on);
   mockMade[0].finish();
   feel('note', { note: 1 }, on);
