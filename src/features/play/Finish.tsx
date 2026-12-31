@@ -9,7 +9,7 @@ import { say } from '../../lib/say';
 import { type Mood, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
 import { Icon, Life } from '../../ui/Icon';
-import { Button, IconButton, Panel, Words, raised } from '../../ui/kit';
+import { Button, IconButton, Panel, TALL, Words, raised } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useWords } from '../../words';
 import { daysIn, doneIn, monthOf } from '../daily/month';
@@ -42,6 +42,8 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const mood = useComeback(ending === 'again' && !still);
   const best = Math.min(...Object.values(days).map((d) => d.seconds));
   const tight = height < 700 || fontScale > 1.2;
+  const title = words.won[ending][session.board.seed % words.won[ending].length];
+  const large = !tight && !TALL.test(title);
   const facts: [string | number, string][] = day
     ? [[clock(seconds), w.finish.time], [clock(best), w.finish.best], [w.of(doneIn(monthOf(slot.date), days), daysIn(monthOf(slot.date)).length), w.finish.daysIn(dateOf(locale, slot.date, { month: 'long' }))]]
     : [[session.score, w.finish.score], [session.bestRun, w.finish.inARow], ...(streak > 1 ? [[streak, w.finish.levels] as [number, string]] : [])];
@@ -57,7 +59,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
         {flawless(session) && <Crowd count={Math.min(session.board.size, 6)} still={still} />}
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Words kind="number" colour={ink}>{day ? w.finish.dailyDone : w.finish.levelDone(slot.n)}</Words>
-          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: tight ? 34 : 40, lineHeight: tight ? 40 : 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
+          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: large ? 40 : 34, lineHeight: large ? 46 : 40 }}>{title}</Words>
           {/* Where there is little room, what the level was worth says enough. */}
           {!(tight && contest) && <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>}
           {/* What is new comes first where the rest has to be scrolled to. */}

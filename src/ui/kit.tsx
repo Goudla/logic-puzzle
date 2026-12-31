@@ -40,7 +40,7 @@ export function Screen({ children, scroll = false, wide = false, colour, behind,
 }
 
 /** Japanese, Korean and Chinese letters fill their whole square, so they look larger at the same size. */
-const TALL = /[\u3040-\uffff]/;
+export const TALL = /[\u3040-\uffff]/;
 
 export function Button({ label, about, tag, onPress, quiet = false, big = false, off = false, icon, style }: { label: string; /** A second, smaller line. */ about?: string; tag?: string; onPress(): void; quiet?: boolean; big?: boolean; off?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const { colours, type, shape } = useTheme();
