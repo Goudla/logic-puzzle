@@ -14,4 +14,3 @@ export function useNow(): number {
   return now;
 }
 
-export const hoursAndMinutes = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`);

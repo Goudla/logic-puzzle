@@ -1,21 +1,27 @@
 import { StatusBar } from 'expo-status-bar';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { say } from '../lib/say';
-import { type Theme, useTheme } from '../theme';
+import { type Theme, asName, useTheme } from '../theme';
+import { useWords } from '../words';
 import { Icon, type IconName } from './Icon';
 
 type Kind = 'title' | 'heading' | 'body' | 'small' | 'number';
 const sizes: Record<Kind, TextStyle> = { title: { fontSize: 34, lineHeight: 40 }, heading: { fontSize: 22, lineHeight: 28 }, body: { fontSize: 17, lineHeight: 24 }, small: { fontSize: 15, lineHeight: 20 }, number: { fontSize: 20, lineHeight: 26 } };
 
-export function Words({ kind = 'body', colour, style, children, live, as, maxScale = 1.6, oneLine }: { /** Looks like a heading without being one. */ as?: 'text'; maxScale?: number; /** Shrinks to fit rather than wrap. */ oneLine?: boolean; kind?: Kind; colour?: string; style?: StyleProp<TextStyle>; children: ReactNode; live?: boolean }) {
+/** How many times its size a word may grow. More on a page that scrolls. */
+const Largest = createContext(1.6);
+
+export function Words({ kind = 'body', colour, style, children, live, as, maxScale, oneLine, lines }: { /** Cut off after this many. */ lines?: number; /** Looks like a heading without being one. */ as?: 'text'; maxScale?: number; /** Shrinks to fit rather than wrap. */ oneLine?: boolean; kind?: Kind; colour?: string; style?: StyleProp<TextStyle>; children: ReactNode; live?: boolean }) {
   const { colours, type } = useTheme();
+  const { locale } = useWords();
+  const largest = useContext(Largest);
   const face = kind === 'title' || kind === 'heading' ? type.title : kind === 'number' ? type.number : type.body;
   useSpoken(live ? children : null);
   return (
-    <Text accessibilityRole={as !== 'text' && (kind === 'title' || kind === 'heading') ? 'header' : undefined} accessibilityLiveRegion={live ? 'polite' : undefined} maxFontSizeMultiplier={maxScale} {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true } : null)}
+    <Text accessibilityRole={as !== 'text' && (kind === 'title' || kind === 'heading') ? 'header' : undefined} accessibilityLiveRegion={live ? 'polite' : undefined} accessibilityLanguage={locale} maxFontSizeMultiplier={maxScale ?? largest} {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true } : { numberOfLines: lines })}
       style={[sizes[kind], face, { color: colour ?? colours.ink }, style]}>{children}</Text>
   );
 }
@@ -30,22 +36,26 @@ function useSpoken(text: ReactNode) {
 export function Screen({ children, scroll = false, wide = false, colour, behind, top, scrolled }: { /** Told when the top of the page goes out of sight, and when it is back. */ scrolled?(away: boolean): void; /** Stays in sight above what scrolls. */ top?: ReactNode; /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={64} onScroll={scrolled && (({ nativeEvent }) => scrolled(nativeEvent.contentOffset.y > 140))} contentContainerStyle={[inside, { paddingBottom: 32 }]}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={64} onScroll={scrolled && (({ nativeEvent }) => scrolled(nativeEvent.contentOffset.y > 140))} contentContainerStyle={[inside, { paddingBottom: 32 }]}><Largest.Provider value={2}>{children}</Largest.Provider></ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
+
+/** Japanese, Korean and Chinese letters fill their whole square, so they look larger at the same size. */
+export const TALL = /[\u3040-\uffff]/;
 
 export function Button({ label, about, tag, onPress, quiet = false, big = false, off = false, icon, style }: { label: string; /** A second, smaller line. */ about?: string; tag?: string; onPress(): void; quiet?: boolean; big?: boolean; off?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
   const { colours, type, shape } = useTheme();
   const ink = quiet ? colours.ink : colours.onAction;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: off }} disabled={off} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLanguage={useWords().locale} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress}
       style={({ pressed }) => [{ minHeight: big ? 72 : 56, borderRadius: big ? 26 : 20, opacity: off ? 0.75 : 1, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.key : colours.action, borderWidth: shape.edge || (quiet ? 2 : 0), borderColor: colours.ink }, raised(shape, colours.ink, pressed), style]}>
       {/* A lock stands at the side, so the words stay in the middle. */}
       {icon && <View style={icon === 'lock' ? { position: 'absolute', left: 18, top: 0, bottom: 0, justifyContent: 'center' } : undefined}><Icon name={icon} colour={ink} /></View>}
       <View style={{ alignItems: 'center', flexShrink: 1 }}>
-        <Text maxFontSizeMultiplier={1.5} style={[type.title, { fontSize: big ? 27 : 20, lineHeight: big ? 32 : 26, color: ink, textAlign: 'center' }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={big ? (TALL.test(label) ? 1.1 : 1.3) : 1.5} style={[type.title, { fontSize: big ? (TALL.test(label) ? 24 : 27) : 20, lineHeight: big ? 32 : 26, color: ink, textAlign: 'center' }]}>{label}</Text>
         {about && <Words kind="small" colour={ink} style={{ textAlign: 'center' }}>{about}</Words>}
       </View>
-      {tag && <View style={{ position: 'absolute', right: 16, top: 0, bottom: 0, justifyContent: 'center' }}><Tag light={!quiet}>{tag}</Tag></View>}
+      {/* Stuck on the edge, clear of the words however long they are. */}
+      {tag && <View style={{ position: 'absolute', right: 16, top: -12, borderRadius: 12, borderWidth: shape.edge ? 2.5 : 0, borderColor: colours.ink }}><Tag light={!quiet}>{tag}</Tag></View>}
     </Pressable>
   );
 }
@@ -74,8 +84,9 @@ export function Panel({ children, style, off = false }: { /** For buttons that s
 
 /** The largest words. A look can have them cut out like letters on a sign. */
 export function Lettering({ children, size }: { children: string; size: number }) {
-  const { colours, shape: { lettering } } = useTheme();
-  const style = { textAlign: 'center', fontSize: size, lineHeight: size * 1.04 } as const;
+  const theme = useTheme();
+  const { colours, shape: { lettering } } = theme;
+  const style = { textAlign: 'center', fontSize: size, lineHeight: size * 1.04, ...asName(theme) } as const;
   if (!lettering) return <Words kind="title" maxScale={1.15} colour={colours.onStage} style={style}>{children}</Words>;
   const by = size * 0.055;
   const round = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8) * by, Math.sin((i * Math.PI) / 8) * by + (i < 9 ? by * 0.7 : 0)]);
@@ -96,7 +107,7 @@ export function IconButton({ icon, label, onPress, own = false, off = false }: {
   const { colours, shape } = useTheme();
   const drawn = own && shape.edge > 0;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off} onPress={onPress} style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, drawn ? { borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.key, opacity: off ? 0.35 : pressed ? 0.8 : 1 } : { opacity: off ? 0.35 : pressed ? 0.6 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLanguage={useWords().locale} accessibilityLabel={label} disabled={off} onPress={onPress} style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, drawn ? { borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.key, opacity: off ? 0.35 : pressed ? 0.8 : 1 } : { opacity: off ? 0.35 : pressed ? 0.6 : 1 }]}>
       <Icon name={icon} size={26} colour={colours.ink} />
     </Pressable>
   );
@@ -104,7 +115,7 @@ export function IconButton({ icon, label, onPress, own = false, off = false }: {
 
 /** The top of every screen that isn't the board or home. */
 export function Header({ title, back, children, before }: { title: string; back(): void; /** What stands at the other end. */ children?: ReactNode; /** A small picture before the words. */ before?: ReactNode }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><IconButton own icon="back" label="Back" onPress={back} />{before}<Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><IconButton own icon="back" label={useWords().w.back} onPress={back} />{before}<Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
 }
 
 /** A sheet of its own on a page. */
@@ -116,18 +127,21 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 /** A card over the whole screen. The rest is out of reach until it closes. */
 export function Popup({ children, close, title, foot }: { /** Stays in sight below what scrolls. */ foot?: ReactNode; children: ReactNode; close(): void; title: string }) {
   const { colours, shape } = useTheme();
+  const { w } = useWords();
   return (
     <Modal transparent animationType="fade" onRequestClose={close}>
+      <Largest.Provider value={1.6}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
-        <Pressable accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
-        <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, width: '100%', maxWidth: 460, maxHeight: '100%', alignSelf: 'center' }}>
+        <Pressable aria-hidden focusable={false} onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
+        <View role="dialog" aria-label={title} accessibilityViewIsModal style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, width: '100%', maxWidth: 460, maxHeight: '100%', alignSelf: 'center' }}>
           <ScrollView persistentScrollbar keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title" maxScale={1.4} style={{ flex: 1 }}>{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title" maxScale={1.4} style={{ flex: 1 }}>{title}</Words><IconButton icon="close" label={w.close} onPress={close} /></View>
           {children}
           </ScrollView>
           {foot && <View style={{ gap: 12, paddingTop: 12, paddingBottom: shape.lift }}>{foot}</View>}
         </View>
       </KeyboardAvoidingView>
+      </Largest.Provider>
     </Modal>
   );
 }

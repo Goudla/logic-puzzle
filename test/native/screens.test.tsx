@@ -1,7 +1,7 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, DeviceEventEmitter, Platform } from 'react-native';
+import { AccessibilityInfo, DeviceEventEmitter, Linking, Platform, Share } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
 import { usePlayers } from '../../src/features/players/store';
@@ -21,7 +21,7 @@ test('a new player is taught first, and two taps land the first piece', async ()
   const first = [{ x: cell * 1.5, y: cell / 2 }];
   await touch(first);
   await touch(first);
-  expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.piece.one}$`));
+  expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.en.piece}$`));
 });
 
 test('slow double taps are allowed for after two misses, and from then on', async () => {
@@ -29,7 +29,7 @@ test('slow double taps are allowed for after two misses, and from then on', asyn
   const cell = (await screen.findByTestId('board')).props.style.width / 4;
   const slowly = () => act(async () => { jest.advanceTimersByTime(600); });
   for (let n = 0; n < 3; n++) { await touch([{ x: cell * 1.5, y: cell / 2 }]); await slowly(); }
-  expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.piece.one}$`));
+  expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.en.piece}$`));
   expect(useProgress.getState().settings.slowTaps).toBe(true);
 });
 
@@ -81,8 +81,7 @@ test('new things on the home screen come one at a time', async () => {
 test('a face that was earned can be worn, and one that was not says how to get it', async () => {
   await far();
   await renderRouter('./src/app', { initialUrl: '/me' });
-  const [, , , fourth] = themes.map.prizes.faces;
-  await fireEvent.press(await screen.findByRole('radio', { name: `${fourth.name}, new` }));
+  await fireEvent.press(await screen.findByRole('radio', { name: `${themes.map.words.en.prizes.faces[3]}, new` }));
   expect(usePlayers.getState().list[0].face).toBe(3);
   expect(screen.getByLabelText(/not yet\. Win 30 levels: 19 of 30$/)).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Your name, if you like'), 'Pip');
@@ -145,4 +144,80 @@ test('with a screen reader on, a finished step of the lesson waits for a button'
   await fireEvent.press(screen.getByRole('button', { name: 'Next step' }));
   expect(screen.getByLabelText('Step 2 of 9')).toBeTruthy();
   on.mockRestore();
+});
+
+/** Does the sum that stands before anything a child shouldn't do alone. */
+async function sum() {
+  const box = screen.getByLabelText(/^\d+ times \d+$/);
+  const [a, b] = box.props.accessibilityLabel.split(' times ').map(Number);
+  await fireEvent.changeText(box, String(a * b));
+}
+
+test('a language is picked by its own name, changes every screen at once, and can be found again', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/settings' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Language, English' }));
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Français' }));
+  expect(await screen.findByRole('header', { name: 'Langue' })).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Français' }).props.accessibilityState.checked).toBe(true);
+  expect(useProgress.getState().settings.language).toBe('fr');
+  await fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+  expect(await screen.findByRole('header', { name: 'Language' })).toBeTruthy();
+});
+
+test('sharing and feedback stand behind the sum, and nothing leaves before it', async () => {
+  await far();
+  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+  const page = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await renderRouter('./src/app', { initialUrl: '/settings' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Tell a friend' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+  expect(share).not.toHaveBeenCalled();
+  await sum();
+  await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+  // The question closes first.
+  await act(async () => { jest.advanceTimersByTime(600); });
+  expect(share).toHaveBeenCalledTimes(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Send feedback' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Open the page' }));
+  expect(page).not.toHaveBeenCalled();
+  await sum();
+  await fireEvent.press(screen.getByRole('button', { name: 'Open the page' }));
+  expect(page).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/github\.com\/.*issues\/new$/));
+  share.mockRestore(); page.mockRestore();
+});
+
+test('a finished daily is shared as a date and a time, and never says where anything goes', () => {
+  const words = themes.map.words.en;
+  for (const flawless of [true, false]) expect(words.share.daily('9 March', '2:23', flawless)).not.toMatch(/row|column|land|hint \d/i);
+  expect(words.share.daily('9 March', '2:23', true)).toContain('2:23');
+});
+
+test('about shows the version, what is kept private, and every licence', async () => {
+  await renderRouter('./src/app', { initialUrl: '/about' });
+  expect(await screen.findByText(/^Version \d/)).toBeTruthy();
+  expect(screen.getByText(/nothing leaves this device unless a grown-up shares it/)).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Licences' }));
+  expect((await screen.findAllByText(/SIL Open Font License/)).length).toBeGreaterThan(0);
+});
+
+test('a wrong sum says so and brings another, and the right one makes the way on the strong button', async () => {
+  // Always 9 times 19, so the answer has three digits.
+  const chance = jest.spyOn(Math, 'random').mockReturnValue(0.99);
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/settings' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Tell a friend' }));
+  const box = () => screen.getByLabelText(/^\d+ times \d+$/);
+  await fireEvent.changeText(box(), '999');
+  expect(screen.getByText('Not quite. Here is another one.')).toBeTruthy();
+  expect(box().props.value).toBe('');
+  // One that is too short to be told apart while typing is answered on a press.
+  await fireEvent.changeText(box(), '11');
+  expect(screen.queryByText('Not quite. Here is another one.')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+  expect(screen.getByText('Not quite. Here is another one.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState.disabled).toBe(true);
+  await sum();
+  expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState.disabled).toBe(false);
+  chance.mockRestore();
 });

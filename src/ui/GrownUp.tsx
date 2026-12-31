@@ -1,25 +1,58 @@
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { TextInput, View, useWindowDimensions } from 'react-native';
+import { say } from '../lib/say';
 import { useTheme } from '../theme';
+import { useWords } from '../words';
 import { Button, Popup, Words } from './kit';
 
-/** Stands before anything that can't be taken back or that leaves the app: a sum that a young child won't do in their head. */
-export function GrownUp({ title, about, label, go, close }: { title: string; about: string; /** On the button that does it. */ label: string; go(): void; close(): void }) {
+const from = (least: number, many: number) => least + Math.floor(Math.random() * many);
+/** Beyond the tables a child learns by heart. */
+const sum = () => [from(6, 4), from(13, 7)] as const;
+
+/** Stands before anything that can't be taken back or that leaves the app: a sum that a young child won't do in their head. A wrong answer brings another one, so trying numbers doesn't help. */
+export function GrownUp({ title, about, warn, label, go, close }: { title: string; about?: string; /** What can't be taken back. It never scrolls out of sight. */ warn?: string; /** On the button that does it. */ label: string; go(): void; close(): void }) {
   const { colours, type, shape } = useTheme();
-  const [[a, b]] = useState(() => [6 + Math.floor(Math.random() * 4), 12 + Math.floor(Math.random() * 7)]);
+  const { w } = useWords();
+  const [[a, b], setSum] = useState(sum);
   const [answer, setAnswer] = useState('');
+  const [missed, setMissed] = useState(false);
+  const { height, fontScale } = useWindowDimensions();
+  // With large words or on a short phone only the buttons stay fixed, or the keyboard would push them away.
+  const tight = fontScale > 1.2 || height < 700;
   const right = Number(answer) === a * b;
-  return (
-    <Popup title={title} close={close} foot={<>
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 10 }}>
-        <Words style={{ width: '100%' }}>A sum for a grown-up:</Words>
+  const miss = () => {
+    const [c, d] = sum();
+    setSum([c, d]);
+    setAnswer('');
+    setMissed(true);
+    say(`${w.sum.wrong} ${w.sum.label(c, d)}`);
+  };
+  const typed = (text: string) => {
+    if (Number(text) === a * b) say(label);
+    else if (text.length >= String(a * b).length) return miss();
+    setAnswer(text);
+    if (text) setMissed(false);
+  };
+  const answered = () => (right ? go() : miss());
+  const ask = (
+    <>
+      {warn && <Words style={type.number}>{warn}</Words>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 8 }}>
+        <Words style={{ width: '100%', minHeight: tight ? 48 * Math.min(fontScale, 1.6) : undefined }}>{missed ? w.sum.wrong : w.sum.ask}</Words>
         <Words kind="number">{`${a} × ${b} =`}</Words>
-        <TextInput value={answer} onChangeText={setAnswer} accessibilityLabel={`${a} times ${b}`} inputMode="numeric" keyboardType="number-pad" maxLength={3} maxFontSizeMultiplier={1.5}
+        <TextInput value={answer} onChangeText={typed} onSubmitEditing={() => { if (answer) answered(); }} accessibilityLabel={w.sum.label(a, b)} inputMode="numeric" keyboardType="number-pad" maxLength={3} maxFontSizeMultiplier={1.5}
           style={[type.number, { fontSize: 20, width: 100, minHeight: 50, textAlign: 'center', color: colours.ink, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink, borderRadius: 16 }]} />
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet off={!right} label={label} onPress={go} style={{ flex: 1.2 }} /><Button label="Cancel" onPress={close} style={{ flex: 1 }} /></View>
+    </>
+  );
+  return (
+    <Popup title={title} close={close} foot={<>
+      {!tight && ask}
+      {/* The safe way out is the strong one until the sum is right. */}
+      <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet={!right} off={answer.length < 2} label={label} onPress={answered} style={{ flex: 1.2 }} /><Button quiet={right} label={w.cancel} onPress={close} style={{ flex: 1 }} /></View>
     </>}>
-      <Words>{about}</Words>
+      {about && <Words>{about}</Words>}
+      {tight && ask}
     </Popup>
   );
 }

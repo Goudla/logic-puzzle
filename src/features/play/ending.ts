@@ -1,6 +1,6 @@
 import { isHard } from '../../engine/level-path';
 import type { Session } from '../../engine/session';
-import type { Ending, Theme } from '../../theme';
+import type { Ending, Words } from '../../theme';
 
 const helped = ({ helps }: Session) => helps.hint + helps.ruleOut + helps.placeOne > 0;
 
@@ -15,13 +15,10 @@ export function endingOf(s: Session): Ending {
 }
 
 /** One true thing about it. */
-export function trueThing(s: Session, { piece }: Theme['words']): string {
+export function trueThing(s: Session, { truths }: Words): string {
   const [clean, alone] = [!s.slips, !helped(s)];
-  switch (endingOf(s)) {
-    case 'again': return 'You had another go, and you did it.';
-    case 'hard': return clean && alone ? 'A hard one, with no help and no mistakes.' : clean ? `A hard one, and every ${piece.one} right the first time.` : 'A hard one, and you did it.';
-    case 'alone': return 'No help and no mistakes.';
-    case 'clean': return `Every ${piece.one} right the first time.`;
-    case 'slipped': return alone ? 'You did it all without help.' : `All ${s.board.size} ${piece.many} have their own space.`;
-  }
+  const ending = endingOf(s);
+  if (ending === 'hard') return clean ? (alone ? truths.hardAlone : truths.hardClean) : truths.hard;
+  if (ending === 'slipped') return alone ? truths.slippedAlone : truths.slipped(s.board.size);
+  return truths[ending];
 }

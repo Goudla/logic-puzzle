@@ -17,7 +17,7 @@ export const isNext = (slot: Slot) => slot.kind === 'level' && slot.n === usePro
 const placeOf = (slot: Slot) => own(slot.kind === 'day' ? `play.v1.day.${slot.date}` : isNext(slot) ? 'play.v1.level' : 'play.v1.again');
 export const keyOf = (slot: Slot) => (slot.kind === 'level' ? `${slot.n}` : slot.date);
 
-const Snapshot = z.object({ cells: z.string(), lives: z.number(), run: z.number(), bestRun: z.number(), score: z.number() });
+const Snapshot = z.object({ cells: z.string(), lives: z.number().int().min(0).max(game.LIVES), run: z.number(), bestRun: z.number(), score: z.number() });
 const Saved = Snapshot.extend({
   level: z.number(),
   board: z.string(),

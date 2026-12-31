@@ -1,0 +1,474 @@
+[
+ {
+  "name": "MIT",
+  "by": [
+   {
+    "of": "@babel/runtime",
+    "notice": [
+     "Copyright (c) 2014-present Sebastian McKenzie and other contributors"
+    ]
+   },
+   {
+    "of": "@expo-google-fonts/atkinson-hyperlegible-next",
+    "notice": [
+     "Copyright (c) 2020 Expo"
+    ]
+   },
+   {
+    "of": "@expo-google-fonts/londrina-solid",
+    "notice": [
+     "Copyright (c) 2020 Expo"
+    ]
+   },
+   {
+    "of": "@expo/metro-runtime",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "@radix-ui/react-compose-refs",
+    "notice": [
+     "Copyright (c) 2022 WorkOS"
+    ]
+   },
+   {
+    "of": "@radix-ui/react-slot",
+    "notice": [
+     "Copyright (c) 2022 WorkOS"
+    ]
+   },
+   {
+    "of": "@radix-ui/utils",
+    "notice": [
+     "Copyright (c) 2022 WorkOS"
+    ]
+   },
+   {
+    "of": "@react-native-async-storage/async-storage",
+    "notice": [
+     "Copyright (c) 2015-present, Facebook, Inc."
+    ]
+   },
+   {
+    "of": "@react-native/asset-utils",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "@react-native/js-polyfills",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "@react-native/normalize-colors",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "@react-native/virtualized-lists",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "base64-js",
+    "notice": [
+     "Copyright (c) 2014 Jameson Little"
+    ]
+   },
+   {
+    "of": "css-in-js-utils",
+    "notice": [
+     "Copyright (c) 2017 Robin Frischmann"
+    ]
+   },
+   {
+    "of": "expo",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-asset",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-audio",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-constants",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-document-picker",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-file-system",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-font",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-glass-effect",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-haptics",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-image",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-linking",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-localization",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-modules-core",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-router",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-sharing",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-splash-screen",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "expo-status-bar",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "@expo/cli",
+    "notice": [
+     "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+   },
+   {
+    "of": "fbjs",
+    "notice": [
+     "Copyright (c) 2013-present, Facebook, Inc."
+    ]
+   },
+   {
+    "of": "flow-enums-runtime",
+    "notice": [
+     "Copyright (c) Facebook, Inc. and its affiliates."
+    ]
+   },
+   {
+    "of": "inline-style-prefixer",
+    "notice": [
+     "Copyright (c) 2015 Robin Frischmann"
+    ]
+   },
+   {
+    "of": "invariant",
+    "notice": [
+     "Copyright (c) 2013-present, Facebook, Inc."
+    ]
+   },
+   {
+    "of": "is-plain-obj",
+    "notice": [
+     "Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)"
+    ]
+   },
+   {
+    "of": "memoize-one",
+    "notice": [
+     "Copyright (c) 2019 Alexander Reardon"
+    ]
+   },
+   {
+    "of": "merge-options",
+    "notice": [
+     "Copyright (c) Michael Mayer <michael@schnittstabil.de>"
+    ]
+   },
+   {
+    "of": "metro-runtime",
+    "notice": [
+     "Copyright (c) the authors of metro-runtime"
+    ]
+   },
+   {
+    "of": "nanoid",
+    "notice": [
+     "Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>"
+    ]
+   },
+   {
+    "of": "nullthrows",
+    "notice": [
+     "Copyright (c) 2016 Andres Suarez"
+    ]
+   },
+   {
+    "of": "postcss-value-parser",
+    "notice": [
+     "Copyright (c) Bogdan Chadkin <trysound@yandex.ru>"
+    ]
+   },
+   {
+    "of": "promise",
+    "notice": [
+     "Copyright (c) 2014 Forbes Lindesay"
+    ]
+   },
+   {
+    "of": "react",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "react-dom",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "react-fast-compare",
+    "notice": [
+     "Copyright (c) 2018 Formidable Labs",
+     "Copyright (c) 2017 Evgeny Poberezkin"
+    ]
+   },
+   {
+    "of": "react-freeze",
+    "notice": [
+     "Copyright (c) 2021 Software Mansion"
+    ]
+   },
+   {
+    "of": "react-native",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "react-native-gesture-handler",
+    "notice": [
+     "Copyright (c) 2016 Software Mansion <swmansion.com>"
+    ]
+   },
+   {
+    "of": "react-native-is-edge-to-edge",
+    "notice": [
+     "Copyright (c) 2024 Mathieu Acthernoene"
+    ]
+   },
+   {
+    "of": "react-native-reanimated",
+    "notice": [
+     "Copyright (c) 2016 Software Mansion <swmansion.com>"
+    ]
+   },
+   {
+    "of": "react-native-safe-area-context",
+    "notice": [
+     "Copyright (c) 2019 Th3rd Wave"
+    ]
+   },
+   {
+    "of": "react-native-screens",
+    "notice": [
+     "Copyright (c) 2018 Software Mansion <swmansion.com>"
+    ]
+   },
+   {
+    "of": "react-native-svg",
+    "notice": [
+     "Copyright (c) [2015-2016] [Horcrux]"
+    ]
+   },
+   {
+    "of": "react-native-web",
+    "notice": [
+     "Copyright (c) Nicolas Gallagher.",
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "react-native-worklets",
+    "notice": [
+     "Copyright (c) 2024 nobody"
+    ]
+   },
+   {
+    "of": "regenerator-runtime",
+    "notice": [
+     "Copyright (c) 2014-present, Facebook, Inc."
+    ]
+   },
+   {
+    "of": "scheduler",
+    "notice": [
+     "Copyright (c) Meta Platforms, Inc. and affiliates."
+    ]
+   },
+   {
+    "of": "stacktrace-parser",
+    "notice": [
+     "Copyright (c) 2014-2019 Georg Tavonius"
+    ]
+   },
+   {
+    "of": "standard-navigation",
+    "notice": [
+     "Copyright (c) Satyajit Sahoo"
+    ]
+   },
+   {
+    "of": "styleq",
+    "notice": [
+     "Copyright (c) Nicolas Gallagher"
+    ]
+   },
+   {
+    "of": "warn-once",
+    "notice": [
+     "Copyright (c) 2022 Satyajit Sahoo"
+    ]
+   },
+   {
+    "of": "whatwg-fetch",
+    "notice": [
+     "Copyright (c) 2014-2023 GitHub, Inc."
+    ]
+   },
+   {
+    "of": "whatwg-url-minimum",
+    "notice": [
+     "Copyright (c) Phil Pluckthun,",
+     "Copyright (c) 650 Industries, Inc. (aka Expo),",
+     "Copyright (c) Sebastian Mayr"
+    ]
+   },
+   {
+    "of": "zod",
+    "notice": [
+     "Copyright (c) 2025 Colin McDonnell"
+    ]
+   },
+   {
+    "of": "zustand",
+    "notice": [
+     "Copyright (c) 2019 Paul Henschel"
+    ]
+   }
+  ],
+  "text": "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+ },
+ {
+  "name": "SIL Open Font License",
+  "by": [
+   {
+    "of": "@expo-google-fonts/atkinson-hyperlegible-next",
+    "notice": [
+     "Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)"
+    ]
+   }
+  ],
+  "text": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: https://openfontlicense.org\n\n----------------------------------------------------------- SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007 -----------------------------------------------------------\n\nPREAMBLE The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.\n\nDEFINITIONS \"Font Software\" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the copyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as distributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.\n\n5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.\n\nTERMINATION This license becomes null and void if any of the above conditions are not met.\n\nDISCLAIMER THE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE."
+ },
+ {
+  "name": "SIL Open Font License",
+  "by": [
+   {
+    "of": "@expo-google-fonts/londrina-solid",
+    "notice": [
+     "Copyright 2011 The Londrina Solid Authors (https://github.com/marcelommp/Londrina-Typeface), with Reserved Font Name \"Londrina Solid”"
+    ]
+   }
+  ],
+  "text": "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL\n\n----------------------------------------------------------- SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007 -----------------------------------------------------------\n\nPREAMBLE The goals of the Open Font License (OFL) are to stimulate worldwide development of collaborative font projects, to support the font creation efforts of academic and linguistic communities, and to provide a free and open framework in which fonts may be shared and improved in partnership with others.\n\nThe OFL allows the licensed fonts to be used, studied, modified and redistributed freely as long as they are not sold by themselves. The fonts, including any derivative works, can be bundled, embedded, redistributed and/or sold with any software provided that any reserved names are not used by derivative works. The fonts and derivatives, however, cannot be released under any other type of license. The requirement for fonts to remain under this license does not apply to any document created using the fonts or their derivatives.\n\nDEFINITIONS \"Font Software\" refers to the set of files released by the Copyright Holder(s) under this license and clearly marked as such. This may include source files, build scripts and documentation.\n\n\"Reserved Font Name\" refers to any names specified as such after the copyright statement(s).\n\n\"Original Version\" refers to the collection of Font Software components as distributed by the Copyright Holder(s).\n\n\"Modified Version\" refers to any derivative made by adding to, deleting, or substituting -- in part or in whole -- any of the components of the Original Version, by changing formats or by porting the Font Software to a new environment.\n\n\"Author\" refers to any designer, engineer, programmer, technical writer or other person who contributed to the Font Software.\n\nPERMISSION & CONDITIONS Permission is hereby granted, free of charge, to any person obtaining a copy of the Font Software, to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software, subject to the following conditions:\n\n1) Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.\n\n2) Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license. These can be included either as stand-alone text files, human-readable headers or in the appropriate machine-readable metadata fields within text or binary files as long as those fields can be easily viewed by the user.\n\n3) No Modified Version of the Font Software may use the Reserved Font Name(s) unless explicit written permission is granted by the corresponding Copyright Holder. This restriction only applies to the primary font name as presented to the users.\n\n4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font Software shall not be used to promote, endorse or advertise any Modified Version, except to acknowledge the contribution(s) of the Copyright Holder(s) and the Author(s) or with their explicit written permission.\n\n5) The Font Software, modified or unmodified, in part or in whole, must be distributed entirely under this license, and must not be distributed under any other license. The requirement for fonts to remain under this license does not apply to any document created using the Font Software.\n\nTERMINATION This license becomes null and void if any of the above conditions are not met.\n\nDISCLAIMER THE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE."
+ },
+ {
+  "name": "ISC",
+  "by": [
+   {
+    "of": "@ungap/structured-clone",
+    "notice": [
+     "Copyright (c) 2021, Andrea Giammarchi, @WebReflection"
+    ]
+   }
+  ],
+  "text": "ISC License\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE."
+ },
+ {
+  "name": "BSD-3-Clause",
+  "by": [
+   {
+    "of": "hyphenate-style-name",
+    "notice": [
+     "Copyright (c) 2015, Espen Hovlandsdal"
+    ]
+   }
+  ],
+  "text": "BSD 3-Clause License\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n\n* Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+ },
+ {
+  "name": "ISC",
+  "by": [
+   {
+    "of": "semver",
+    "notice": [
+     "Copyright (c) Isaac Z. Schlueter and Contributors"
+    ]
+   }
+  ],
+  "text": "The ISC License\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE."
+ }
+]

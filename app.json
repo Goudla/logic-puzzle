@@ -39,6 +39,37 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "it",
+              "pt-BR",
+              "nl",
+              "ja",
+              "ko",
+              "zh-Hans"
+            ],
+            "android": [
+              "en",
+              "es",
+              "fr",
+              "de",
+              "it",
+              "pt-BR",
+              "nl",
+              "ja",
+              "ko",
+              "zh-CN"
+            ]
+          }
+        }
       ]
     ]
   }

@@ -8,13 +8,14 @@ import { useTheme } from '../../theme';
 import { Banner } from '../../ui/Banner';
 import { Button, Card, Header, IconButton, Screen, Words } from '../../ui/kit';
 import { useNow } from '../../ui/use-now';
-import { clock, dateOf } from '../play/clock';
+import { useWords } from '../../words';
+import { clock, dateOf, headingOf } from '../play/clock';
 import { useProgress } from '../progress';
+import { firstWeekday } from '../../lib/week';
 import { before, daysIn, doneIn, hasMonth, isOpen, monthOf, step } from './month';
 
-const levelNames = ['', 'starter', 'easy', 'medium', 'tricky', 'fierce'];
-
 export function DailyScreen() {
+  const { w, locale } = useWords();
   const { days, settings: { lessMovement } } = useProgress();
   // After midnight it is another day, also for a screen that stayed open.
   const now = today(new Date(useNow()));
@@ -23,13 +24,13 @@ export function DailyScreen() {
   const { height } = useWindowDimensions();
   const still = useReducedMotion() || lessMovement;
   return (
-    <Screen scroll top={<Header title="Daily boards" back={() => router.dismissTo('/')} />}>
+    <Screen scroll top={<Header title={w.days.title} back={() => router.dismissTo('/')} />}>
       {height > 700 && <View style={{ marginTop: 8 }}><Banner mood={days[now] ? 'happy' : 'calm'} still={still} /></View>}
       <Card style={{ marginTop: 12 }}>
-        <Words kind="title">{dateOf(now, { weekday: 'long', day: 'numeric', month: 'long' })}</Words>
-        <Words>{board ? `${board.size} by ${board.size}, ${levelNames[board.level]}. Everyone gets the same one.` : 'An update has more daily boards. Levels never run out.'}</Words>
-        {!!times.length && <Words kind="number">{days[now] ? `Today: ${clock(days[now].seconds)}. Your fastest: ${clock(Math.min(...times))}` : `Your fastest ever: ${clock(Math.min(...times))}`}</Words>}
-        {board && <Button label={days[now] ? 'Play it again' : 'Play'} quiet={!!days[now]} onPress={() => go(`/daily/${now}`)} />}
+        <Words kind="title">{headingOf(locale, now, { weekday: 'long', day: 'numeric', month: 'long' })}</Words>
+        <Words>{board ? [[w.days.sizes(board.size), w.days.levels[board.level - 1]].join(w.comma), w.days.same].join(w.stop) : w.days.none}</Words>
+        {!!times.length && <Words kind="number">{days[now] ? w.days.todayAnd(clock(days[now].seconds), clock(Math.min(...times))) : w.days.fastest(clock(Math.min(...times)))}</Words>}
+        {board && <Button label={days[now] ? w.days.again : w.play} quiet={!!days[now]} onPress={() => go(`/daily/${now}`)} />}
       </Card>
       <Month key={monthOf(now)} days={days} now={now} />
     </Screen>
@@ -38,32 +39,34 @@ export function DailyScreen() {
 
 function Month({ days, now }: { days: Readonly<Record<string, { seconds: number }>>; now: string }) {
   const { colours, Piece } = useTheme();
+  const { w, locale } = useWords();
+  const [first] = useState(firstWeekday);
   const { width } = useWindowDimensions();
   const [month, setMonth] = useState(monthOf(now));
   const all = daysIn(month);
   const square = Math.floor((Math.min(width, 700) - 32) / 7);
   const head = Math.min(34, square * 0.62);
-  const turn = (by: 1 | -1) => <IconButton own off={!hasMonth(step(month, by), now)} icon={by < 0 ? 'back' : 'next'} label={by < 0 ? 'Earlier month' : 'Later month'} onPress={() => setMonth(step(month, by))} />;
+  const turn = (by: 1 | -1) => <IconButton own off={!hasMonth(step(month, by), now)} icon={by < 0 ? 'back' : 'next'} label={by < 0 ? w.days.earlier : w.days.later} onPress={() => setMonth(step(month, by))} />;
   return (
     <View style={{ marginTop: 22, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {turn(-1)}
-        <View style={{ flex: 1, alignItems: 'center' }}><Words kind="heading" live>{dateOf(`${month}-01`, { month: 'long', year: 'numeric' })}</Words><Words kind="small" colour={colours.quiet}>{`${doneIn(month, days)} of ${all.length} days done`}</Words><Words kind="small" colour={colours.quiet}>Past days stay open.</Words></View>
+        <View style={{ flex: 1, alignItems: 'center' }}><Words kind="heading" live>{headingOf(locale, `${month}-01`, { month: 'long', year: 'numeric' })}</Words><Words kind="small" colour={colours.quiet} style={{ textAlign: 'center' }}>{w.days.doneOf(doneIn(month, days), all.length)}</Words><Words kind="small" colour={colours.quiet} style={{ textAlign: 'center' }}>{w.days.open}</Words></View>
         {turn(1)}
       </View>
       <View style={{ flexDirection: 'row' }} aria-hidden>
-        {/* The first of March 2027 is a Monday. */}
-        {['01', '02', '03', '04', '05', '06', '07'].map((d) => <Words key={d} kind="small" maxScale={1.2} colour={colours.quiet} style={{ width: square, textAlign: 'center' }}>{dateOf(`2027-03-${d}`, { weekday: 'narrow' })}</Words>)}
+        {/* The last of February 2027 is a Sunday. */}
+        {Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2027, 1, 28 + ((first + i) % 7))).toISOString().slice(0, 10)).map((d) => <Words key={d} kind="small" maxScale={1.2} colour={colours.quiet} style={{ width: square, textAlign: 'center' }}>{dateOf(locale, d, { weekday: 'narrow' })}</Words>)}
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: square * 7 }}>
-        {Array.from({ length: before(month) }, (_, i) => <View key={i} style={{ width: square }} />)}
+        {Array.from({ length: before(month, first) }, (_, i) => <View key={i} style={{ width: square }} />)}
         {all.map((date) => {
           const [done, open] = [days[date], isOpen(date, now)];
-          const number = <Words kind="small" maxScale={1.2} colour={open ? colours.ink : colours.quiet} style={date === now ? { fontWeight: '800', textDecorationLine: 'underline' } : undefined}>{Number(date.slice(8))}</Words>;
+          const number = <Words kind="small" maxScale={1.2} colour={date === now ? colours.onAction : open ? colours.ink : colours.quiet} style={date === now ? { fontWeight: '800', textDecorationLine: 'underline' } : undefined}>{Number(date.slice(8))}</Words>;
           return (
             <View key={date} style={{ width: square, height: square + 12, padding: 2 }}>
               {open ? (
-                <Pressable hitSlop={2} accessibilityRole="button" accessibilityLabel={`${dateOf(date, { day: 'numeric', month: 'long' })}, ${date === now ? 'today, ' : ''}${done ? `done in ${clock(done.seconds)}` : 'not played'}`} onPress={() => go(`/daily/${date}`)}
+                <Pressable hitSlop={2} accessibilityRole="button" accessibilityLabel={[dateOf(locale, date, { day: 'numeric', month: 'long' }), date === now && w.days.today, done ? w.days.doneIn(clock(done.seconds)) : w.days.notPlayed].filter(Boolean).join(', ')} onPress={() => go(`/daily/${date}`)}
                   style={({ pressed }) => ({ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: date === now ? 3.5 : 2, borderColor: colours.ink, backgroundColor: date === now ? colours.action : colours.key, opacity: pressed ? 0.7 : 1 })}>
                   {number}{done && <Piece mood="happy" size={head} still />}
                 </Pressable>

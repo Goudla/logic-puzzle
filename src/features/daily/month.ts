@@ -8,8 +8,8 @@ export function daysIn(month: string): string[] {
   return Array.from({ length: new Date(Date.UTC(y, m, 0)).getUTCDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`);
 }
 
-/** Empty places before the first of the month. Weeks begin on Monday. */
-export const before = (month: string) => (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
+/** Empty places before the first of the month, for weeks that begin on this day. Sunday is nought. */
+export const before = (month: string, weekday: number) => (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 7 - weekday) % 7;
 
 export function step(month: string, by: 1 | -1): string {
   const [y, m] = month.split('-').map(Number);

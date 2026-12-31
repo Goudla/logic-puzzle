@@ -1,7 +1,8 @@
 import Svg, { Circle, Path } from 'react-native-svg';
 import { alone } from '../scene';
 import { pattern, squares } from '../squares';
-import type { Mood, Theme } from '../types';
+import { english } from '../english';
+import type { Look, Mood, Theme } from '../types';
 import note from './sounds/note.wav';
 import clear from './sounds/clear.wav';
 import undo from './sounds/undo.wav';
@@ -27,8 +28,8 @@ function Counter({ mood, size }: { mood: Mood; size: number }) {
 
 /** As few prizes as a theme can have. The rest are simply not offered. */
 const prizes: Theme['prizes'] = {
-  faces: (['calm', 'happy', 'wrong', 'asleep'] as const).map((mood, i) => ({ name: ['calm', 'glad', 'startled', 'asleep'][i], Draw: ({ size }) => <Counter mood={mood} size={size} /> })),
-  frames: [INK, '#22509c', '#a8321f'].map((ink, i) => ({ name: ['black ring', 'blue ring', 'red ring'][i], Draw: ({ size }) => <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden><Circle cx={50} cy={50} r={46} fill="none" stroke={ink} strokeWidth={7} /></Svg> })),
+  faces: (['calm', 'happy', 'wrong', 'asleep'] as const).map((mood) => ({ id: mood, Draw: ({ size }) => <Counter mood={mood} size={size} /> })),
+  frames: [INK, '#22509c', '#a8321f'].map((ink) => ({ id: ink, Draw: ({ size }) => <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden><Circle cx={50} cy={50} r={46} fill="none" stroke={ink} strokeWidth={7} /></Svg> })),
   things: [],
 };
 
@@ -38,24 +39,24 @@ const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'wa
 const regions = fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] }));
 const board = { corner: 6, gap: 2, round: 0.08, framed: true, dim: [INK, 0.55] as const };
 
-export const plain: Theme = {
+export const plain: Look = {
   id: 'plain',
   words: {
-    app: 'Counters',
-    title: 'Counters',
-    tagline: 'A logic puzzle',
-    piece: { one: 'counter', many: 'counters', One: 'Counter' },
-    region: { one: 'area', One: 'Area', many: 'areas' },
-    needs: { title: 'A counter needs', rules: ['its own row and column', 'its own area', 'no neighbours, corners too'] },
-    wrong: 'Not there',
-    life: 'life', lives: 'lives',
-    outOfLives: { title: 'No lives left', body: 'Three new ones are free.' },
-    praise: ['Tidy', 'Very tidy', 'Spotless'],
-    lastLife: { title: 'Last life!', body: 'Take your time.' },
-    tidy: { one: 'Neat!', all: 'All clear!' },
-    party: 'What a run!',
-    hard: { title: 'Hard one', body: 'Take your time' },
-    won: { again: ['Solved, second go'], hard: ['Solved a hard one'], alone: ['Solved alone'], clean: ['Solved'], slipped: ['Solved'] },
+    en: english({ piece: 'counter', pieces: 'counters', region: 'area', lands: 'areas', life: 'life', lives: 'lives', regions: regions.map((r) => r.name) }, {
+      app: 'Counters',
+      title: 'Counters',
+      credits: [],
+      wrong: 'Not there.',
+      outOfLives: { title: 'No lives left', body: 'Three new ones are free.', contest: (now, was) => `Three new ones are free. Either way, your next contest win is ×${now}, not ×${was}.` },
+      praise: ['Tidy!', 'Very tidy!', 'Spotless!'],
+      lastLife: { title: 'Last life!', body: 'Take your time.' },
+      tidy: { one: 'Neat!', all: 'All clear!' },
+      party: 'What a run!',
+      hard: { title: 'Hard one', body: 'Take your time' },
+      won: { again: ['Solved, second go'], hard: ['Solved a hard one'], alone: ['Solved alone'], clean: ['Solved'], slipped: ['Solved'] },
+      prizes: { faces: ['calm', 'glad', 'startled', 'asleep'], frames: ['black ring', 'blue ring', 'red ring'], things: [] },
+      share: { daily: (date, time) => `I solved the ${date} board in ${time}.`, friend: 'A logic puzzle with no ads and nothing to buy.' },
+    }),
   },
   colours: { page: '#ffffff', card: '#f1f2f5', ink: INK, quiet: '#5a6170', line: '#c5c9d2', stage: '#ffffff', onStage: INK, table: '#ffffff', onTable: INK, tray: INK, cross: '#ffffff', crossEdge: INK, life: '#a8321f', action: '#22509c', onAction: '#ffffff', key: '#f1f2f5', point: '#22509c', wrong: '#a8321f' },
   regions,
@@ -65,7 +66,7 @@ export const plain: Theme = {
   Scene: alone(Counter),
   shape: { edge: 0, lift: 0 },
   life: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7A4.5 4.5 0 0 1 21 8.5C21 11.5 19 15 12 20Z',
-  type: { title: { fontWeight: '800' }, body: { fontWeight: '400' }, number: { fontWeight: '700' } },
+  type: { title: { fontWeight: '800' }, body: { fontWeight: '400' }, number: { fontWeight: '700' }, name: { fontWeight: '800' } },
   Piece: Counter,
   Hero: Counter,
   sounds: { note, clear, undo, right, wrong, outOfLives, won },

@@ -4,7 +4,7 @@ import { LondrinaSolid_900Black } from '@expo-google-fonts/londrina-solid/900Bla
 import { fromPoses } from '../body';
 import { fromSheet } from '../pictures';
 import { plain } from '../plain';
-import type { RegionStyle, Theme } from '../types';
+import type { Look, RegionStyle } from '../types';
 import { mapScene } from './Scene';
 import { map as asMap, marker } from './lands';
 import { around } from './outline';
@@ -25,6 +25,16 @@ import look2 from './voice/look2.mp3';
 import won1 from './voice/won1.mp3';
 import wrong1 from './voice/wrong1.mp3';
 import wrong2 from './voice/wrong2.mp3';
+import { de } from './words/de';
+import { en } from './words/en';
+import { es } from './words/es';
+import { fr } from './words/fr';
+import { it } from './words/it';
+import { ja } from './words/ja';
+import { ko } from './words/ko';
+import { nl } from './words/nl';
+import { pt } from './words/pt';
+import { zh } from './words/zh';
 
 const [INK, PAPER] = ['#14283f', '#e3f0e6'];
 /** The one place the sea's colour is set. The map picture lets it show through. */
@@ -52,31 +62,9 @@ const inks = { ink: INK, paper: PAPER, flame: '#f0522f', gold: '#f2b457', sea: '
 const things = thingsOf(inks);
 
 /** The printed map: lands with hand-cut borders in a deep sea, navy outlines, chunky lettering. */
-export const map: Theme = {
+export const map: Look = {
   id: 'map',
-  words: {
-    app: 'Dragons Need Room',
-    title: 'Dragons\nNeed Room',
-    tagline: 'Every dragon needs its own row, column and land, and room all round.',
-    piece: { one: 'dragon', many: 'dragons', One: 'Dragon' },
-    region: { one: 'land', One: 'Land', many: 'lands' },
-    needs: { title: 'A dragon needs', rules: ['its own row and column', 'its own land', 'no neighbours, corners too'] },
-    wrong: 'No dragon there',
-    life: 'flame', lives: 'flames',
-    outOfLives: { title: 'No flames left', body: 'Three new ones are free, whichever you pick.' },
-    praise: ['Toasty', 'On fire', 'Roarsome'],
-    lastLife: { title: 'Last flame!', body: 'Take your time.' },
-    tidy: { one: 'Well crossed!', all: 'All clear!' },
-    party: 'Blazing!',
-    hard: { title: 'Hard map!', body: 'Take your time' },
-    won: {
-      again: ['Never gave up', 'Back and better'],
-      hard: ['Even the hard ones', 'That was a tough one'],
-      alone: ['Not one squabble', 'Room for everyone'],
-      clean: ['A place for each', 'All settled in'],
-      slipped: ['Peace at last', 'Home at last'],
-    },
-  },
+  words: { en: en(regions.map((r) => r.name)), es, fr, de, it, pt, nl, ja, ko, zh },
   colours: {
     page: PAPER, card: PAPER, ink: INK, quiet: '#1d3a4e', line: '#a9c7bd',
     stage: SEA, onStage: PAPER, table: SEA, onTable: PAPER, tray: INK, cross: INK, crossEdge: '#fbfdf9', life: '#f0522f',
@@ -89,7 +77,7 @@ export const map: Theme = {
   Scene: mapScene(Body, { size: 0.42, up: 0.5, things: things.map((thing, i) => ({ ...thing, ...PLACES[i] })) }),
   prizes: { faces: facesOf(headsLarge), frames: framesOf(inks), things },
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },
-  type: { title: { fontFamily: 'LondrinaSolid_900Black' }, body: { fontFamily: 'AtkinsonHyperlegibleNext_500Medium' }, number: { fontFamily: 'AtkinsonHyperlegibleNext_700Bold' } },
+  type: { title: { fontFamily: 'LondrinaSolid_900Black' }, body: { fontFamily: 'AtkinsonHyperlegibleNext_500Medium' }, number: { fontFamily: 'AtkinsonHyperlegibleNext_700Bold' }, name: { fontFamily: 'LondrinaSolid_900Black' } },
   Piece: Head,
   Hero: Body,
   life: 'M12.6 2C13.4 6 18.5 8.6 18.5 14.4A6.5 6.9 0 0 1 5.5 14.4C5.5 11.6 7 10 8 8.2C8.6 9.6 9.3 10.2 10.2 10.6C9.9 7.4 10.6 4.4 12.6 2Z',

@@ -12,21 +12,22 @@ import { Button, Panel, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useAfter } from '../../ui/use-after';
 import { Board, type Pointer } from '../play/Board';
-import { hintButton, hintWords, unitName } from '../play/hint-words';
+import { hintButton, hintWords } from '../play/hint-words';
 import { pointerOf } from '../play/pointing';
 import { DOUBLE_TAP, SLOW_DOUBLE_TAP, type Spot, twoTaps } from '../play/two-taps';
 import { brokenRules, places } from '../play/why';
 import { Sign } from '../play/Key';
 import { useForgivingBack } from '../play/use-back';
+import { useWords } from '../../words';
 import { useProgress } from '../progress';
 import { Finger } from './Finger';
 import { type Lesson, begin, crossOut, forgive, howFar, isDone, land, next, stepOf } from './lesson';
-import { doneWords, stepWords } from './words';
 
 /** The first lesson, by doing: tiny boards, one thing at a time, and a wrong try costs nothing. */
 export function LearnScreen({ again }: { /** Opened from settings, over whatever was there. */ again: boolean }) {
   const theme = useTheme();
   const { colours, words, Piece, shape } = theme;
+  const { w } = useWords();
   const { settings, change, rulesSeen } = useProgress();
   const still = useReducedMotion() || settings.lessMovement;
   const screen = useWindowDimensions();
@@ -74,13 +75,13 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   // On to the next step once this one has been seen to be done.
   useEffect(() => {
     if (!done || over || reader) return;
-    const timer = setTimeout(onward, motion.read(doneWords(step, words)));
+    const timer = setTimeout(onward, motion.read(words.lesson.done[step.says]));
     return () => clearTimeout(timer);
   }, [done, at, over, reader]);
   // Where the dashed squares are, for someone who can't see them.
-  useEffect(() => { say(step.kind === 'alone' ? '' : `Marked: ${places(session, step.kind === 'place' ? [step.cell] : step.cells)}`); }, [at, lesson.astray]);
+  useEffect(() => { say(step.kind === 'alone' ? '' : w.learn.marked(places(session, step.kind === 'place' ? [step.cell] : step.cells, w))); }, [at, lesson.astray]);
   // The words point at what lights up. Said aloud, it needs its name.
-  useEffect(() => { const none = slip && 'cells' in session.event ? starved(session, session.event.cells[0]) : null; if (none) say(unitName(theme, none)); }, [slip, session.turn]);
+  useEffect(() => { const none = slip && 'cells' in session.event ? starved(session, session.event.cells[0]) : null; if (none) say(words.hints.unit(none)); }, [slip, session.turn]);
 
   const cross = (cells: readonly number[], on: boolean) => { if (hint) setHint(null); else move(crossOut(now.current, cells, on)); };
   const put = (cell: number) => { taps.forget(); move(land(now.current, cell)); };
@@ -118,13 +119,13 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const clashing = clashes(session).map((c) => c.with);
   const cramped = slip && !clashing.length ? starved(session, tried[0]) : null;
   const wrongPlace: Pointer = { lit: [...tried, ...clashing, ...(cramped?.cells ?? [])], look: cramped?.cells ?? clashing, out: [], gone: (cramped?.cells ?? []).filter((c) => session.cells[c] === '.'), fix: [], preview: false };
-  const says = over ? (again ? 'That is all there is to it.' : `You know it all! Now a ${words.piece.one} in the wrong place costs a ${words.life}. You have three:`)
+  const says = over ? (again ? w.learn.allThere : words.lesson.over)
     : remind ? `${words.needs.title} ${words.needs.rules.join(', ')}.`
-    : slip ? `${cramped ? `With a ${words.piece.one} here, the bright ${cramped.kind === 'region' ? words.region.one : cramped.kind} has no room for its own.` : brokenRules(session, words)} Try another square.`
-    : done ? doneWords(step, words)
-    : nearly ? 'One more tap, quickly!'
-    : lesson.astray ? `Not there yet. Use the dashed square${step.kind === 'cross' && todo.length > 1 ? 's' : ''}.`
-    : hint ? hintWords(theme, hint) : stepWords(step, words, reader);
+    : slip ? `${cramped ? words.lesson.cramped[cramped.kind] : brokenRules(session, words)} ${w.learn.another}`
+    : done ? words.lesson.done[step.says]
+    : nearly ? w.learn.onceMore
+    : lesson.astray ? w.learn.astray(step.kind === 'cross' && todo.length > 1)
+    : hint ? hintWords(hint, words, w) : (reader && words.lesson.spoken[step.says]) || words.lesson.steps[step.says];
 
   const pointer: Pointer | null = over || done ? null
     : slip ? wrongPlace
@@ -155,10 +156,10 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
     </View>
   );
   const rules = <Learnt upTo={at} still={still} titled={both} />;
-  const button = over ? <Button big label={again ? 'Back to the game' : 'Play level 1'} onPress={() => { if (ended) leave(); }} />
-    : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (ready) move({ ...now.current, session: takeHint(now.current.session, hint) }); }} />
-    : reader && done ? <Button big label="Next step" onPress={onward} />
-    : alone ? <Button big icon="hint" label="Hint" off={done} onPress={() => { if (done || !calm) return; const l = forgive(now.current); move(l); setHint(findHint(l.session, true)); }} style={both ? undefined : { flex: 1 }} /> : null;
+  const button = over ? <Button big label={again ? w.learn.toGame : w.learn.toFirst} onPress={() => { if (ended) leave(); }} />
+    : hint ? <Button big label={hintButton(hint, words, w)} onPress={() => { if (ready) move({ ...now.current, session: takeHint(now.current.session, hint) }); }} />
+    : reader && done ? <Button big label={w.learn.next} onPress={onward} />
+    : alone ? <Button big icon="hint" label={w.hint} off={done} onPress={() => { if (done || !calm) return; const l = forgive(now.current); move(l); setHint(findHint(l.session, true)); }} style={both ? undefined : { flex: 1 }} /> : null;
   const buttons = (
     <Panel off={beside} style={{ minHeight: 94, justifyContent: 'center', gap: 12 }}>
       {!button || both ? <>{rules}{button}</>
@@ -166,7 +167,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
         : button}
     </Panel>
   );
-  const top = <Dots at={over ? of : at} of={of} close={over ? undefined : again ? 'Close' : 'Skip'} leave={leave} />;
+  const top = <Dots at={over ? of : at} of={of} close={over ? undefined : again ? w.close : w.skip} leave={leave} />;
   return (
     <Screen wide={beside} colour={colours.table}>
       {beside ? (
@@ -181,10 +182,11 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
 /** One dot a step, filled when it is done. */
 function Dots({ at, of, close, leave }: { at: number; of: number; close?: string; leave(): void }) {
   const { colours } = useTheme();
+  const { learn } = useWords().w;
   return (
     <View style={{ alignItems: 'center', gap: 8, paddingTop: 10 }}>
-      <Words kind="heading" colour={colours.onTable}>How to play</Words>
-      <View accessible accessibilityLabel={`Step ${Math.min(at + 1, of)} of ${of}`} style={{ flexDirection: 'row', gap: 7 }}>
+      <Words kind="heading" maxScale={1.15} colour={colours.onTable}>{learn.title}</Words>
+      <View accessible accessibilityLabel={learn.step(Math.min(at + 1, of), of)} style={{ flexDirection: 'row', gap: 7 }}>
         {Array.from({ length: of }, (_, i) => <View key={i} style={{ width: i === at ? 24 : 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colours.onTable, backgroundColor: i < at ? colours.action : i === at ? colours.onTable : 'transparent' }} />)}
       </View>
       {close && <Pressable accessibilityRole="button" onPress={leave} style={({ pressed }) => ({ position: 'absolute', right: -6, top: 4, minWidth: 64, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Words colour={colours.onTable} maxScale={1.3} style={{ textDecorationLine: 'underline' }}>{close}</Words></Pressable>}
@@ -198,6 +200,7 @@ const TAUGHT: readonly (readonly number[])[] = [[2, 3, 6], [0, 1], [4, 6]];
 /** The rules of the map key on one strip. The one being taught lights up, so the key is an old friend on the first real board. */
 function Learnt({ upTo, still, titled }: { upTo: number; still: boolean; titled: boolean }) {
   const { colours, words, shape } = useTheme();
+  const { learn } = useWords().w;
   return (
     <View style={{ borderRadius: 20, borderWidth: shape.edge || 2, borderColor: colours.ink, backgroundColor: colours.key, padding: 4 }}>
       {titled && <Words kind="number" style={{ textAlign: 'center' }}>{words.needs.title}</Words>}
@@ -206,7 +209,7 @@ function Learnt({ upTo, still, titled }: { upTo: number; still: boolean; titled:
         const [known, now] = [upTo >= steps[0], steps.includes(upTo)];
         const ink = now ? colours.onAction : colours.ink;
         return (
-          <Animated.View key={`${rule} ${known}`} entering={!still && upTo === steps[0] ? ZoomIn.duration(motion.card) : undefined} accessible accessibilityLabel={known ? `${words.needs.rules[rule]}${now ? ', learning now' : ''}` : 'A rule still to learn'} style={{ flex: 1, alignItems: 'center', justifyContent: known ? 'flex-start' : 'center', gap: 4, paddingHorizontal: 3, paddingVertical: 6, borderRadius: 14, backgroundColor: now ? colours.action : 'transparent' }}>
+          <Animated.View key={`${rule} ${known}`} entering={!still && upTo === steps[0] ? ZoomIn.duration(motion.card) : undefined} accessible accessibilityLabel={known ? [words.needs.rules[rule], now && learn.now].filter(Boolean).join(', ') : learn.later} style={{ flex: 1, alignItems: 'center', justifyContent: known ? 'flex-start' : 'center', gap: 4, paddingHorizontal: 3, paddingVertical: 6, borderRadius: 14, backgroundColor: now ? colours.action : 'transparent' }}>
             <View style={{ opacity: known ? 1 : 0.35 }}><Sign rule={rule} ink={ink} size={known ? 24 : 34} /></View>
             {known && <Words kind="small" maxScale={1.25} colour={ink} style={{ textAlign: 'center', lineHeight: 18 }}>{words.needs.rules[rule]}</Words>}
           </Animated.View>
@@ -228,7 +231,7 @@ function Fresh({ of, still, children }: { of: string; still: boolean; children: 
 function Signs({ beside, tell }: { beside: boolean; tell(): void }) {
   const { colours, words, shape } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`The rules. ${words.needs.title} ${words.needs.rules.join(', ')}`} onPress={tell} style={{ flexDirection: 'row', gap: 12, height: 56, paddingHorizontal: 14, alignItems: 'center', borderRadius: 16, borderWidth: shape.edge || 2, borderColor: colours.ink, backgroundColor: beside ? colours.card : colours.key }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${useWords().w.playing.rules} ${words.needs.title} ${words.needs.rules.join(', ')}`} onPress={tell} style={{ flexDirection: 'row', gap: 12, height: 56, paddingHorizontal: 14, alignItems: 'center', borderRadius: 16, borderWidth: shape.edge || 2, borderColor: colours.ink, backgroundColor: beside ? colours.card : colours.key }}>
       {[0, 1, 2].map((rule) => <Sign key={rule} rule={rule} ink={colours.ink} size={24} />)}
     </Pressable>
   );

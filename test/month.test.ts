@@ -4,7 +4,9 @@ import { before, daysIn, doneIn, hasMonth, isOpen, step } from '../src/features/
 test('a month has its days, begins on the right weekday and leads to the next', () => {
   expect([daysIn('2027-02').length, daysIn('2028-02').length, daysIn('2027-12').at(-1)]).toEqual([28, 29, '2027-12-31']);
   // 1 February 2027 is a Monday, and 1 August a Sunday.
-  expect([before('2027-02'), before('2027-08')]).toEqual([0, 6]);
+  expect([before('2027-02', 1), before('2027-08', 1)]).toEqual([0, 6]);
+  // Where weeks begin on a Sunday, as in the United States.
+  expect([before('2027-02', 0), before('2027-08', 0)]).toEqual([1, 0]);
   expect([step('2027-12', 1), step('2027-01', -1)]).toEqual(['2028-01', '2026-12']);
 });
 

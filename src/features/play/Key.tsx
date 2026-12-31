@@ -7,6 +7,7 @@ import { useTheme } from '../../theme';
 import { Icon, Life } from '../../ui/Icon';
 import { Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
+import { useWords } from '../../words';
 import { heights } from './fit';
 
 export const CORNER = 16;
@@ -21,10 +22,11 @@ export type News = { readonly title: string; readonly more?: string; readonly sa
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
 export function Key({ session, news, broken = [], undo, room = 0 }: { session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; undo(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, shape, words } = useTheme();
+  const { playing } = useWords().w;
   const { size } = session.board;
   return (
     <View style={{ height: heights.key + room, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 7, borderRadius: CORNER, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.card }}>
-      <View accessible accessibilityLabel={`The rules. ${words.needs.title} ${words.needs.rules.join(', ')}.${broken.length ? ` Broken now: ${words.needs.rules.filter((_, i) => broken.includes(i)).join(', ')}.` : ''}`} style={{ flex: 1 }}>
+      <View accessible accessibilityLabel={[playing.rules, `${words.needs.title} ${words.needs.rules.join(', ')}.`, broken.length && playing.broken(words.needs.rules.filter((_, i) => broken.includes(i)).join(', '))].filter(Boolean).join(' ')} style={{ flex: 1 }}>
         <Title>{words.needs.title}</Title>
         {words.needs.rules.map((rule, i) => {
           const lit = broken.includes(i);
@@ -50,11 +52,12 @@ const Title = ({ children, colour }: { children: ReactNode; colour?: string }) =
 /** They go out before a word comes in, and come back after it has gone, so the two never mix. */
 function Regions({ session, away, columns }: { session: Session; away: boolean; columns: number }) {
   const { regions, colours, words, Marker } = useTheme();
+  const { playing } = useWords().w;
   const left = regionsLeft(session);
   const fading = useAnimatedStyle(() => ({ opacity: withDelay(away ? 0 : motion.leave, withTiming(away ? 0 : 1, { duration: motion.leave })) }), [away]);
   return (
-    <Animated.View testID="marks" accessible accessibilityLabel={`Still to do: ${left.map((r) => regions[r].name).join(', ') || 'none'}`} style={[{ alignItems: 'center', gap: 6 }, fading]}>
-      <Title>{`${session.board.size - left.length} of ${session.board.size} ${words.region.many}`}</Title>
+    <Animated.View testID="marks" accessible accessibilityLabel={playing.toDo(left.map((r) => words.regions[r]).join(', ') || playing.nothing)} style={[{ alignItems: 'center', gap: 6 }, fading]}>
+      <Title>{words.regionsDone(session.board.size - left.length, session.board.size)}</Title>
       <View style={{ width: columns * SWATCH + (columns - 1) * BETWEEN, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: BETWEEN }}>
         {Array.from({ length: session.board.size }, (_, r) => (
           <View key={r} style={{ width: SWATCH, height: SWATCH, borderRadius: 7, borderWidth: 1.5, borderColor: colours.ink, backgroundColor: regions[r].fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
