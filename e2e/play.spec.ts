@@ -30,9 +30,12 @@ async function learn(page: Page, until = steps.length) {
     if (step.kind === 'place') await place(page, step.cell);
     else if (step.kind === 'cross') for (const c of step.cells) await cell(page, c).click();
     else for (const c of board.solution) if (/empty$/.test((await cell(page, c).getAttribute('aria-label'))!)) await place(page, c);
-    // A tap on what is said goes on at once.
-    await page.waitForTimeout(450);
-    if (n < steps.length - 1) await page.mouse.click(230, 130);
+    // A tap on what is said goes on at once, but not in the first moment after the step, so as not to take the board's tap. How long that is depends on the machine.
+    if (n < steps.length - 1) await expect(async () => {
+      const next = page.getByLabel(`Step ${n + 2} of ${steps.length}`);
+      if (!(await next.isVisible())) await page.mouse.click(230, 130);
+      await expect(next).toBeVisible({ timeout: 300 });
+    }).toPass({ intervals: [100], timeout: 10_000 });
   }
   if (until < steps.length) await expect(page.getByLabel(`Step ${until + 1} of ${steps.length}`)).toBeVisible();
 }
