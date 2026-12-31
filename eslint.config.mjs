@@ -21,4 +21,6 @@ export default tseslint.config(
       ] }],
     },
   },
+  // Jest puts a stand-in in place before any import runs, so its factories have to use require().
+  { files: ['test/native/**'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
 );

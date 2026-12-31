@@ -68,6 +68,31 @@ test('marks, wrong tries, lives and undo', async ({ page }) => {
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
 });
 
+test('a finger can tap, roll a little and tap twice', async ({ page }) => {
+  await page.goto('/play/1');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  const board = levelBoard(1, 8);
+  const free = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
+  const middle = async (i: number) => { const b = (await cell(page, i).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
+
+  await page.touchscreen.tap(...await middle(free[0]));
+  await state(page, free[0], 'crossed out');
+
+  const [x, y] = await middle(free[1]);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, y + 6, { steps: 3 });
+  await page.mouse.up();
+  await state(page, free[1], 'crossed out');
+
+  const right = board.solution.find((i) => !board.givens.includes(i))!;
+  const spot = await middle(right);
+  await page.touchscreen.tap(...spot);
+  await page.touchscreen.tap(...spot);
+  await expect(cell(page, right)).not.toHaveAttribute('aria-label', /(empty|crossed out)$/);
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+});
+
 test('a half-played board is still there after closing', async ({ page }) => {
   await page.goto('/play/1');
   await page.getByRole('button', { name: 'Skip' }).click();

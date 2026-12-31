@@ -1,0 +1,23 @@
+/** Movement is not under test here. This stands in for its library and draws everything where it ends up. */
+const { View } = require('react-native');
+const same = (to) => to;
+const step = new Proxy({}, { get: (_, key) => (key === 'then' ? undefined : () => step) });
+module.exports = {
+  __esModule: true,
+  default: { View, createAnimatedComponent: same },
+  useSharedValue: (value) => ({ value }),
+  useAnimatedStyle: () => ({}),
+  useReducedMotion: () => true,
+  useEvent: () => () => undefined,
+  isSharedValue: () => false,
+  withTiming: same,
+  withDelay: (_, to) => to,
+  withRepeat: same,
+  withSequence: same,
+  Easing: { quad: same, in: same, out: same },
+  ReduceMotion: { System: 'system' },
+  FadeIn: step,
+  FadeInDown: step,
+  ZoomIn: step,
+  ZoomOut: step,
+};
