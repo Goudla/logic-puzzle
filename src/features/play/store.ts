@@ -4,7 +4,7 @@ import { dailyBoard, levelBoard } from '../../content/boards';
 import { pack, unpack } from '../../content/pack';
 import * as game from '../../engine/session';
 import { forget, load, save } from '../../lib/storage';
-import type { Spot } from './Board';
+import type { Spot } from './useBoardTouch';
 import { useProgress } from '../progress';
 
 export type Slot = { readonly kind: 'level'; readonly n: number } | { readonly kind: 'day'; readonly date: string };

@@ -1,6 +1,6 @@
-import { type ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, memo, useEffect, useState } from 'react';
 import { type AccessibilityActionEvent, Platform, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, ReduceMotion, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
@@ -8,12 +8,11 @@ import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
 import { patternPaths } from '../../theme/patterns';
 import { regionBlobs } from './blobs';
-import { cellAt, regionLines } from './outline';
+import { regionLines } from './outline';
+import { type Spot, useBoardTouch } from './useBoardTouch';
 
 /** `lit` stays bright, `look` gets a ring, `out` is about to be crossed out. */
 export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[] };
-
-export type Spot = { readonly x: number; readonly y: number };
 
 type Props = {
   readonly board: BoardShape;
@@ -35,41 +34,7 @@ const web = Platform.OS === 'web';
 export function Board({ board, cells, width, event, pointer, patterns, still, won, locked, onTap, onPlace, onNote }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
-  const [drag, setDrag] = useState<{ cells: readonly number[]; on: boolean } | null>(null);
-  const stroke = useRef<{ from: Spot; first: number; cells: Set<number>; on: boolean; last: number } | null>(null);
-
-  // Noting follows the finger, but only counts as one act when it lifts.
-  const gesture = useMemo(() => {
-    const at = (x: number, y: number) => cellAt(board.size, cell, x, y);
-    return Gesture.Pan()
-      .minDistance(0)
-      .maxPointers(1)
-      .enabled(!locked)
-      .runOnJS(true)
-      .onBegin(({ x, y }) => {
-        const first = at(x, y);
-        stroke.current = first === null ? null : { from: { x, y }, first, cells: new Set([first]), on: cells[first] === '.', last: first };
-      })
-      .onUpdate(({ x, y }) => {
-        const s = stroke.current;
-        const now = at(x, y);
-        if (!s || now === null || now === s.last) return;
-        // A finger rolls a little as it lifts. That is still a tap.
-        if (s.cells.size === 1 && Math.hypot(x - s.from.x, y - s.from.y) < Math.max(12, cell * 0.4)) return;
-        for (const c of between(board.size, s.last, now)) s.cells.add(c);
-        s.last = now;
-        // A drag that starts on a piece or a wrong try does nothing.
-        if ('.n'.includes(cells[s.first])) setDrag({ cells: [...s.cells], on: s.on });
-      })
-      .onFinalize((_, finished) => {
-        const s = stroke.current;
-        stroke.current = null;
-        setDrag(null);
-        if (!s) return;
-        if (s.cells.size === 1) { if (finished || web) onTap(s.first, s.from); }
-        else if ('.n'.includes(cells[s.first])) onNote([...s.cells], s.on);
-      });
-  }, [board.size, cell, cells, locked, onNote, onTap]);
+  const { gesture, drag } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote });
 
   const letterOf = (i: number) => (drag?.cells.includes(i) && cells[i] === (drag.on ? '.' : 'n') ? (drag.on ? 'n' : '.') : cells[i]);
 
@@ -159,7 +124,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   return (
     <View
       testID={`cell-${index}`} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: locked }}
-      accessibilityActions={[{ name: 'activate', label: 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act}
+      accessibilityActions={[{ name: 'activate', label: 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act} onAccessibilityTap={() => onTap(index)}
       {...(web ? keyboard(index, size, onTap, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
@@ -225,11 +190,4 @@ function keyboard(index: number, size: number, onTap: (c: number) => void, onPla
       e.preventDefault();
     },
   };
-}
-
-/** The cells a quick finger jumped over. */
-function between(size: number, from: number, to: number): number[] {
-  const [r0, c0, r1, c1] = [rowOf(size, from), colOf(size, from), rowOf(size, to), colOf(size, to)];
-  const steps = Math.max(Math.abs(r1 - r0), Math.abs(c1 - c0));
-  return Array.from({ length: steps }, (_, i) => Math.round(r0 + ((r1 - r0) * (i + 1)) / steps) * size + Math.round(c0 + ((c1 - c0) * (i + 1)) / steps));
 }

@@ -21,5 +21,5 @@ A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes
 With Expo Go installed and the phone on the same Wi-Fi: `npm ci`, then `EXPO_PUBLIC_THEME=plain npx expo start`, and scan the code it prints with the camera.
 
 ## Working on it
-`npm run check` runs types, lint and unit tests. `npm run build && npm run e2e` plays the built app in a browser. `node e2e/webkit.mjs` plays a level in WebKitGTK on Linux. `npm start` runs it on a phone.
+`npm run check` runs types, lint, unit tests, and phone tests that play the real screens as an iPhone and an Android phone would (`test/native`). `npm run build && npm run e2e` plays the built app in a browser. `node e2e/webkit.mjs` plays a level in WebKitGTK on Linux. `npm start` runs it on a phone.
 The daily list may only grow at the end: an entry never changes after release.
