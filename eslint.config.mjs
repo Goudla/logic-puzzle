@@ -19,7 +19,7 @@ export default tseslint.config(
         zone('./src/theme', ['./src/app', './src/features', './src/ui', './src/engine', './src/content'], 'A theme can be swapped, so it leans on nothing.'),
         zone(['./src/ui', './src/lib'], ['./src/app', './src/features', './src/engine', './src/content'], 'Shared parts know nothing about features.'),
         zone('./src/features', './src/app', 'Routes use features, not the other way round.'),
-        zone('./src/features', ['./src/theme/plain', './src/theme/dragons'], 'Use useTheme(), never one theme.'),
+        zone('./src/features', ['./src/theme/plain', './src/theme/map'], 'Use useTheme(), never one theme.'),
       ] }],
     },
   },

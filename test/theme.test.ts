@@ -14,14 +14,17 @@ test('nothing outside the theme names a character or a colour', () => {
   }
 });
 
-// The themes hold React Native parts that need a phone or a browser, so the colours are read from the text.
-const looks = ['dragons', 'plain'].map((name) => readFileSync(join('src', 'theme', name, 'index.tsx'), 'utf8'));
-
-test('the ten colours of the dragon look stay apart with every kind of colour blindness, and crosses show on all of them', () => {
-  const ink = /INK = '(#\w{6})'/.exec(looks[0])![1];
-  const regions = [...looks[0].matchAll(/name: '(\w+)', fill: '(#\w{6})', ink: INK, pattern: '(\w+)'/g)];
-  expect(regions).toHaveLength(10);
-  expect(new Set(regions.map((r) => r[3])).size).toBe(10);
-  for (const [, name, fill] of regions) expect(contrast(fill, ink), name).toBeGreaterThan(3);
-  expect(closest(regions.map((r) => r[2]))).toBeGreaterThan(0.08);
+// A theme holds React Native parts that need a phone or a browser, so its colours are read from the text.
+test('the ten lands of the map stay apart too, where a border and a drawing help, and every one has its drawing', () => {
+  const text = readFileSync(join('src', 'theme', 'map', 'index.tsx'), 'utf8');
+  const ink = /INK, PAPER\] = \['(#\w{6})'/.exec(text)![1];
+  const sea = /SEA = '(#\w{6})'/.exec(text)![1];
+  const lands = [...text.matchAll(/name: '(\w+)', fill: '(#\w{6})'/g)].map(([, name, fill]) => ({ name, fill }));
+  const drawn = Object.keys(JSON.parse(readFileSync(join('src', 'theme', 'map', 'drawings.json'), 'utf8')).lands);
+  expect(lands.map((l) => l.name).sort()).toEqual(drawn.sort());
+  for (const { name, fill } of lands) {
+    expect(contrast(fill, ink), name).toBeGreaterThan(3);
+    expect(closest([fill, sea]), `${name} and the sea`).toBeGreaterThan(0.1);
+  }
+  expect(closest(lands.map((l) => l.fill))).toBeGreaterThan(0.06);
 });

@@ -2,43 +2,43 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DAILY_FROM, levelIsHard, today } from '../../content/boards';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui/Icon';
-import { Button, IconButton, Screen, Words } from '../../ui/kit';
+import { Button, IconButton, Lettering, Panel, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { clock } from '../play/clock';
 import { useProgress } from '../progress';
 
 export function HomeScreen() {
-  const { words, Hero, colours } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { words, Scene, colours } = useTheme();
+  const { width } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
+  const [free, setFree] = useState({ top: 0, height: 0 });
   const { level, streak, settings } = useProgress();
   const still = useReducedMotion() || settings.lessMovement;
   const [poked, setPoked] = useState(false);
-  const hero = Math.min(340, width * 0.8, Math.max(150, height - 430));
   useEffect(() => {
     if (!poked) return;
     const timer = setTimeout(() => setPoked(false), motion.admire);
     return () => clearTimeout(timer);
   }, [poked]);
   return (
-    <Screen colour={colours.stage}>
+    <Screen colour={colours.stage} behind={free.height > 0 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 48 }} />
         <View style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
           {streak > 1 && <><Icon name="wins" colour={colours.onStage} /><Words kind="number" colour={colours.onStage}>{`${streak} wins in a row`}</Words></>}
         </View>
-        <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
+        <IconButton icon="settings" label="Settings" own onPress={() => router.push('/settings')} />
       </View>
-      <Words kind="title" colour={colours.onStage} style={{ textAlign: 'center', fontSize: 52, lineHeight: 54, marginTop: 6 }}>{words.title}</Words>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Pressable accessible={false} onPress={() => setPoked(true)}><Hero mood={poked ? 'happy' : 'calm'} size={hero} still={still} /></Pressable>
-      </View>
-      <View style={{ gap: 12 }}>
+      <Lettering size={56}>{words.title}</Lettering>
+      <Pressable accessible={false} onPress={() => setPoked(true)} onLayout={({ nativeEvent: { layout } }) => setFree({ top: layout.y, height: layout.height })} style={{ flex: 1 }} />
+      <Panel style={{ gap: 12 }}>
         <Button big label="Play" about={`Level ${level}${levelIsHard(level) ? ', a hard one' : ''}`} onPress={() => router.push(`/play/${level}`)} />
         <Today open={level > DAILY_FROM} />
-      </View>
+      </Panel>
     </Screen>
   );
 }

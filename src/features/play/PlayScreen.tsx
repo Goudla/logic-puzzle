@@ -7,7 +7,7 @@ import { isHard } from '../../engine/level-path';
 import { type Hint, type Session, blockedNow, findHint, justTidied } from '../../engine/session';
 import { feel, warmUp } from '../../lib/feedback';
 import { type Theme, useTheme } from '../../theme';
-import { Button, Popup, Screen, Words } from '../../ui/kit';
+import { Button, Panel, Popup, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useProgress } from '../progress';
 import { SettingRows } from '../settings/SettingRows';
@@ -27,7 +27,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const screen = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const tall = screen.height - insets.top - insets.bottom;
-  const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, tall);
+  const edge = theme.shape.panel ? 26 : 0;
+  const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, tall, { margin: theme.board.framed ? 4 : 5, below: edge });
   const { session, hint, seconds, placed, open, tick, tap, place, note, undo, ruleOut, placeOne, askHint, takeHint, closeHint, goOn, restart } = usePlay();
   const { settings, seenRules, rulesSeen, met, meet } = useProgress();
   const still = useReducedMotion() || settings.lessMovement;
@@ -72,8 +73,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   };
 
   // What a tall phone has left over goes between the parts first, then above and below them all, never between the board and the helpers.
-  const spare = beside ? 0 : Math.max(0, tall - width - tray * 2 - Object.values(heights).reduce<number>((a, b) => a + b, 0));
-  const gap = Math.min(12, spare / 6);
+  const spare = beside ? 0 : Math.max(0, tall - width - tray * 2 - edge - Object.values(heights).reduce<number>((a, b) => a + b, 0));
+  const gap = Math.min(16, spare / 6);
   const above = (
     <View>
       <Lives left={session.lives} />
@@ -87,15 +88,15 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   );
   const middle = (
     <View style={{ alignSelf: 'center' }}>
-      <Marks session={session}>{cheer && !(coached && wrong) && <Cheer sad={wrong}>{cheer}</Cheer>}</Marks>
-      <View style={{ padding: tray, borderRadius: theme.board.corner, backgroundColor: colours.tray }}>
+      <Marks session={session} lift={theme.board.framed ? 0 : 5}>{cheer && !(coached && wrong) && <Cheer sad={wrong}>{cheer}</Cheer>}</Marks>
+      <View style={{ padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.framed ? colours.tray : 'transparent' }}>
         <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, session) : null}
           patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} />
       </View>
     </View>
   );
   const below = (
-    <View style={{ height: heights.helpers, justifyContent: 'center' }}>
+    <Panel off={beside} style={{ height: heights.helpers, justifyContent: 'center' }}>
       {won ? null
         : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /><Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /></View>
         : coached && shown ? (
@@ -106,19 +107,19 @@ export function PlayScreen({ slot }: { slot: Slot }) {
         )
         : hint ? <Button big label={hintButton(theme, hint)} onPress={takeHint} />
         : <Helpers level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
-    </View>
+    </Panel>
   );
   const bar = <Bar hard={isHard(board.level)} back={back} settings={() => setPanel(true)} facts={slot.kind === 'level' ? [['Level', slot.n], ['Score', session.score]] : [['Daily', clock(seconds)], ['Score', session.score]]} />;
 
   return (
-    <Screen wide={beside} colour={colours.page}>
+    <Screen wide={beside} colour={colours.table}>
       {covered ? null : beside ? (
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
           {middle}
           <View style={{ flex: 1, maxWidth: 420, gap: 18 }}>{bar}{above}{below}</View>
         </View>
       ) : (
-        <>{bar}<View style={{ flex: 0.45 }} />{above}<View style={{ height: gap * 0.6 }} />{middle}<View style={{ height: 14 }} />{below}<View style={{ flex: 1 }} /></>
+        <>{bar}<View style={{ flex: theme.shape.panel ? 0.25 : 0.45 }} />{above}<View style={{ height: gap * 0.6 }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 34 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.15 : 1 }} /></>
       )}
       {won && finished && <Finish session={session} seconds={seconds} slot={slot} placed={placed} still={still} next={next} home={back} />}
       {panel && (

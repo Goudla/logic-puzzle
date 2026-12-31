@@ -1,12 +1,12 @@
 import { type ReactNode, createContext, useContext } from 'react';
-import { dragons } from './dragons';
+import { map } from './map';
 import { plain } from './plain';
 import type { Theme } from './types';
 
 export type { Mood, Moment, PieceMood, Theme, Words } from './types';
 
 /** Add a look here. `EXPO_PUBLIC_THEME` picks one for a build. */
-export const themes: Readonly<Record<string, Theme>> = { dragons, plain };
+export const themes: Readonly<Record<string, Theme>> = { map, plain };
 
 const chosen = themes[process.env.EXPO_PUBLIC_THEME ?? ''] ?? Object.values(themes)[0];
 const Current = createContext<Theme>(chosen);

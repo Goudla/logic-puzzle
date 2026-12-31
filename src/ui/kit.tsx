@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Modal, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme } from '../theme';
+import Svg, { Path } from 'react-native-svg';
+import { type Theme, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 
 type Kind = 'title' | 'heading' | 'body' | 'small' | 'number';
@@ -16,18 +17,18 @@ export function Words({ kind = 'body', colour, style, children, live, as, maxSca
   );
 }
 
-export function Screen({ children, scroll = false, wide = false, colour }: { children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
+export function Screen({ children, scroll = false, wide = false, colour, behind }: { /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page }}>{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
 
 export function Button({ label, about, tag, onPress, quiet = false, big = false, off = false, icon, style }: { label: string; /** A second, smaller line. */ about?: string; tag?: string; onPress(): void; quiet?: boolean; big?: boolean; off?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
-  const { colours, type } = useTheme();
+  const { colours, type, shape } = useTheme();
   const ink = quiet ? colours.ink : colours.onAction;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: off }} disabled={off} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: big ? 72 : 56, borderRadius: big ? 26 : 20, opacity: off ? 0.75 : 1, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.page : colours.action, borderWidth: quiet ? 2 : 0, borderColor: colours.ink, transform: [{ scale: pressed ? 0.97 : 1 }] }, style]}>
+      style={({ pressed }) => [{ minHeight: big ? 72 : 56, borderRadius: big ? 26 : 20, opacity: off ? 0.75 : 1, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.key : colours.action, borderWidth: shape.edge || (quiet ? 2 : 0), borderColor: colours.ink }, raised(shape, colours.ink, pressed), style]}>
       {icon && <Icon name={icon} colour={ink} />}
       <View style={{ alignItems: 'center' }}>
         <Text maxFontSizeMultiplier={1.5} style={[type.title, { fontSize: big ? 27 : 20, lineHeight: big ? 32 : 26, color: ink, textAlign: 'center' }]}>{label}</Text>
@@ -38,28 +39,66 @@ export function Button({ label, about, tag, onPress, quiet = false, big = false,
   );
 }
 
-export function Tag({ children, light = false }: { children: string; light?: boolean }) {
-  const { colours } = useTheme();
-  return <View style={{ borderRadius: 10, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: light ? colours.onAction : colours.ink }}><Words kind="small" colour={light ? colours.ink : colours.page}>{children}</Words></View>;
+/** A button with a lift goes down when it is pressed. A flat one gives a little. */
+export const raised = ({ lift }: Theme['shape'], ink: string, pressed: boolean): ViewStyle => (lift
+  ? { boxShadow: `0px ${pressed ? 0 : lift}px 0px ${ink}`, transform: [{ translateY: pressed ? lift : 0 }] }
+  : { transform: [{ scale: pressed ? 0.96 : 1 }] });
+
+/** What the lowest buttons stand on. It runs to the edges of the screen, whatever is above it. */
+export function Panel({ children, style, off = false }: { /** For buttons that stand beside the board instead. */ off?: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { shape: { panel, edge }, colours } = useTheme();
+  const { width } = useWindowDimensions();
+  return (
+    <View style={style}>
+      {panel && !off && (
+        <View pointerEvents="none" style={{ position: 'absolute', top: -20, bottom: -400, left: '50%', marginLeft: -width / 2, width }}>
+          <Svg width={width} height={22} viewBox="0 0 390 22" preserveAspectRatio="none"><Path d="M-4 11C30 3 52 15 92 9S150 5 188 10S262 15 300 8S360 4 396 11V30H-4Z" fill={panel} stroke={colours.ink} strokeWidth={edge + 0.6} /></Svg>
+          <View style={{ flex: 1, marginTop: -3, backgroundColor: panel }} />
+        </View>
+      )}
+      {children}
+    </View>
+  );
 }
 
-export function IconButton({ icon, label, onPress, children }: { icon: IconName; label: string; onPress(): void; children?: ReactNode }) {
-  const { colours } = useTheme();
+/** The largest words. A look can have them cut out like letters on a sign. */
+export function Lettering({ children, size }: { children: string; size: number }) {
+  const { colours, shape: { lettering } } = useTheme();
+  const style = { textAlign: 'center', fontSize: size, lineHeight: size * 1.04 } as const;
+  if (!lettering) return <Words kind="title" colour={colours.onStage} style={style}>{children}</Words>;
+  const by = size * 0.055;
+  const round = Array.from({ length: 16 }, (_, i) => [Math.cos((i * Math.PI) / 8) * by, Math.sin((i * Math.PI) / 8) * by + (i < 9 ? by * 0.7 : 0)]);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-      <Icon name={icon} size={26} colour={colours.ink} />{children}
+    <View>
+      {round.map(([x, y], i) => <View key={i} aria-hidden style={{ position: 'absolute', left: x, right: -x, top: y }}><Words kind="title" as="text" colour={colours.ink} style={style}>{children}</Words></View>)}
+      <Words kind="title" colour={lettering} style={style}>{children}</Words>
+    </View>
+  );
+}
+
+export function Tag({ children, light = false }: { children: string; light?: boolean }) {
+  const { colours } = useTheme();
+  return <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: light ? colours.key : colours.ink }}><Words kind="small" colour={light ? colours.ink : colours.key}>{children}</Words></View>;
+}
+
+export function IconButton({ icon, label, onPress, own = false }: { icon: IconName; label: string; onPress(): void; /** Stands on the page by itself, so a look with outlined buttons draws one. */ own?: boolean }) {
+  const { colours, shape } = useTheme();
+  const drawn = own && shape.edge > 0;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, drawn ? { borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.key, opacity: pressed ? 0.8 : 1 } : { opacity: pressed ? 0.6 : 1 }]}>
+      <Icon name={icon} size={26} colour={colours.ink} />
     </Pressable>
   );
 }
 
 /** A card over the whole screen. The rest is out of reach until it closes. */
 export function Popup({ children, close, title }: { children: ReactNode; close(): void; title: string }) {
-  const { colours } = useTheme();
+  const { colours, shape } = useTheme();
   return (
     <Modal transparent animationType="fade" onRequestClose={close}>
       <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
-        <View style={{ backgroundColor: colours.page, borderRadius: 28, padding: 22, gap: 16, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
+        <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, gap: 16, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title">{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
           {children}
         </View>

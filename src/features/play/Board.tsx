@@ -6,7 +6,6 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
-import { patternPaths } from '../../theme/patterns';
 import { motion } from '../../ui/motion';
 import { type Spot, useBoardTouch } from './useBoardTouch';
 
@@ -41,7 +40,7 @@ export function Board({ board, cells, width, event, pointer, patterns, still, wo
   return (
     <GestureDetector gesture={gesture}>
       <View testID="board" style={{ width, height: width }} accessibilityRole="none">
-        <Ground board={board} width={width} theme={theme} patterns={patterns} />
+        <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} />
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={moodOf(i, cells, event, won)} still={still}
@@ -56,23 +55,6 @@ export function Board({ board, cells, width, event, pointer, patterns, still, wo
 const moodOf = (i: number, cells: string, event: GameEvent, won: boolean): PieceMood =>
   won || (event.kind === 'right' && event.cells.includes(i)) ? 'happy' : cells[i] === 'w' ? 'wrong' : 'calm';
 
-/** Everything that stays the same for a whole board, drawn once: one rounded square for each cell, in its region's colour. */
-const Ground = memo(function Ground({ board, width, theme, patterns }: { board: BoardShape; width: number; theme: Theme; patterns: boolean }) {
-  const { size, regions } = board;
-  const cell = width / size;
-  const { gap, round } = theme.board;
-  const side = cell - gap;
-  return (
-    <Svg width={width} height={width} style={{ position: 'absolute' }}>
-      {regions.map((r, i) => <Rect key={i} x={colOf(size, i) * cell + gap / 2} y={rowOf(size, i) * cell + gap / 2} width={side} height={side} rx={side * round} fill={theme.regions[r].fill} />)}
-      {patterns && regions.map((r, i) => {
-        const { pattern, ink } = theme.regions[r];
-        return <Path key={`p${i}`} d={patternPaths[pattern]} transform={`translate(${colOf(size, i) * cell + gap / 2 + side * 0.06} ${rowOf(size, i) * cell + gap / 2 + side * 0.06}) scale(${(side * 0.88) / 40})`} stroke={ink} strokeOpacity={0.17} strokeWidth={pattern === 'dots' ? 4 : 1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
-      })}
-    </Svg>
-  );
-});
-
 /** The square under the finger answers at once, before it is known whether this is a tap or a drag. */
 const Pressed = ({ index, size, cell, theme }: { index: number; size: number; cell: number; theme: Theme }) => {
   const { gap, round } = theme.board;
@@ -85,13 +67,15 @@ function Pointing({ pointer, size, width, theme }: { pointer: Pointer; size: num
   const { colours, Piece, board: { gap, round } } = theme;
   const side = cell - gap;
   const at = (i: number) => ({ x: colOf(size, i) * cell + gap / 2, y: rowOf(size, i) * cell + gap / 2 });
-  const all = Array.from({ length: size * size }, (_, i) => i);
+  const dark = Array.from({ length: size * size }, (_, i) => i).filter((i) => !pointer.lit.includes(i));
   const ring = (i: number, inside: number) => ({ x: at(i).x + inside, y: at(i).y + inside, width: side - inside * 2, height: side - inside * 2, rx: side * round, fill: 'none' });
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width, height: width }}>
       <Svg width={width} height={width}>
         {/* Bright squares first, so that the marks they had show again above the dimmed ones. */}
-        {all.filter((i) => !pointer.lit.includes(i)).map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} fillOpacity={0.62} />)}
+        {gap
+          ? dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} fillOpacity={0.62} />)
+          : <Path d={dark.map((i) => `M${at(i).x} ${at(i).y}h${side}v${side}h${-side}z`).join('')} fill={colours.tray} fillOpacity={0.62} />}
         {pointer.look.map((i) => <Rect key={`l${i}`} {...ring(i, 1.5)} stroke={colours.tray} strokeWidth={6} />)}
         {pointer.look.map((i) => <Rect key={`m${i}`} {...ring(i, 1.5)} stroke={colours.point} strokeWidth={3} />)}
         {pointer.out.map((i) => <Rect key={`o${i}`} {...ring(i, 2)} stroke={colours.tray} strokeWidth={2.4} strokeDasharray="5 4" />)}
@@ -125,6 +109,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {...(web ? keyboard(index, size, onTap, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
+      {theme.board.busy && letter === 'n' && <View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} />}
       {letter === 'n' && (
         <Animated.View entering={arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.6} theme={theme} /></Animated.View>
       )}
@@ -141,7 +126,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
 /** Large and light, with a dark edge so it stands out on white as well as on blue. */
 const Cross = ({ size, theme: { colours } }: { size: number; theme: Theme }) => (
   <Svg width={size} height={size} viewBox="0 0 20 20">
-    <Path d="M4 4L16 16M16 4L4 16" stroke={colours.tray} strokeOpacity={0.9} strokeWidth={6.2} strokeLinecap="round" />
+    <Path d="M4 4L16 16M16 4L4 16" stroke={colours.crossEdge} strokeOpacity={0.9} strokeWidth={6.2} strokeLinecap="round" />
     <Path d="M4 4L16 16M16 4L4 16" stroke={colours.cross} strokeWidth={3} strokeLinecap="round" />
   </Svg>
 );
@@ -163,7 +148,7 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
     <Animated.View pointerEvents="none" style={moving}>
       {face
         ? <Piece mood="wrong" size={size * 0.94} />
-        : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.onAction, alignItems: 'center', justifyContent: 'center' }}><Svg width={size * 0.44} height={size * 0.44} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colours.wrong} strokeWidth={3.8} strokeLinecap="round" /></Svg></View>}
+        : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.key, alignItems: 'center', justifyContent: 'center' }}><Svg width={size * 0.44} height={size * 0.44} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colours.wrong} strokeWidth={3.8} strokeLinecap="round" /></Svg></View>}
     </Animated.View>
   );
 }

@@ -1,4 +1,4 @@
-import type { Pattern } from './types';
+export type Pattern = 'plain' | 'dots' | 'slant' | 'back' | 'rings' | 'waves' | 'plus' | 'bars' | 'chevrons' | 'squares';
 
 /** Quiet marks for one 40 by 40 cell. Kept to the corners, so a cross or a piece in the middle stays clear. */
 export const patternPaths: Readonly<Record<Pattern, string>> = {

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { TextStyle } from 'react-native';
+import type { GroundProps } from './ground';
 
 /**
  * Everything that makes the game look, sound and speak the way it does.
@@ -19,6 +20,23 @@ export type Theme = {
     readonly gap: number;
     /** Corner of a square, as a share of its width. */
     readonly round: number;
+    /** Whether the board sits in a tray. */
+    readonly framed: boolean;
+    /** The ground has drawings on it, so a cross covers the one it stands on. */
+    readonly busy?: boolean;
+  };
+  /** The board without its pieces, drawn once for a whole board. `squares` and `map` make one. */
+  readonly Ground: ComponentType<GroundProps>;
+  /** The home screen's picture with the character in it. `alone` makes the simplest one. */
+  readonly Scene: ComponentType<SceneProps>;
+  readonly shape: {
+    /** The outline of a button, and how far it stands off the page. Nought for flat ones. */
+    readonly edge: number;
+    readonly lift: number;
+    /** What the buttons at the bottom stand on, if they do. */
+    readonly panel?: string;
+    /** Fill of the big lettering, which then gets an outline in the ink's colour. */
+    readonly lettering?: string;
   };
   readonly type: { readonly title: TextStyle; readonly body: TextStyle; readonly number: TextStyle };
   /** The piece on the board. Has to read at 34 points. */
@@ -30,6 +48,9 @@ export type Theme = {
   readonly life: string;
   readonly fonts: Readonly<Record<string, number>>;
 };
+
+/** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */
+export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean };
 
 export type PieceMood = 'calm' | 'happy' | 'wrong';
 export type Mood = PieceMood | 'sad' | 'asleep';
@@ -45,21 +66,26 @@ export type Colours = {
   /** The home and celebration backdrop, and what is written on it. */
   readonly stage: string;
   readonly onStage: string;
+  /** What the board lies on during play, and what is written on it. */
+  readonly table: string;
+  readonly onTable: string;
   /** What the board sits in, and the edges and shades on it. */
   readonly tray: string;
-  /** A cross: light, with an edge in the tray's colour so it shows on every square. */
+  /** A cross, and the edge that makes it show on every square. */
   readonly cross: string;
+  readonly crossEdge: string;
   readonly life: string;
   /** The one thing to press next, and what is written on it. */
   readonly action: string;
   readonly onAction: string;
+  /** Every other button. */
+  readonly key: string;
   /** What a hint points at. */
   readonly point: string;
   readonly wrong: string;
 };
 
-export type RegionStyle = { readonly name: string; readonly fill: string; readonly ink: string; readonly pattern: Pattern };
-export type Pattern = 'plain' | 'dots' | 'slant' | 'back' | 'rings' | 'waves' | 'plus' | 'bars' | 'chevrons' | 'squares';
+export type RegionStyle = { readonly name: string; readonly fill: string };
 
 export type Words = {
   readonly app: string;

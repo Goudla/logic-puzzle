@@ -26,7 +26,7 @@ export function Finish({ session, seconds, slot, placed, still, next, home }: { 
     <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} testID="finish" style={{ position: 'absolute', inset: 0, backgroundColor: colours.stage }}>
       {!still && <Confetti />}
       <SafeAreaView style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 14 }}>
-        {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton icon="back" label="Home" onPress={home} /></View>}
+        {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label="Home" onPress={home} /></View>}
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           <View style={{ marginTop: hero * 0.16 }}><Hero mood="happy" size={hero} still={still} /></View>
           <Words kind="title" live colour={colours.onStage} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46, marginTop: 10 }}>{words.won[session.board.seed % words.won.length]}</Words>
