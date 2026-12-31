@@ -22,6 +22,8 @@ export type Theme = {
     readonly round: number;
     /** Whether the board sits in a tray. */
     readonly framed: boolean;
+    /** Draws a line round a set of squares the way the board's own borders run, with a square 100 wide. Straight if left out. */
+    readonly cut?: (size: number, has: (cell: number) => boolean) => string;
     /** The ground has drawings on it, so a cross covers the one it stands on. */
     readonly busy?: boolean;
   };
@@ -47,6 +49,10 @@ export type Theme = {
   /** What a life looks like, as a filled path on a 24 by 24 grid. */
   readonly life: string;
   readonly fonts: Readonly<Record<string, number>>;
+  /** Fetched before the first screen, so nothing pops in. */
+  readonly pictures: readonly number[];
+  /** The clock and battery at the top of the phone. */
+  readonly statusBar: 'light' | 'dark';
 };
 
 /** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */

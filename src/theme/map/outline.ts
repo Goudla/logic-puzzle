@@ -12,8 +12,12 @@ export const wobble = ([x, y]: Point): Point => [
 
 /** The edge of one region as a hand-cut line. Works for any shape, so a new board needs no drawing. */
 export function outline(size: number, regions: readonly number[], region: number): string {
-  return loops(size, (x, y) => x >= 0 && y >= 0 && x < size && y < size && regions[y * size + x] === region).map((loop) => smooth(softened(loop).map(wobble))).join('');
+  return around(size, (i) => regions[i] === region);
 }
+
+/** The same cut line round any set of squares. A square is `CELL` wide. */
+export const around = (size: number, has: (cell: number) => boolean): string =>
+  loops(size, (x, y) => x >= 0 && y >= 0 && x < size && y < size && has(y * size + x)).map((loop) => smooth(softened(loop).map(wobble))).join('');
 
 /** Walks the edge with the region on the right, and gives the corners only. */
 function loops(size: number, inside: (x: number, y: number) => boolean): Point[][] {

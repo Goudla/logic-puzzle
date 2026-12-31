@@ -10,30 +10,33 @@ import { motion } from '../../ui/motion';
 import { type Spot, useBoardTouch } from './useBoardTouch';
 
 /** `lit` stays bright, `look` gets a ring, `gone` can't be used any more, `out` is about to be crossed out and `place` to get a piece. */
-export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number };
+export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number; /** Crosses that are in the wrong place. */ readonly fix: readonly number[]; /** Shows the crosses it would add. Without it the squares wait empty for a finger. */ readonly preview: boolean };
 
 type Props = {
   readonly board: BoardShape;
   readonly cells: string;
   readonly width: number;
   readonly event: GameEvent;
+  /** The piece that a wrong try clashed with, for as long as that shows. */
+  readonly upset?: number;
   readonly pointer: Pointer | null;
   readonly patterns: boolean;
   readonly still: boolean;
   readonly won: boolean;
   readonly locked: boolean;
-  onTap(cell: number, at?: Spot): void;
+  onTap(cell: number, at?: Spot, down?: number): void;
   onPlace(cell: number): void;
   onNote(cells: readonly number[], on: boolean): void;
   onPass(): void;
+  onTouch?(): void;
 };
 
 const web = Platform.OS === 'web';
 
-export function Board({ board, cells, width, event, pointer, patterns, still, won, locked, onTap, onPlace, onNote, onPass }: Props) {
+export function Board({ board, cells, width, event, upset, pointer, patterns, still, won, locked, onTap, onPlace, onNote, onPass, onTouch }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
-  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass });
+  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass, onTouch });
 
   const letterOf = (i: number) => (drag?.cells.includes(i) && cells[i] === (drag.on ? '.' : 'n') ? (drag.on ? 'n' : '.') : cells[i]);
 
@@ -43,8 +46,8 @@ export function Board({ board, cells, width, event, pointer, patterns, still, wo
         <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} />
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
-          <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={moodOf(i, cells, event, won)} still={still}
-            just={'cells' in event && event.cells.includes(i)} onTap={onTap} onPlace={onPlace} locked={locked} won={won} />
+          <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={i === upset ? 'wrong' : moodOf(i, cells, event, won)} still={still}
+            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} />
         ))}
         {pointer && <Pointing pointer={pointer} size={board.size} width={width} theme={theme} />}
       </View>
@@ -64,49 +67,64 @@ const Pressed = ({ index, size, cell, theme }: { index: number; size: number; ce
 /** A hint turns the lights down on everything it isn't about, and shows in place what it would add. */
 function Pointing({ pointer, size, width, theme }: { pointer: Pointer; size: number; width: number; theme: Theme }) {
   const cell = width / size;
-  const { colours, Piece, board: { gap, round } } = theme;
+  const { colours, Piece, board: { gap, round, cut } } = theme;
   const side = cell - gap;
   const at = (i: number) => ({ x: colOf(size, i) * cell + gap / 2, y: rowOf(size, i) * cell + gap / 2 });
   const dark = Array.from({ length: size * size }, (_, i) => i).filter((i) => !pointer.lit.includes(i));
-  const ring = (i: number, inside: number) => ({ x: at(i).x + inside, y: at(i).y + inside, width: side - inside * 2, height: side - inside * 2, rx: side * round, fill: 'none' });
+  // A phone cuts off what is drawn outside the picture, and a ring runs round its square.
+  const room = 6;
+  /** A line round one square, `inside` its edge. It follows the board's own borders if they aren't straight. */
+  const ring = (i: number, inside: number, key: string, stroke: string, wide: number, dash?: readonly number[]) => {
+    const by = cut ? (cell - inside * 2) / 100 : 1;
+    const line = { fill: 'none', stroke, strokeWidth: wide / by, strokeDasharray: dash?.map((d) => d / by) };
+    if (!cut) return <Rect key={key} x={at(i).x + inside} y={at(i).y + inside} width={side - inside * 2} height={side - inside * 2} rx={side * round} {...line} />;
+    const [x, y] = [at(i).x + side / 2, at(i).y + side / 2];
+    return <Path key={key} d={cut(size, (c) => c === i)} transform={`translate(${x} ${y}) scale(${by}) translate(${-x * (100 / cell)} ${-y * (100 / cell)})`} {...line} />;
+  };
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width, height: width }}>
-      <Svg width={width} height={width}>
-        {/* Bright squares first, so that the marks they had show again above the dimmed ones. */}
-        {gap
-          ? dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} fillOpacity={0.62} />)
-          : <Path d={dark.map((i) => `M${at(i).x} ${at(i).y}h${side}v${side}h${-side}z`).join('')} fill={colours.tray} fillOpacity={0.62} />}
-        {pointer.look.map((i) => <Rect key={`l${i}`} {...ring(i, 1.5)} stroke={colours.tray} strokeWidth={6} />)}
-        {pointer.look.map((i) => <Rect key={`m${i}`} {...ring(i, 1.5)} stroke={colours.point} strokeWidth={3} />)}
-        {pointer.out.map((i) => <Rect key={`o${i}`} {...ring(i, 2)} stroke={colours.tray} strokeWidth={2.4} strokeDasharray="5 4" />)}
+      {/* The dimming is one solid shape on a layer of its own, made see-through as a whole. See-through paint can end up on itself twice. */}
+      <View style={{ position: 'absolute', opacity: 0.55 }}>
+        <Svg width={width} height={width}>
+          {cut
+            ? <Path d={cut(size, (i) => !pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill={colours.tray} />
+            : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} />)}
+        </Svg>
+      </View>
+      <Svg width={width + room * 2} height={width + room * 2} viewBox={`${-room} ${-room} ${width + room * 2} ${width + room * 2}`} style={{ position: 'absolute', left: -room, top: -room }}>
+        {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `l${i}`, colours.tray, 6))}
+        {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `m${i}`, colours.point, 3))}
+        {pointer.out.map((i) => ring(i, cut ? 4.5 : 2, `o${i}`, colours.tray, 2.2, [5, 4]))}
       </Svg>
-      {pointer.out.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}><Cross size={side * 0.62} theme={theme} /></View>)}
-      {pointer.gone.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, borderRadius: side * round, backgroundColor: colours.tray, alignItems: 'center', justifyContent: 'center', opacity: 0.42 }}><Cross size={side * 0.5} theme={theme} /></View>)}
-      {pointer.place !== undefined && <View testID="shown" style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.72 }}><Piece mood="calm" size={side * 0.94} still /></View>}
+      {pointer.preview && pointer.out.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}><Cross size={side * 0.62} theme={theme} /></View>)}
+      {pointer.gone.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.6 }}><Cross size={side * 0.36} theme={theme} /></View>)}
+      {pointer.place !== undefined && <View testID="shown" style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, alignItems: 'center', justifyContent: 'center' }}><Piece mood="calm" size={side * 0.94} still /></View>}
     </View>
   );
 }
 
 type CellProps = {
-  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; won: boolean; still: boolean; locked: boolean;
-  onTap(cell: number): void; onPlace(cell: number): void;
+  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; still: boolean; locked: boolean;
+  onNote(cells: readonly number[], on: boolean): void; onPlace(cell: number): void;
 };
 
-const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, won, still, locked, onTap, onPlace }: CellProps) {
+const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, asked, won, still, locked, onNote, onPlace }: CellProps) {
   const { size, regions } = board;
   const [row, col] = [rowOf(size, index), colOf(size, index)];
   const region = theme.regions[regions[index]];
   const state = isPiece(letter) ? theme.words.piece.one : letter === 'w' ? `crossed out, no ${theme.words.piece.one} here` : letter === 'n' ? 'crossed out' : 'empty';
-  const label = `Row ${row + 1}, column ${col + 1}, ${region.name}, ${state}`;
+  const label = `Row ${row + 1}, column ${col + 1}, ${region.name}, ${state}${asked === 'out' ? ', marked to cross out' : asked === 'fix' ? ', in the wrong place' : asked ? `, the ${theme.words.piece.one} goes here` : ''}`;
+  // Without a finger there is nothing to tell two taps from a double tap, so placing has its own key and its own action.
+  const toggle = () => { if (letter === '.' || letter === 'n') onNote([index], letter === '.'); };
   const arriving = still ? undefined : ZoomIn.springify().damping(just ? motion.land.livelyDamping : motion.land.damping).stiffness(motion.land.stiffness).reduceMotion(ReduceMotion.System);
   const leaving = still ? undefined : ZoomOut.duration(motion.leave).reduceMotion(ReduceMotion.System);
-  const act = ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'place' ? onPlace(index) : onTap(index));
+  const act = ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'place' ? onPlace(index) : toggle());
   const { Piece } = theme;
   return (
     <View
       testID={`cell-${index}`} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: locked }}
-      accessibilityActions={[{ name: 'activate', label: 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act} onAccessibilityTap={() => onTap(index)}
-      {...(web ? keyboard(index, size, onTap, onPlace) : null)}
+      accessibilityActions={[{ name: 'activate', label: letter === 'n' ? 'Clear' : 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act} onAccessibilityTap={toggle}
+      {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
       {theme.board.busy && letter === 'n' && <View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} />}
@@ -178,14 +196,14 @@ function Hop({ on, order, children }: { on: boolean; order: number; children: Re
 }
 
 /** Arrow keys move, space crosses out, enter places. */
-function keyboard(index: number, size: number, onTap: (c: number) => void, onPlace: (c: number) => void): object {
+function keyboard(index: number, size: number, toggle: () => void, onPlace: (c: number) => void): object {
   const steps: Record<string, number> = { ArrowUp: -size, ArrowDown: size, ArrowLeft: index % size ? -1 : 0, ArrowRight: index % size < size - 1 ? 1 : 0 };
   return {
     tabIndex: index === 0 ? 0 : -1,
-    onKeyDown: (e: { key: string; preventDefault(): void }) => {
+    onKeyDown: (e: { key: string; repeat: boolean; preventDefault(): void }) => {
       if (e.key in steps) document.querySelector<HTMLElement>(`[data-testid="cell-${index + steps[e.key]}"]`)?.focus();
-      else if (e.key === ' ') onTap(index);
-      else if (e.key === 'Enter') onPlace(index);
+      else if (e.key === ' ') { if (!e.repeat) toggle(); }
+      else if (e.key === 'Enter') { if (!e.repeat) onPlace(index); }
       else return;
       e.preventDefault();
     },

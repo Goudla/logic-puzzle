@@ -1,4 +1,5 @@
 import { apply, type Idea, Reasoner, type Step } from './ideas';
+import { colOf, rowOf } from './board';
 import type { PlayBoard } from './level-path';
 
 /**
@@ -158,6 +159,20 @@ export function blockedNow(s: Session): number[] {
   const { sees } = new Reasoner(s.board);
   const seen = new Set(piecesOf(s).flatMap((c) => [...sees[c]]));
   return [...seen].filter((c) => s.cells[c] === '.');
+}
+
+/** Why the last wrong try can't be right, as far as the board shows it: the piece it clashes with, and how. */
+export function clash(s: Session): { readonly with: number; readonly how: 'touch' | 'row' | 'column' | 'region' } | null {
+  if (s.event.kind !== 'wrong' && s.event.kind !== 'outOfLives') return null;
+  const [cell] = s.event.cells;
+  const { size, regions } = s.board;
+  const [row, col] = [rowOf(size, cell), colOf(size, cell)];
+  const found = piecesOf(s).map((c) => {
+    const [down, across] = [Math.abs(rowOf(size, c) - row), Math.abs(colOf(size, c) - col)];
+    const how = down < 2 && across < 2 ? 'touch' : regions[c] === regions[cell] ? 'region' : !down ? 'row' : !across ? 'column' : null;
+    return how && { with: c, how } as const;
+  }).filter((x) => x !== null);
+  return found.find((x) => x.how === 'touch') ?? found[0] ?? null;
 }
 
 /** Regions that still need a piece, for the row of regions under the rules. */

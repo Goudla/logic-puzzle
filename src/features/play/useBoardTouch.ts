@@ -12,10 +12,13 @@ type Board = {
   readonly cell: number;
   readonly cells: string;
   readonly locked: boolean;
-  onTap(cell: number, at: Spot): void;
+  /** `down` is when the finger came down. */
+  onTap(cell: number, at: Spot, down: number): void;
   onNote(cells: readonly number[], on: boolean): void;
   /** The finger slid over one more cell. */
   onPass(): void;
+  /** A finger is on the board. */
+  onTouch?(): void;
 };
 
 /** How far a finger may roll and still be a tap. */
@@ -74,18 +77,21 @@ export function useBoardTouch(board: Board) {
  */
 function followFinger(board: () => Board, show: (drag: Drag | null) => void, press: (cell: number | null) => void) {
   let from: Spot = { x: 0, y: 0 };
+  let since = 0;
   let fingers = 1;
   let stroke: { cells: Set<number>; on: boolean; last: number } | null = null;
 
   const under = ({ x, y }: Spot) => cellAt(board().size, board().cell, x, y);
 
   const moved = (at: Spot) => {
+    board().onTouch?.();
     const here = under(at);
     if (!stroke || here === null) return;
     const before = stroke.cells.size;
     for (const c of between(board().size, stroke.last, here)) stroke.cells.add(c);
     stroke.last = here;
-    if (stroke.cells.size > before) board().onPass();
+    if (stroke.cells.size === before && before > 1) return;
+    board().onPass();
     show({ cells: [...stroke.cells], on: stroke.on });
   };
 
@@ -97,11 +103,13 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
     },
     down: ({ x, y }: Spot) => {
       from = { x, y };
+      since = Date.now();
+      board().onTouch?.();
       press(under(from));
     },
     tapped: (_: unknown, finished: boolean) => {
       const hit = under(from);
-      if (finished && fingers === 1 && hit !== null) board().onTap(hit, from);
+      if (finished && fingers === 1 && hit !== null) board().onTap(hit, from, since);
     },
     dragged: (at: Spot) => {
       press(null);
@@ -112,6 +120,7 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
       moved(at);
     },
     lifted: (_: unknown, finished: boolean) => {
+      board().onTouch?.();
       const done = stroke;
       stroke = null;
       show(null);

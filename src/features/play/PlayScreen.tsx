@@ -1,25 +1,26 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { AppState, PixelRatio, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
-import { type Hint, type Session, blockedNow, findHint, justTidied } from '../../engine/session';
+import { type Hint, type Session, blockedNow, clash, findHint, justTidied } from '../../engine/session';
 import { feel, warmUp } from '../../lib/feedback';
 import { type Theme, useTheme } from '../../theme';
-import { Button, Panel, Popup, Screen, Words } from '../../ui/kit';
+import { Button, Panel, Popup, Screen, Words, say } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useProgress } from '../progress';
 import { SettingRows } from '../settings/SettingRows';
-import { Bar, Cheer, Lives, Marks, Rules, Says } from './Above';
+import { Bar, Cheer, Marks, Rules, Says } from './Above';
 import { Helpers } from './Below';
 import { Board, type Pointer } from './Board';
 import { Finish } from './Finish';
 import { clock } from './clock';
-import { heights, largestBoard, layout } from './fit';
+import { heights, largestBoard, layout, readingRoom } from './fit';
 import { type Helper, newHelper } from './helpers';
 import { hintButton, hintWords } from './hint-words';
-import { type Slot, usePlay } from './store';
+import { colOf, rowOf } from '../../engine/board';
+import { type Slot, keyOf, usePlay } from './store';
 
 export function PlayScreen({ slot }: { slot: Slot }) {
   const theme = useTheme();
@@ -28,17 +29,20 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const insets = useSafeAreaInsets();
   const tall = screen.height - insets.top - insets.bottom;
   const edge = theme.shape.panel ? 26 : 0;
-  const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, tall, { margin: theme.board.framed ? 4 : 5, below: edge });
-  const { session, hint, seconds, placed, open, tick, tap, place, note, undo, ruleOut, placeOne, askHint, takeHint, closeHint, goOn, restart } = usePlay();
+  const reading = readingRoom(screen.fontScale);
+  const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, tall, { margin: theme.board.framed ? 4 : 7, below: edge + reading });
+  const { session: kept, slot: keptSlot, hint, seconds, placed, open, tick, tap, place, note, undo, ruleOut, placeOne, askHint, takeHint, closeHint, goOn, restart } = usePlay();
   const { settings, seenRules, rulesSeen, met, meet } = useProgress();
   const still = useReducedMotion() || settings.lessMovement;
   const [panel, setPanel] = useState(false);
   const slotKey = slot.kind === 'level' ? slot.n : slot.date;
+  // Until the new board is here, the last one is still in the store. It must not show.
+  const session = keptSlot && keyOf(keptSlot) === keyOf(slot) ? kept : null;
   const level = slot.kind === 'level' ? slot.n : Infinity;
   const won = session?.status === 'won';
 
   // The size is settled when a board opens, so turning the phone never swaps the board.
-  useEffect(() => { void open(slot, largestBoard(width, PixelRatio.getFontScale())); }, [slotKey]);
+  useEffect(() => { void open(slot, largestBoard(width, screen.fontScale)); }, [slotKey]);
 
   useEffect(() => {
     const timer = setInterval(() => { if (AppState.currentState === 'active' && !panel) tick(); }, 1000);
@@ -54,15 +58,31 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   useEffect(() => { if (settings.sound) warmUp(theme.sounds); }, [settings.sound, theme.sounds]);
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
-  const finished = useAfter(won, still ? 600 : motion.admire);
+  // On Android a swipe in from the side goes back, and a finger crossing out a row can start there. The first one just after a touch is let go.
+  const [touched, forgiven] = [useRef(0), useRef(0)];
+  const touch = useCallback(() => { touched.current = Date.now(); }, []);
+  useEffect(() => BackHandler.addEventListener('hardwareBackPress', () => {
+    const now = Date.now();
+    if (now - touched.current > 700 || now - forgiven.current < 3000) return false;
+    forgiven.current = now;
+    return true;
+  }).remove, []);
+
+  const admired = useAfter(won, still ? 600 : motion.admire);
+  const [hurried, setHurried] = useState(false);
+  useEffect(() => { if (!won) setHurried(false); }, [won]);
+  const finished = admired || hurried;
   // Once the finish screen has faded in, nothing is left under it to tab to or read out.
   const covered = useAfter(won && finished, still ? 0 : motion.finish);
   const cheer = useCheer(session, words);
-  const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${slot.n + 1}`) : router.dismissTo('/')), [slot]);
-  if (!session) return <Screen>{null}</Screen>;
+  const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${useProgress.getState().level}`) : router.dismissTo('/')), [slot]);
+  const ready = useAfter(!!hint, motion.guard);
+  if (!session) return <Screen colour={colours.table}>{null}</Screen>;
 
   const { board, status } = session;
   const coached = slot.kind === 'level' && slot.n === 1 && !seenRules && status === 'playing';
+  // The aim comes before the first reason.
+  const starting = coached && !session.past.length;
   const lesson = coached || status !== 'playing' || hint ? undefined : newHelper(level, met);
   const shown = coached ? findHint(session, true) : hint;
   const wrong = session.event.kind === 'wrong';
@@ -70,46 +90,50 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const use = (helper: Helper) => {
     if (helper !== 'undo') meet(helper);
     ({ undo, ruleOut, placeOne, hint: askHint })[helper]();
+    const after = usePlay.getState().session;
+    if (after && helper !== 'hint') say(whatChanged(after, words));
   };
 
   // What a tall phone has left over goes between the parts first, then above and below them all, never between the board and the helpers.
-  const spare = beside ? 0 : Math.max(0, tall - width - tray * 2 - edge - Object.values(heights).reduce<number>((a, b) => a + b, 0));
+  const spare = beside ? 0 : Math.max(0, tall - width - tray * 2 - edge - reading - Object.values(heights).reduce<number>((a, b) => a + b, 0));
   const gap = Math.min(16, spare / 6);
+  const room = heights.rules + reading + spare * 0.4;
+  const helpers = heights.helpers + Math.min(16, spare * 0.15);
   const above = (
-    <View>
-      <Lives left={session.lives} />
-      <View style={{ height: gap }} />
+    <View style={{ zIndex: 1, marginTop: beside ? 0 : reading }}>
       <Rules />
-      {status === 'outOfLives' ? <Says title={words.outOfLives.title}>{words.outOfLives.body}</Says>
-        : coached && shown ? <Says>{wrong ? `${words.wrong}. Undo gives the ${words.life} back.` : hintWords(theme, shown)}</Says>
-        : hint ? <Says close={closeHint}>{hintWords(theme, hint)}</Says>
-        : lesson ? <Says close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
+      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{words.outOfLives.body}</Says>
+        : coached && shown ? <Says room={room}>{wrong ? `${words.wrong}. Undo gives the ${words.life} back.` : starting ? `One ${words.piece.one} in every row, column and ${words.region.one}. None can touch.` : hintWords(theme, shown)}</Says>
+        : hint ? <Says room={room} close={closeHint}>{hintWords(theme, hint)}</Says>
+        : lesson ? <Says room={room} close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
     </View>
   );
   const middle = (
     <View style={{ alignSelf: 'center' }}>
       <Marks session={session} lift={theme.board.framed ? 0 : 5}>{cheer && !(coached && wrong) && <Cheer sad={wrong}>{cheer}</Cheer>}</Marks>
       <View style={{ padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.framed ? colours.tray : 'transparent' }}>
-        <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, session) : null}
-          patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} />
+        <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, session, !coached) : null}
+          upset={cheer && wrong ? clash(session)?.with : undefined}
+          patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} onTouch={touch} />
       </View>
     </View>
   );
   const below = (
-    <Panel off={beside} style={{ height: heights.helpers, justifyContent: 'center' }}>
-      {won ? null
+    <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
+      {won ? <Pressable accessibilityLabel="Go on" onPress={() => setHurried(true)} style={{ flex: 1 }} />
         : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /><Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /></View>
         : coached && shown ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Words kind="number" style={{ flex: 1 }}>{wrong ? 'Take it back and look again.' : whatToDo(shown, words)}</Words>
+            <Words kind="number" colour={beside ? colours.onTable : undefined} style={{ flex: 1 }}>{wrong ? 'Take it back and look again.' : starting ? `This ${words.piece.one} blocks the dashed squares. Tap them all.` : whatToDo(shown, words)}</Words>
             <Button quiet label={wrong ? 'Undo' : 'Skip'} onPress={wrong ? undo : rulesSeen} style={{ minWidth: 92 }} />
           </View>
         )
-        : hint ? <Button big label={hintButton(theme, hint)} onPress={takeHint} />
-        : <Helpers level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
+        : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (ready) takeHint(); }} />
+        : <Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
+      {!beside && spare > 60 && status === 'playing' && !coached && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{cheer && wrong ? `Undo gives your ${words.life} back.` : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
     </Panel>
   );
-  const bar = <Bar hard={isHard(board.level)} back={back} settings={() => setPanel(true)} facts={slot.kind === 'level' ? [['Level', slot.n], ['Score', session.score]] : [['Daily', clock(seconds)], ['Score', session.score]]} />;
+  const bar = <Bar lives={session.lives} hard={isHard(board.level)} back={back} settings={() => setPanel(true)} facts={slot.kind === 'level' ? [['Level', slot.n], ['Score', session.score]] : [['Daily', clock(seconds)], ['Score', session.score]]} />;
 
   return (
     <Screen wide={beside} colour={colours.table}>
@@ -119,12 +143,12 @@ export function PlayScreen({ slot }: { slot: Slot }) {
           <View style={{ flex: 1, maxWidth: 420, gap: 18 }}>{bar}{above}{below}</View>
         </View>
       ) : (
-        <>{bar}<View style={{ flex: theme.shape.panel ? 0.25 : 0.45 }} />{above}<View style={{ height: gap * 0.6 }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 34 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.15 : 1 }} /></>
+        <>{bar}<View style={{ flex: theme.shape.panel ? 0.3 : 0.45 }} />{above}<View style={{ height: gap * 0.6 }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 34 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.2 : 1 }} /></>
       )}
       {won && finished && <Finish session={session} seconds={seconds} slot={slot} placed={placed} still={still} next={next} home={back} />}
       {panel && (
         <Popup title="Settings" close={() => setPanel(false)}>
-          <SettingRows />
+          <SettingRows leave={() => setPanel(false)} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button quiet label="Start again" onPress={() => { restart(); setPanel(false); }} style={{ flex: 1 }} />
             <Button label="Play" onPress={() => setPanel(false)} style={{ flex: 1 }} />
@@ -135,16 +159,16 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   );
 }
 
-function pointerOf(hint: Hint, session: Session): Pointer {
-  if (hint.kind === 'fix') return { lit: hint.cells, look: hint.cells, out: [], gone: [] };
+function pointerOf(hint: Hint, session: Session, preview: boolean): Pointer {
+  if (hint.kind === 'fix') return { lit: hint.cells, look: hint.cells, out: [], gone: [], fix: hint.cells, preview };
   const { units, because, ruleOut, place } = hint.step;
   const lit = [...units.flatMap((u) => u.cells), ...because, ...ruleOut, ...(place === undefined ? [] : [place])];
   const gone = blockedNow(session).filter((c) => lit.includes(c) && !ruleOut.includes(c));
-  return { lit, look: because, out: ruleOut, gone, place };
+  return { lit, look: because, out: ruleOut, gone, place, fix: [], preview };
 }
 
 const whatToDo = (hint: Hint, { piece }: Theme['words']) =>
-  hint.kind === 'fix' ? 'Tap it again to clear it.' : hint.step.place === undefined ? 'Tap the marked squares, or slide across them.' : `Double tap to place the ${piece.one}.`;
+  hint.kind === 'fix' ? 'Tap it again to clear it.' : hint.step.place === undefined ? 'Tap each dashed square to cross it out.' : `Double tap to place the ${piece.one}.`;
 
 /** False until `ms` after `on` turned true. */
 function useAfter(on: boolean, ms: number): boolean {
@@ -163,8 +187,8 @@ function useCheer(session: Session | null, words: Theme['words']): string | null
   useEffect(() => {
     if (!session?.turn) return setSaid(null);
     const { event, run } = session;
-    const text = event.kind === 'wrong' ? `${words.wrong}. Undo gives the ${words.life} back.`
-      : event.kind === 'right' && run > 1 ? (run % 2 ? `${words.praise[Math.min(words.praise.length, (run - 1) / 2) - 1]}! ${run} in a row` : `${run} in a row`)
+    const text = event.kind === 'wrong' ? whyNot(session, words)
+      : event.kind === 'right' && run > 1 ? (run % 2 ? `${words.praise[Math.min(words.praise.length, (run - 1) / 2) - 1]}! ${run} right so far` : `${run} right so far`)
       : justTidied(session) ? 'Neatly crossed out' : null;
     setSaid(text);
     if (!text) return;
@@ -172,4 +196,17 @@ function useCheer(session: Session | null, words: Theme['words']): string | null
     return () => clearTimeout(timer);
   }, [session?.turn]);
   return said;
+}
+
+/** What a helper did, for someone who can't see the board. */
+function whatChanged({ event, board: { size } }: Session, { piece }: Theme['words']): string {
+  const where = 'cells' in event ? event.cells.map((c) => `row ${rowOf(size, c) + 1}, column ${colOf(size, c) + 1}`).join('. ') : '';
+  return event.kind === 'undo' ? 'Taken back' : event.kind === 'note' ? `Crossed out ${where}` : where && `${piece.One} on ${where}`;
+}
+
+/** Names the rule when the board shows which one it was. Otherwise it only says no, so it gives nothing away. */
+function whyNot(session: Session, { piece, region, wrong, life }: Theme['words']): string {
+  const how = clash(session)?.how;
+  if (!how) return `${wrong}. Undo gives the ${life} back.`;
+  return how === 'touch' ? 'Too close! Not even corners can touch.' : `This ${how === 'region' ? region.one : how} already has a ${piece.one}.`;
 }

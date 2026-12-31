@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import { type ReactNode, useEffect } from 'react';
+import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { type Theme, useTheme } from '../theme';
@@ -11,10 +11,21 @@ const sizes: Record<Kind, TextStyle> = { title: { fontSize: 34, lineHeight: 40 }
 export function Words({ kind = 'body', colour, style, children, live, as, maxScale = 1.6, oneLine }: { /** Looks like a heading without being one. */ as?: 'text'; maxScale?: number; /** Shrinks to fit rather than wrap. */ oneLine?: boolean; kind?: Kind; colour?: string; style?: StyleProp<TextStyle>; children: ReactNode; live?: boolean }) {
   const { colours, type } = useTheme();
   const face = kind === 'title' || kind === 'heading' ? type.title : kind === 'number' ? type.number : type.body;
+  useSpoken(live ? children : null);
   return (
     <Text accessibilityRole={as !== 'text' && (kind === 'title' || kind === 'heading') ? 'header' : undefined} accessibilityLiveRegion={live ? 'polite' : undefined} maxFontSizeMultiplier={maxScale} {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true } : null)}
       style={[sizes[kind], face, { color: colour ?? colours.ink }, style]}>{children}</Text>
   );
+}
+
+/** Said by a screen reader, after whatever it is saying now. */
+export const say = (text: string) => AccessibilityInfo.announceForAccessibilityWithOptions(text, { queue: true });
+
+/** iPhones have no live regions, so what changes is said there directly. */
+function useSpoken(text: ReactNode) {
+  useEffect(() => {
+    if (Platform.OS === 'ios' && typeof text === 'string') say(text);
+  }, [text]);
 }
 
 export function Screen({ children, scroll = false, wide = false, colour, behind }: { /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
@@ -98,9 +109,11 @@ export function Popup({ children, close, title }: { children: ReactNode; close()
     <Modal transparent animationType="fade" onRequestClose={close}>
       <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
-        <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, gap: 16, width: '100%', maxWidth: 460, alignSelf: 'center' }}>
+        <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, width: '100%', maxWidth: 460, maxHeight: '100%', alignSelf: 'center' }}>
+          <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title">{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
           {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { LIVES, type Session, regionsLeft } from '../../engine/session';
 import { useTheme } from '../../theme';
@@ -9,32 +9,38 @@ import { motion } from '../../ui/motion';
 import { RuleSigns } from './RuleSigns';
 import { heights } from './fit';
 
-/** Back, how far you are, and settings. */
-export function Bar({ facts, hard, back, settings }: { facts: readonly (readonly [string, string | number])[]; hard: boolean; back(): void; settings(): void }) {
-  const { colours, shape } = useTheme();
+/** Back, how far you are, the lives between the two numbers, and settings. */
+export function Bar({ facts: [first, second], hard, lives, back, settings }: { facts: readonly [Fact, Fact]; hard: boolean; lives: number; back(): void; settings(): void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: heights.bar }}>
       <IconButton icon="back" label="Home" own onPress={back} />
-      <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 34 }}>
-        {facts.map(([name, value], i) => (
-          <View key={name} accessible accessibilityRole={i ? undefined : 'header'} accessibilityLabel={`${name} ${value}${hard && !i ? ', a hard one' : ''}`} style={{ alignItems: 'center', minWidth: 64 }}>
-            {hard && !i ? <Tag light={shape.edge > 0}>{`Hard ${name.toLowerCase()}`}</Tag> : <Words kind="small" colour={colours.onTable} style={{ lineHeight: 20 }}>{name}</Words>}
-            <Words kind="heading" as="text" colour={colours.onTable} style={{ lineHeight: 26 }}>{value}</Words>
-          </View>
-        ))}
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
+        <Number fact={first} hard={hard} main />
+        <Lives left={lives} />
+        <Number fact={second} />
       </View>
       <IconButton icon="settings" label="Settings" own onPress={settings} />
     </View>
   );
 }
 
-export function Lives({ left }: { left: number }) {
+type Fact = readonly [name: string, value: string | number];
+
+function Number({ fact: [name, value], hard = false, main = false }: { fact: Fact; hard?: boolean; main?: boolean }) {
+  const { colours, shape } = useTheme();
+  return (
+    <View accessible accessibilityRole={main ? 'header' : undefined} accessibilityLabel={`${name} ${value}${hard ? ', a hard one' : ''}`} style={{ alignItems: 'center', minWidth: 56 }}>
+      {hard ? <Tag light={shape.edge > 0}>{`Hard ${name.toLowerCase()}`}</Tag> : <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 20 }}>{name}</Words>}
+      <Words kind="heading" as="text" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 26 }}>{value}</Words>
+    </View>
+  );
+}
+
+function Lives({ left }: { left: number }) {
   const { colours, life, shape } = useTheme();
   return (
-    <View style={{ height: heights.lives, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
-      <View accessible accessibilityLabel={`${left} of ${LIVES} lives left`} testID="lives" style={{ flexDirection: 'row', gap: 4 }}>
-        {Array.from({ length: LIVES }, (_, i) => <Life key={i} path={life} full={i < left} colour={i < left ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={32} />)}
-      </View>
+    <View accessible accessibilityLabel={`${left} of ${LIVES} lives left`} testID="lives" style={{ flexDirection: 'row' }}>
+      {Array.from({ length: LIVES }, (_, i) => <Life key={i} path={life} full={i < left} colour={i < left ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={30} />)}
     </View>
   );
 }
@@ -46,7 +52,7 @@ export function Rules() {
   return (
     <View accessible accessibilityLabel={`The rules. ${said.join('. ')}.`} style={{ height: heights.rules, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {said.map((rule, i) => (
-        <View key={rule} style={{ flex: i ? 1 : 1.3, height: heights.rules - 8, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 14, backgroundColor: colours.card }}>
+        <View key={rule} style={{ flex: i ? 1 : 1.3, height: heights.rules - 12, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, borderRadius: 14, backgroundColor: colours.card }}>
           <RuleSigns size={25} only={i} />
           <Words kind="small" maxScale={1.15} style={{ flex: 1, fontSize: 15, lineHeight: 18 }}>{rule}</Words>
         </View>
@@ -60,7 +66,7 @@ export function Marks({ session, lift, children }: { session: Session; /** Room 
   const { regions, colours } = useTheme();
   const left = regionsLeft(session);
   return (
-    <View style={{ height: heights.marks, justifyContent: 'center', zIndex: 1, transform: [{ translateY: -lift }] }}>
+    <View style={{ height: heights.marks, justifyContent: 'center', transform: [{ translateY: -lift }] }}>
       <View accessible accessibilityLabel={`Still to do: ${left.map((r) => regions[r].name).join(', ') || 'none'}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
         {Array.from({ length: session.board.size }, (_, r) => {
           const done = !left.includes(r);
@@ -86,15 +92,26 @@ export function Cheer({ children, sad = false }: { children: string; sad?: boole
   );
 }
 
-/** One thing to read, over the lives and the rules. It grows upwards, so the board never moves. */
-export function Says({ title, children, close }: { title?: string; children: string; close?(): void }) {
+/** How far a long text may come down over the markers. The border of the board starts below that. */
+const OVER_MARKS = 14;
+
+/** One thing to read, over the rules. It grows upwards, so the board never moves, then down over the markers, and scrolls when very large text needs more than there is. */
+export function Says({ title, room, children, close }: { title?: string; /** Height it may take. */ room: number; children: string; close?(): void }) {
   const { colours } = useTheme();
+  const [long, setLong] = useState(false);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Without room for a line of its own, a title is the first sentence.
+  const apart = title && room > 84;
+  const measured = (_: number, needs: number) => {
+    setLong(needs > room);
+    if (needs > room + OVER_MARKS) scroller.current?.flashScrollIndicators?.();
+  };
   return (
-    <Animated.View entering={FadeIn.duration(motion.card)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: '100%', borderRadius: 22, backgroundColor: colours.card, paddingLeft: 18, paddingRight: close ? 4 : 18, paddingVertical: 10, flexDirection: 'row', alignItems: 'center' }}>
-      <View style={{ flex: 1 }}>
-        {title && <Words kind="heading" live>{title}</Words>}
-        <Words live>{children}</Words>
-      </View>
+    <Animated.View entering={FadeIn.duration(motion.card)} style={{ position: 'absolute', left: 0, right: 0, bottom: long ? -OVER_MARKS : 0, minHeight: heights.rules, maxHeight: room + (long ? OVER_MARKS : 0), borderRadius: 22, backgroundColor: colours.card, paddingRight: close ? 4 : 0, flexDirection: 'row', alignItems: 'center' }}>
+      <ScrollView ref={scroller} persistentScrollbar onContentSizeChange={measured} style={{ flexGrow: 0, flexShrink: 1, flexBasis: '100%', maxHeight: '100%' }} contentContainerStyle={{ paddingLeft: 18, paddingRight: 18, paddingVertical: 6 }} alwaysBounceVertical={false}>
+        {apart && <Words kind="heading" live>{title}</Words>}
+        <Words live style={{ lineHeight: 23 }}>{title && !apart ? `${title}. ${children}` : children}</Words>
+      </ScrollView>
       {close && <IconButton icon="close" label="Close" onPress={close} />}
     </Animated.View>
   );

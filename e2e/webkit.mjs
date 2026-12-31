@@ -53,7 +53,7 @@ try {
   await run('localStorage.setItem("progress.v1", JSON.stringify({ level: 12, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, met: ["hint", "ruleOut", "placeOne"], settings: { sound: false, vibration: false, patterns: true, noteAround: false, lessMovement: true } }))');
   await call(`${session}/url`, { url: `${app}/play/12` });
   await wait(1200);
-  for (let n = 0; n < 60 && (await run('return !!document.querySelector("[aria-label^=Hint]")')); n++) for (const label of [/^Hint/, /^(Cross|Place the|Clear)/]) await press(label);
+  for (let n = 0; n < 60 && (await run('return !!document.querySelector("[aria-label^=Hint]")')); n++) for (const label of [/^Hint/, /^(Cross (it|them)|Place the|Clear)/]) await press(label);
   await wait(1500);
   await shot('finished');
   const end = await text();

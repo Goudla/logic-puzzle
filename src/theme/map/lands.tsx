@@ -10,6 +10,10 @@ type Land = readonly { stamps?: [name: string, x: number, y: number, width: numb
 const stamps = drawings.stamps as unknown as Record<string, { w: number; h: number; inks: [colour: string, d: string][] }>;
 const lands = drawings.lands as unknown as Record<string, Land>;
 
+/** The dark border, and the pale coast outside it, in points. */
+const EDGE = 3.4;
+const COAST = 5;
+
 /** Regions joined into lands on a map: one colour, one drawing and one hand-cut border each. A region's name picks its drawing. */
 export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: string; paper: string }): FunctionComponent<GroundProps> {
   return memo(function Lands({ size, regions, width, patterns }: GroundProps) {
@@ -17,14 +21,19 @@ export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: strin
     const edges = used.map((r) => outline(size, regions, r));
     const all = edges.join('');
     const drawing = (i: number) => { const land = lands[styles[regions[i]].name]; return land[((i % size) + 2 * Math.floor(i / size)) % land.length]; };
+    // Line widths are in points, the same on every board. A phone cuts off what is drawn outside the picture, so there is room for the coast.
+    const point = (size * CELL) / width;
+    const bleed = COAST + (0.05 * width) / size + 2;
+    const from = -bleed * point;
+    const across = (width + bleed * 2) * point;
     return (
-      <Svg width={width} height={width} viewBox={`0 0 ${size * CELL} ${size * CELL}`} style={{ position: 'absolute', overflow: 'visible' }}>
+      <Svg width={width + bleed * 2} height={width + bleed * 2} viewBox={`${from} ${from} ${across} ${across}`} style={{ position: 'absolute', left: -bleed, top: -bleed }}>
         <Defs>{Object.entries(stamps).map(([name, { h, inks }]) => <G key={name} id={name}>{inks.map(([colour, d]) => <Path key={colour} d={d} fill={colour} transform={`matrix(1 0 0 -1 0 ${h})`} />)}</G>)}</Defs>
-        <Path d={all} fill={paper} stroke={paper} strokeWidth={34} strokeLinejoin="round" />
+        <Path d={all} fill={paper} stroke={paper} strokeWidth={(COAST + EDGE / 2) * 2 * point} strokeLinejoin="round" />
         {used.map((r, k) => <Path key={r} d={edges[k]} fill={styles[r].fill} />)}
-        <Path d={all} fill="none" stroke={paper} strokeWidth={21} strokeLinejoin="round" />
+        <Path d={all} fill="none" stroke={paper} strokeWidth={8 * point} strokeLinejoin="round" />
         {patterns && (
-          <G opacity={0.55}>
+          <G opacity={0.7}>
             {regions.map((_, i) => {
               const { stamps: put, paths } = drawing(i);
               return (
@@ -36,8 +45,8 @@ export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: strin
             })}
           </G>
         )}
-        <Path d={inner(size, regions)} stroke={ink} strokeOpacity={0.6} strokeWidth={3.4} strokeDasharray="1 11.5" strokeLinecap="round" fill="none" />
-        <Path d={all} fill="none" stroke={ink} strokeWidth={8.4} strokeLinejoin="round" />
+        <Path d={inner(size, regions)} stroke={ink} strokeOpacity={0.6} strokeWidth={1.5 * point} strokeDasharray={[0.4 * point, 4.6 * point]} strokeLinecap="round" fill="none" />
+        <Path d={all} fill="none" stroke={ink} strokeWidth={EDGE * point} strokeLinejoin="round" />
       </Svg>
     );
   });

@@ -57,4 +57,6 @@ export const plain: Theme = {
   Hero: Counter,
   sounds: { note, clear, undo, right, wrong, outOfLives, won },
   fonts: {},
+  pictures: [],
+  statusBar: 'dark',
 };

@@ -7,9 +7,11 @@ import { plain } from '../plain';
 import type { RegionStyle, Theme } from '../types';
 import { mapScene } from './Scene';
 import { map as asMap } from './lands';
+import { around } from './outline';
 import headsLarge from './pictures/heads-large.webp';
 import heads from './pictures/heads.webp';
 import jump from './pictures/jump.webp';
+import picture from './pictures/map.webp';
 import sit from './pictures/sit.webp';
 
 const [INK, PAPER] = ['#14283f', '#e3f0e6'];
@@ -18,7 +20,7 @@ const SEA = '#1c4e7a';
 
 // The small one is a stand-in. Changing the character means new pictures and nothing else.
 const Head = fromSheet({ small: heads, large: headsLarge, fills: 0.84 });
-const Body = fromPoses({ sit, jump, shade: false });
+const Body = fromPoses({ sit, jump, glad: jump, shade: false });
 
 // Chosen by search, near the inks of the printed map, so that no two look alike with any of the three kinds of colour blindness.
 const regions: readonly RegionStyle[] = [
@@ -45,7 +47,7 @@ export const map: Theme = {
     region: { one: 'land', many: 'lands' },
     wrong: 'No dragon there',
     life: 'flame',
-    outOfLives: { title: 'Out of puff', body: 'Three new flames are free, and your board stays as it is.' },
+    outOfLives: { title: 'No flames left', body: 'Tap Keep going for three new ones. They are free.' },
     praise: ['Nice one', 'On fire', 'Unstoppable'],
     won: ['Room for everyone', 'Peace at last', 'All settled in', 'Not one squabble'],
   },
@@ -55,7 +57,7 @@ export const map: Theme = {
     action: '#f2b457', onAction: INK, key: '#fbfdf9', point: '#ffffff', wrong: '#a3210f',
   },
   regions,
-  board: { corner: 0, gap: 0, round: 0.16, framed: false, busy: true },
+  board: { corner: 0, gap: 0, round: 0.16, framed: false, busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
   Scene: mapScene(Body, { size: 0.42, up: 0.5 }),
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },
@@ -65,4 +67,6 @@ export const map: Theme = {
   life: 'M12.6 2C13.4 6 18.5 8.6 18.5 14.4A6.5 6.9 0 0 1 5.5 14.4C5.5 11.6 7 10 8 8.2C8.6 9.6 9.3 10.2 10.2 10.6C9.9 7.4 10.6 4.4 12.6 2Z',
   sounds: plain.sounds,
   fonts: { LondrinaSolid_900Black, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_700Bold },
+  pictures: [heads, headsLarge, sit, jump, picture],
+  statusBar: 'light',
 };

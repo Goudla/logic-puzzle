@@ -31,6 +31,8 @@ type Progress = Saved & {
   finishDay(date: string, result: DayResult): void;
   change(settings: Partial<Settings>): void;
   rulesSeen(): void;
+  /** Shows the first lesson again. */
+  rulesAgain(): void;
   meet(helper: string): void;
   reset(): void;
 };
@@ -48,7 +50,7 @@ export const useProgress = create<Progress>((set, get) => {
     finishLevel: (level, score) => {
       const now = get();
       // Playing an old level again changes nothing.
-      if (level !== now.level) return;
+      if (level !== now.level) return keep({ seenRules: true });
       const streak = now.streak + 1;
       keep({ seenRules: true, level: level + 1, score: now.score + score, streak, bestStreak: Math.max(streak, now.bestStreak) });
     },
@@ -56,6 +58,7 @@ export const useProgress = create<Progress>((set, get) => {
     finishDay: (date, result) => { if (!get().days[date]) keep({ days: { ...get().days, [date]: result } }); },
     change: (settings) => keep({ settings: { ...get().settings, ...settings } }),
     rulesSeen: () => keep({ seenRules: true }),
+    rulesAgain: () => keep({ seenRules: false }),
     meet: (helper) => { if (!get().met.includes(helper)) keep({ met: [...get().met, helper] }); },
     reset: () => keep(fresh),
   };

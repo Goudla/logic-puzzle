@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -17,7 +17,9 @@ export function HomeScreen() {
   const { top } = useSafeAreaInsets();
   const [free, setFree] = useState({ top: 0, height: 0 });
   const { level, streak, settings } = useProgress();
-  const still = useReducedMotion() || settings.lessMovement;
+  // Nothing moves while another screen covers this one.
+  const covered = !useIsFocused();
+  const still = useReducedMotion() || settings.lessMovement || covered;
   const [poked, setPoked] = useState(false);
   useEffect(() => {
     if (!poked) return;

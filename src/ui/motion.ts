@@ -1,5 +1,7 @@
 /** How long things take, in one place, so the whole game moves as one. No movement ever holds up a finger. */
 export const motion = {
+  /** A button that appears where another was ignores the second half of a double tap for this long. */
+  guard: 400,
   /** A mark or a piece landing. The livelier one is for what the player just did. */
   land: { stiffness: 320, damping: 18, livelyDamping: 11 },
   leave: 110,

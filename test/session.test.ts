@@ -133,3 +133,25 @@ describe('squares a piece rules out', () => {
     expect(game.justTidied(game.note(all, [more], true))).toBe(false);
   });
 });
+
+describe('why a try was wrong', () => {
+  const s = game.place(game.start(board), board.solution[0]);
+  const { size, regions } = board;
+  const [row, col] = [Math.floor(board.solution[0] / size), board.solution[0] % size];
+  const how = (cell: number) => game.clash(game.place(s, cell))?.how;
+  const first = (is: (r: number, c: number, i: number) => boolean) => wrongCells.find((i) => is(Math.floor(i / size), i % size, i))!;
+  const far = (r: number, c: number) => Math.abs(r - row) > 1 || Math.abs(c - col) > 1;
+
+  test('it names the rule and the piece the board already shows', () => {
+    expect(how(first((r, c) => !far(r, c)))).toBe('touch');
+    expect(how(first((r, c, i) => r === row && far(r, c) && regions[i] !== regions[board.solution[0]]))).toBe('row');
+    expect(how(first((r, c, i) => c === col && far(r, c) && regions[i] !== regions[board.solution[0]]))).toBe('column');
+    expect(game.clash(game.place(s, first((r, c) => !far(r, c))))?.with).toBe(board.solution[0]);
+  });
+
+  test('it says nothing when no piece shows it, so it gives nothing away', () => {
+    const seen = new Set(game.blockedNow(s));
+    expect(how(wrongCells.find((c) => !seen.has(c))!)).toBeUndefined();
+    expect(game.clash(s)).toBeNull();
+  });
+});
