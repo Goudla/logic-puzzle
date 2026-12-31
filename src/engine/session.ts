@@ -144,6 +144,22 @@ export function placeOne(s: Session, options: { noteAround?: boolean } = {}): Se
   }
 }
 
+/** True when the last marks finished off every square the pieces already block. The player can see that for themselves, so saying so gives nothing away. */
+export function justTidied(s: Session): boolean {
+  const before = s.past.at(-1);
+  if (s.event.kind !== 'note' || !before) return false;
+  const reasoner = new Reasoner(s.board);
+  const open = (at: Snapshot) => reasoner.blocked({ pieces: new Set(piecesOf(at)), notes: new Set(notesOf(at)) });
+  return !!open(before) && !open(s);
+}
+
+/** Empty squares that a piece already rules out. A hint counts them as gone, so it has to show them. */
+export function blockedNow(s: Session): number[] {
+  const { sees } = new Reasoner(s.board);
+  const seen = new Set(piecesOf(s).flatMap((c) => [...sees[c]]));
+  return [...seen].filter((c) => s.cells[c] === '.');
+}
+
 /** Regions that still need a piece, for the row of regions under the rules. */
 export function regionsLeft(s: Session): number[] {
   const done = new Set(piecesOf(s).map((c) => s.board.regions[c]));

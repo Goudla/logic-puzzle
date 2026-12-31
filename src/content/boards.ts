@@ -14,6 +14,9 @@ export function levelBoard(n: number, largest: number): PlayBoard {
 /** Known without making the board, so the home screen can say so at once. */
 export const levelIsHard = (n: number) => isHard(wantedFor(n).levels[0]);
 
+/** The daily opens after this level, so that a new player isn't sent to a large board. */
+export const DAILY_FROM = 10;
+
 /** Entry 0 of the daily list. A Monday. Never move it after release. */
 export const FIRST_DAY = '2027-01-04';
 const DAY = 86_400_000;

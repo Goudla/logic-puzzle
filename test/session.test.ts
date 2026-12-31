@@ -112,3 +112,24 @@ test('a session survives being saved as text', () => {
   const s = game.place(game.start(board), wrongCells[0]);
   expect(game.undo(JSON.parse(JSON.stringify(s)))).toEqual(game.undo(s));
 });
+
+describe('squares a piece rules out', () => {
+  const s = game.place(game.start(board), board.solution[0]);
+
+  test('are the ones it sees that are still empty', () => {
+    const gone = game.blockedNow(s);
+    expect(gone.length).toBeGreaterThan(0);
+    expect(gone.every((c) => s.cells[c] === '.' && !board.solution.includes(c))).toBe(true);
+    expect(game.blockedNow(game.note(s, gone, true))).toEqual([]);
+  });
+
+  test('earn praise only when the last of them is crossed, never for a cross that would give something away', () => {
+    const gone = game.blockedNow(s);
+    const nearly = game.note(s, gone.slice(1), true);
+    expect(game.justTidied(nearly)).toBe(false);
+    const all = game.note(nearly, [gone[0]], true);
+    expect(game.justTidied(all)).toBe(true);
+    const more = wrongCells.find((c) => all.cells[c] === '.')!;
+    expect(game.justTidied(game.note(all, [more], true))).toBe(false);
+  });
+});

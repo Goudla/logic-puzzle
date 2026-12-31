@@ -1,5 +1,5 @@
 /**
- * Plays one level in WebKit, the engine iPhone browsers use, through WebKitGTK's own driver (Linux).
+ * Plays the first level a little and level 12 to the end in WebKit, the engine iPhone browsers use, through WebKitGTK's own driver (Linux).
  * Playwright's WebKit covers more and runs in CI. This is for machines that can't download it.
  */
 import { spawn } from 'node:child_process';
@@ -24,7 +24,7 @@ try {
   await wait(1500);
   const size = await run('return [innerWidth, innerHeight, navigator.userAgent]');
   const press = async (label) => {
-    const spot = await run('const e=[...document.querySelectorAll("[role=button],button")].find(e=>(e.getAttribute("aria-label")||e.textContent).startsWith(arguments[0])); if(!e) return null; const b=e.getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]', label);
+    const spot = await run('const e=[...document.querySelectorAll("[role=button],button")].find(e=>(e.getAttribute("aria-label")||e.textContent).match(new RegExp(arguments[0]))); if(!e) return null; const b=e.getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]', label.source ?? `^${label}`);
     if (!spot) throw new Error(`no button called ${label}`);
     await tap(spot);
   };
@@ -36,12 +36,12 @@ try {
   const shot = async (name) => { mkdirSync('test-results/webkit', { recursive: true }); writeFileSync(`test-results/webkit/${name}.png`, Buffer.from(await call(`${session}/screenshot`), 'base64')); };
   const cells = () => run('return [...document.querySelectorAll("[data-testid^=cell-]")].map(e=>{const b=e.getBoundingClientRect(); return [e.getAttribute("aria-label"), b.x+b.width/2, b.y+b.height/2]})');
   await shot('home');
-  await press('Play level 1');
+  await press('Play');
   await wait(900);
   await shot('first-level');
   await press('Skip');
   const text = () => run('return document.body.innerText');
-  // One wrong try with a real double tap, taken back, then hints to the end.
+  // One wrong try with a real double tap, taken back, .
   const all = await cells();
   const labels = async () => (await cells()).map(([label]) => label).join();
   const start = await labels();
@@ -49,12 +49,16 @@ try {
   if ((await labels()) === start) throw new Error('a double tap did nothing');
   await press('Undo');
   if ((await labels()) !== start) throw new Error('undo did not take it back');
-  for (let n = 0; n < 30 && !(await text()).includes('Next level'); n++) for (const label of ['Hint', 'Show me why', 'Do it']) await press(label);
-  await wait(900);
+  // Hints arrive with the second level, so the rest is played on a later one.
+  await run('localStorage.setItem("progress.v1", JSON.stringify({ level: 12, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, met: ["hint", "ruleOut", "placeOne"], settings: { sound: false, vibration: false, patterns: true, noteAround: false, lessMovement: true } }))');
+  await call(`${session}/url`, { url: `${app}/play/12` });
+  await wait(1200);
+  for (let n = 0; n < 60 && (await run('return !!document.querySelector("[aria-label^=Hint]")')); n++) for (const label of [/^Hint/, /^(Cross|Place the|Clear)/]) await press(label);
+  await wait(1500);
   await shot('finished');
   const end = await text();
   if (!end.includes('Next level')) throw new Error(`did not finish: ${end.slice(0, 300)}`);
-  console.log(`WebKit finished level 1 at ${size[0]} by ${size[1]}. ${size[2]}`);
+  console.log(`WebKit finished level 12 at ${size[0]} by ${size[1]}. ${size[2]}`);
 } finally {
   if (session) await call(session, undefined, 'DELETE').catch(() => undefined);
   driver.kill();

@@ -4,13 +4,16 @@ import { PHONE_SIZE } from '../../engine/level-path';
 export const SMALLEST_CELL = 37;
 const LARGEST = 10;
 
-/** How wide the board is, the edge of the tray round it, and whether the panel goes beside it. Sizes leave out the notch and the home bar. */
+/** Heights of what stands above and below the board. */
+export const heights = { bar: 52, lives: 30, rules: 58, marks: 30, helpers: 80, gaps: 22 } as const;
+const around = heights.bar + heights.lives + heights.rules + heights.marks + heights.helpers + heights.gaps;
+const TRAY = 4;
+
+/** How wide the board is, the edge of the tray round it, and whether the rest goes beside it. Sizes leave out the notch and the home bar. */
 export function layout(width: number, height: number): { board: number; tray: number; beside: boolean } {
-  const tray = 4;
   const beside = width > height;
-  // Below the board go the header, the rules row and the panel. Beside it they need a column of their own.
-  const room = beside ? Math.min(height - 16, width - 340) : Math.min(width - 8, Math.max(height - 52 - 46 - 4 - 204, 260));
-  return { board: Math.floor(Math.min(room, beside ? 760 : 700) - tray * 2), tray, beside };
+  const room = beside ? Math.min(height - heights.marks - 12, width - 340) : Math.min(width - 8, Math.max(height - around, 260));
+  return { board: Math.floor(Math.min(room, beside ? 760 : 700) - TRAY * 2), tray: TRAY, beside };
 }
 
 /** The largest board that can be tapped with care. Very large text asks for the calmer size too. */
