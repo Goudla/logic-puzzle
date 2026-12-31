@@ -17,6 +17,9 @@ Code flows one way, and the linter enforces it.
 ## Changing the look
 A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
 
+## On your phone
+With Expo Go installed and the phone on the same Wi-Fi: `npm ci`, then `EXPO_PUBLIC_THEME=plain npx expo start`, and scan the code it prints with the camera.
+
 ## Working on it
 `npm run check` runs types, lint and unit tests. `npm run build && npm run e2e` plays the built app in a browser. `node e2e/webkit.mjs` plays a level in WebKitGTK on Linux. `npm start` runs it on a phone.
 The daily list may only grow at the end: an entry never changes after release.
