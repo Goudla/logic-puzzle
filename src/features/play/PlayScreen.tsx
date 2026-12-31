@@ -237,14 +237,17 @@ function useNews(session: Session | null, words: Themed, w: Sentences, /** Prais
   const show = (what: News, long: number) => { setNews(what); hide(long); };
   const praise = (what: News, at: number) => {
     const timer = setTimeout(() => {
-      due.current = due.current.filter((d) => d.at !== at);
+      due.current = due.current.filter((d) => d.timer !== timer);
+      const next = due.current.some((d) => d.at >= at);
+      // What is shown has its time to be read. After that the newest one comes, and what lay between is let go.
+      if (at < shown.current.until) { if (!next) praise(what, shown.current.until); return; }
       // With quick fingers the next one is so near that this one couldn't be read. The big one always has its time.
-      const soon = due.current.some((d) => d.at - at < motion.praise.least);
-      if ((soon && !what.grand && at - last.current < motion.praise.patience) || at < shown.current.until) return;
-      shown.current = { praise: true, until: at + (what.grand ? motion.cheer * 0.8 : soon ? motion.praise.short : 0) };
+      const soon = due.current.some((d) => d.at >= at && d.at - at < motion.praise.least);
+      if (soon && !what.grand && at - last.current < motion.praise.patience) return;
+      shown.current = { praise: true, until: at + (what.grand ? motion.cheer * 0.8 : motion.praise.short) };
       last.current = at;
       show(what, what.grand ? motion.cheer * 1.6 : motion.cheer);
-    }, at - Date.now());
+    }, Math.max(0, at - Date.now()));
     due.current.push({ at, timer });
   };
   useEffect(() => stop, []);
@@ -268,7 +271,7 @@ function useNews(session: Session | null, words: Themed, w: Sentences, /** Prais
         const at = Date.now() + wait;
         praise(found, at);
         // What is shown goes when the next one comes, so the key never stands empty while an ember is on its way there.
-        if (shown.current.praise) hide(Math.max(at + 60, shown.current.until + 60) - Date.now());
+        if (shown.current.praise) hide(Math.max(at, shown.current.until) + 90 - Date.now());
       }
       return;
     }

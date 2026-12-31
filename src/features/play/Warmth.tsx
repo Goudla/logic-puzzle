@@ -1,4 +1,4 @@
-import { type ReactNode, memo, useEffect } from 'react';
+import { type ReactNode, memo, useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -88,10 +88,11 @@ export const Flames = memo(function Flames({ session, width }: Props) {
   const burn = useBurn(session);
   // Time goes on only while it burns, so nothing has to run while the board is cool.
   const time = useSharedValue(0);
+  const until = useRef(0);
   const hot = heatOf(session.run) >= BURNS;
   useEffect(() => {
     const long = BURNING;
-    if (hot) time.value = withTiming(time.value + long, { duration: long, easing: Easing.linear });
+    if (hot) time.value = withTiming((until.current += long), { duration: long, easing: Easing.linear });
   }, [session.turn, hot, time]);
   return <Fire burn={burn} time={time} width={width} />;
 });

@@ -256,6 +256,19 @@ for (const movement of ['with', 'without'] as const) test(`big praise goes away 
   await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 5500 });
 });
 
+for (const movement of ['with', 'without'] as const) test(`quick fingers get their last praise ${movement} movement, long enough to read`, async ({ page }) => {
+  if (movement === 'without') await page.emulateMedia({ reducedMotion: 'reduce' });
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 5)) await place(page, c);
+  await expect(page.getByText('5 right in a row')).toBeVisible({ timeout: 5000 });
+  await page.waitForTimeout(700);
+  await expect(page.getByText('5 right in a row')).toBeVisible();
+  await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 4000 });
+});
+
 test('a helper that places one is told where it went, and not praised for it', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');

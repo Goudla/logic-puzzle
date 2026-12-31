@@ -14,7 +14,7 @@ export const motion = {
    */
   story: { land: 110, burst: 520, ring: 440, points: 190, more: 140, read: 1120, score: 220, roll: 270, inhale: 340, ember: 570, flight: 580, count: 200, trail: 260, praise: 280, face: 300 },
   /** The board's border flares up with each piece of a long run, falls back to a low glow within a second, and goes out with a mistake. */
-  warm: { rise: 260, hold: 520, fall: 900, cool: 400, /** The flames themselves burn low while the ember flies, so that they don't take the eye from it, and high again with the praise. */ flames: { hold: 240, low: 760, high: 420, fall: 460 } },
+  warm: { rise: 260, hold: 900, fall: 900, cool: 400, /** The flames themselves burn low while the ember flies, so that they don't take the eye from it, and high again with the praise. */ flames: { hold: 240, low: 560, high: 420, fall: 460 } },
   /** One of the five swings of a wrong piece, and how long its face stays before the cross. */
   shake: 70,
   face: 750,
@@ -46,7 +46,7 @@ export const motion = {
   /** The last life beats, slowly. */
   beat: 620,
   /** Praise that couldn't be read for so long gives way to the next. But quick fingers aren't left without for longer than `patience`: then one is shown at least for a `short` while. */
-  praise: { least: 1250, short: 900, patience: 2400 },
+  praise: { least: 1250, short: 900, patience: 3200 },
   /** How long a word by the board stays: a cheer, and something to read. */
   cheer: 2000,
   notice: 4200,

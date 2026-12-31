@@ -55,8 +55,8 @@ export function flightOf(mouth: Point, marker: Box, screen: { readonly width: nu
   const [dx, dy] = [to.x - mouth.x, to.y - mouth.y];
   const far = Math.max(1, Math.hypot(dx, dy));
   const bend = Math.max(34, far * 0.24);
-  // A short flight is a slow one. It leaves from the corner of the mouth, so that the ember doesn't hang in the piece's face.
-  const aside = far < 170 ? 15 : 0;
+  // It leaves from the corner of the mouth, so that the ember doesn't hang in the piece's face.
+  const aside = 15;
   const lift = Math.max(20, far * 0.08);
   // It starts slowly, so what it covers first it covers longest.
   const ways = WAYS.map(({ wide, up: soon }) => {
