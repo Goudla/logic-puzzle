@@ -47,6 +47,13 @@ describe('placing', () => {
     expect(s).toMatchObject({ run: 0, bestRun: 0 });
   });
 
+  test('a long run that is only brought along and then broken is not the best one of this board', () => {
+    let s = game.place(game.start(board, 12), wrongCells[3]);
+    expect(s).toMatchObject({ bestRun: 0, event: { broke: 12 } });
+    for (const c of board.solution.slice(0, 2)) s = game.place(s, c);
+    expect(s).toMatchObject({ run: 2, bestRun: 2 });
+  });
+
   test('points grow with the run, up to a limit', () => {
     expect(game.pointsFor(2)).toBeGreaterThan(game.pointsFor(1));
     expect(game.pointsFor(21)).toBe(game.pointsFor(500));

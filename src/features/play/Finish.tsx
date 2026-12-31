@@ -27,7 +27,7 @@ import { type Slot, usePlay } from './store';
 import type { Box } from './story';
 
 /** The whole screen, for a moment: the character dances, one true thing is said, and one button leads on. */
-export function Finish({ session, seconds, slot, still, next, home }: { session: Session; seconds: number; slot: Slot; still: boolean; next(): void; home(): void }) {
+export function Finish({ session, seconds, slot, still, shown, next, home }: { /** The score as it stood on the board, before the last of it was added. */ shown: number; session: Session; seconds: number; slot: Slot; still: boolean; next(): void; home(): void }) {
   const { words, colours, shape, Scene } = useTheme();
   const { w, locale } = useWords();
   const { top } = useSafeAreaInsets();
@@ -60,9 +60,10 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const start = useReadFrom();
   const doneWith = day ? w.finish.dailyDone : w.finish.levelDone(slot.n);
   const large = !tight && !TALL.test(title);
+  const [had] = useState(shown);
   const facts: Fact[] = day
     ? [[(part) => clock(Math.round(seconds * part)), w.finish.time], [(part) => clock(Math.round(best * part)), w.finish.best], [() => w.of(doneIn(monthOf(slot.date), days), daysIn(monthOf(slot.date)).length), w.finish.daysIn(dateOf(locale, slot.date, { month: 'long' }))]]
-    : [[() => session.score, w.finish.score], [up(session.bestRun), w.finish.inARow], ...(streak > 1 ? [[up(streak), w.finish.levels] as Fact] : [])];
+    : [[(part) => Math.round(had + (session.score - had) * part), w.finish.score], ...(session.bestRun ? [[up(session.bestRun), w.finish.inARow] as Fact] : []), ...(streak > 1 ? [[up(streak), w.finish.levels] as Fact] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
   const onward = <Button big label={day ? w.done : bigger ? w.finish.bigger.no : w.finish.next} tag={!day && levelIsHard(slot.n + 1 + aheadOf(progress)) ? w.hard : undefined} onPress={leave(next, WAY_HOME)} style={{ flex: 1 }} />;
@@ -87,7 +88,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
           {/* What is new comes first where the rest has to be scrolled to. */}
           {tight && !side && gains}
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 }}>
-            {facts.map(([value, name], i) => <Part key={name} pops={!day && !i} at={parts.facts + i * parts.each} style={{ flex: 1, maxWidth: 120 }}><Counted value={value} name={name} at={parts.facts + i * parts.each} ink={ink} /></Part>)}
+            {facts.map(([value, name], i) => <Part key={name} pops={!day && !i && had === session.score} at={parts.facts + i * parts.each} style={{ flex: 1, maxWidth: 120 }}><Counted value={value} name={name} at={parts.facts + i * parts.each} ink={ink} /></Part>)}
           </View>
           {!tight && !side && gains}
           {day && !won.length && <Part at={parts.gains} style={{ alignSelf: 'stretch' }}><Days date={slot.date} seconds={seconds} ink={ink} /></Part>}
@@ -157,8 +158,8 @@ function Points({ lives, grown, ink }: { lives: number; grown: number; ink: stri
       {(lives > 0 || !grown) && <View style={{ alignItems: 'center' }}><View style={{ height: 40, flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: lives }, (_, i) => <Part key={i} pops at={parts.gains + parts.sum * (i + 1)}><Life path={life} full colour={colours.life} edge={ink} size={28} /></Part>)}</View><Words kind="number" maxScale={1.3} colour={ink}>{worth(lives, 0)}</Words></View>}
       {lives > 0 && grown > 0 && <Words kind="number" colour={ink}>+</Words>}
       {grown > 0 && <View style={{ alignItems: 'center' }}><Part pops at={sum}><Growing size={40} at={grown} most={MOST} /></Part><Words kind="number" maxScale={1.3} colour={ink}>{worth(0, grown)}</Words></View>}
-      <Words kind="number" colour={ink}>{`= ${Math.round(points * part)}`}</Words>
-      <Words colour={ink}>{finish.contestPoints(points)}</Words>
+      {/* A sum has no answer before all of it is there. */}
+      <Part at={sum} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Words kind="number" colour={ink}>{`= ${Math.round(points * part)}`}</Words><Words colour={ink}>{finish.contestPoints(points)}</Words></Part>
       <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{soFar}</Words>
     </View>
   );

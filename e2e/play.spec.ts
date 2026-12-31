@@ -832,4 +832,22 @@ test('a run is told as it grows, and when a mistake ends it', async ({ page }) =
   await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
   await expect(page.getByText('Your run starts again.', { exact: true })).toBeVisible();
   await expect(page.locator('[aria-live]').last()).toContainText('Your run starts again.');
+  // What a next one says is true of this board too.
+  const right = board.solution.filter((c) => !board.givens.includes(c));
+  await place(page, right[0]);
+  await page.waitForTimeout(300);
+  await place(page, right[1]);
+  await expect(page.getByText('2 right in a row').first()).toBeVisible();
+  await expect(page.getByText(/no mistakes/i)).toHaveCount(0);
+});
+
+test('taking a mistake back says that the run is not back', async ({ page }) => {
+  await at(page, 31, {}, 5);
+  await page.goto('/play/31');
+  const board = levelBoard(31, 8);
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+  await expect(page.getByTestId('said').filter({ hasText: 'Your run starts again.' })).toBeVisible();
 });

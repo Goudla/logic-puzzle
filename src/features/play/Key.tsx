@@ -4,7 +4,7 @@ import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, wi
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type Session, regionsLeft } from '../../engine/session';
 import { useTheme } from '../../theme';
-import { Life } from '../../ui/Icon';
+import { Icon, Life } from '../../ui/Icon';
 import { Words, oneThing } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useWords } from '../../words';
@@ -29,7 +29,6 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
   return (
     <View style={{ height: heights.key + room, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 7, borderRadius: CORNER, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.card }}>
       <View style={{ flex: 1, alignSelf: 'stretch', justifyContent: 'center' }}>
-        <Pressable accessible={false} focusable={false} disabled={!open} onPress={open}>
         <Animated.View style={reading}>
         <View accessible accessibilityRole={oneThing} accessibilityLabel={[playing.rules, `${words.needs.title} ${words.needs.rules.join(', ')}.`, broken.length && playing.broken(words.needs.rules.filter((_, i) => broken.includes(i)).join(', '))].filter(Boolean).join(' ')}>
         <Title>{words.needs.title}</Title>
@@ -44,7 +43,7 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
         })}
         </View>
         </Animated.View>
-        </Pressable>
+        {open && <Pressable accessibilityRole="button" accessibilityLabel={playing.larger} hitSlop={10} onPress={open} style={{ position: 'absolute', right: 0, top: 4, width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Icon name="larger" size={18} colour={colours.ink} /></Pressable>}
         {/* Praise covers what everybody knows by now, and never what was just found. */}
         {news && !news.sad && <Said key={news.title} news={news} still={still} undo={undo} />}
       </View>

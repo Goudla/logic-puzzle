@@ -265,7 +265,8 @@ function Hopping({ cells, size, side, theme: { Helper } }: { cells: readonly num
   const [x, y, high, big] = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0.4)];
   const over = useAfter(true, cells.length * (jump + draw) + leave);
   useEffect(() => {
-    const spot = (k: number) => ({ x: colOf(size, cells[k]) * side, y: rowOf(size, cells[k]) * side });
+    const spot = (k: number) => ({ x: colOf(size, cells[k]) * side, // Beside its cross, so that the cross is seen. On the top row it stands below, or the key would cover it.
+      y: rowOf(size, cells[k]) * side + side * (rowOf(size, cells[k]) ? -0.42 : 0.5) });
     x.value = spot(0).x; y.value = spot(0).y;
     big.value = withSequence(withTiming(1, { duration: jump }), withDelay((cells.length - 1) * (jump + draw) + draw, withTiming(0, { duration: leave })));
     const timers = cells.flatMap((_, k) => {
@@ -281,8 +282,7 @@ function Hopping({ cells, size, side, theme: { Helper } }: { cells: readonly num
   }, [cells, size, side, jump, draw, leave, x, y, high, big]);
   const going = useAnimatedStyle(() => ({ opacity: Math.min(1, big.value * 1.6), transform: [{ translateX: x.value }, { translateY: y.value - high.value * side * 0.55 }, { scale: big.value }] }));
   if (over || !Helper) return null;
-  // It stands beside its cross, so that the cross is seen.
-  return <Animated.View testID="helper" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: side * 0.28, top: -side * 0.42, width: side, height: side }, going]}><Helper size={side} busy={at.busy} /></Animated.View>;
+  return <Animated.View testID="helper" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: side * 0.28, top: 0, width: side, height: side }, going]}><Helper size={side} busy={at.busy} /></Animated.View>;
 }
 
 /** One stroke grows out of the corner where the pen comes down. */

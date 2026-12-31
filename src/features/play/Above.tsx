@@ -27,7 +27,7 @@ export function Bar({ fact, score, paid = Infinity, together = false, hard, stil
       <View ref={keeps(WAY_HOME)} collapsable={false}><IconButton icon="back" label={w.home} own onPress={back} /></View>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
         <Number fact={fact} hard={hard} main />
-        <Lives left={lives} paid={together ? Infinity : paid} goal={goal} from={from} />
+        <Lives left={lives} all={together && paid < Infinity && paid > 0 ? worth * BONUS : 0} paid={together ? Infinity : paid} goal={goal} from={from} />
         <Number fact={[w.playing.score, score]}><View ref={goal} collapsable={false}><Rolling value={score - (paid < worth ? (worth - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: motion.bonus.fly * 0.8, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} hot={colours.action} /></View></Number>
       </View>
       <IconButton icon="settings" label={w.settings} own onPress={settings} />
@@ -51,7 +51,7 @@ function Number({ fact: [name, value], hard = false, main = false, children }: {
 
 type Goal = RefObject<ComponentRef<typeof View> | null>;
 
-function Lives({ left, paid, goal, from }: { left: number; paid: number; goal: Goal; from: (() => Promise<Box | null>) | null }) {
+function Lives({ left, paid, all, goal, from }: { /** What they have all paid at once. */ all: number; left: number; paid: number; goal: Goal; from: (() => Promise<Box | null>) | null }) {
   const { colours, life, shape, words } = useTheme();
   const { w } = useWords();
   const last = left === 1;
@@ -62,7 +62,8 @@ function Lives({ left, paid, goal, from }: { left: number; paid: number; goal: G
   return (
     <View accessible accessibilityRole={oneThing} accessibilityLabel={w.playing.livesOf(left, LIVES)} testID="lives" style={{ zIndex: 1, alignItems: 'center', paddingTop: last ? 3 : 0 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => <Pays key={i} now={paid < Infinity && paid > i} goal={goal} flame={<Life path={life} full colour={colours.life} edge={shape.edge ? colours.onTable : undefined} size={30} />}>{from && i === left - 1 ? <Back from={from}>{one(i)}</Back> : last && !i ? <Beat>{one(i)}</Beat> : one(i)}{i === lost && <Smoke />}</Pays>)}</View>
-      {last && <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 19 }}>{words.lastLife.title}</Words>}
+      {all > 0 && <Animated.View entering={FadeIn.duration(motion.card)} aria-hidden style={{ position: 'absolute', top: 27, left: -12, right: -12 }}><Words kind="heading" as="text" maxScale={1} colour={colours.onTable} style={{ fontSize: 18, lineHeight: 20, textAlign: 'center' }}>{`+${all}`}</Words></Animated.View>}
+      {last && !all && <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 19 }}>{words.lastLife.title}</Words>}
     </View>
   );
 }

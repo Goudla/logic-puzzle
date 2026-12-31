@@ -45,7 +45,7 @@ export const fr: Sentences = {
     livesLeft: (n) => `Vies : ${n}.`, livesOf: (n, all) => `Vies : ${n} sur ${all}`,
     rules: 'Les règles.', broken: (rules) => `Pas respecté : ${rules}.`, toDo: (lands) => `Il reste : ${lands}`, nothing: 'rien',
     notHere: 'Pas ici', tooClose: 'Trop près !', rowTaken: 'Ligne prise !', columnTaken: 'Colonne prise !', tapUndo: 'Touche Annuler', halfway: 'À mi-chemin !', nothingToUndo: 'Rien à annuler', undosUsed: 'Déjà utilisé deux fois ici',
-    runOf: (n) => `${n} bons d’affilée`, runOver: 'Ta série repart de zéro.', noMistakes: 'sans erreur', allCrossed: 'Tout est barré', oneCrossed: 'Celui-ci est fini',
+    runOf: (n) => `${n} bons d’affilée`, runOver: 'Ta série repart de zéro.', noRule: 'Aucune règle n’est brisée, mais les autres n’auront plus de place.', larger: 'Règles en plus grand', noMistakes: 'sans erreur', allCrossed: 'Tout est barré', oneCrossed: 'Celui-ci est fini',
     goOn: 'Continuer', keepGoing: 'Continuer', sameBoard: 'Même grille', startAgain: 'Recommencer', emptyBoard: 'Grille vide',
     clears: 'Toute la grille sera effacée.', clearIt: 'Oui, effacer', keepPlaying: 'Continuer',
   },

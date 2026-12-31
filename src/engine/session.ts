@@ -12,7 +12,7 @@ export type Snapshot = {
   readonly lives: number;
   /** Mistakes on this go at the board that were not taken back. Free lives after running out don't make up for them. */
   readonly lost: number;
-  readonly run: number; readonly bestRun: number;
+  readonly run: number; /** The longest run that grew on this board. One that was only brought along doesn't count. */ readonly bestRun: number;
   readonly score: number;
 };
 export type Help = 'hint' | 'ruleOut' | 'placeOne';
@@ -67,7 +67,7 @@ export type Hint =
 
 export function start(board: PlayBoard, from = 0): Session {
   const cells = board.regions.map((_, i) => (board.givens.includes(i) ? 'g' : '.')).join('');
-  return { board, cells, lives: LIVES, lost: 0, run: from, bestRun: from, score: 0, past: [], undos: UNDOS, helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
+  return { board, cells, lives: LIVES, lost: 0, run: from, bestRun: 0, score: 0, past: [], undos: UNDOS, helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
 }
 
 export const isPiece = (letter: string) => letter === 'p' || letter === 'g';
@@ -123,7 +123,7 @@ export function goOn(s: Session): Session {
 
 export function restart(s: Session): Session {
   const fresh = start(s.board);
-  return { ...settled(act(s, { cells: fresh.cells, lives: LIVES, lost: 0, run: s.from, bestRun: s.from, score: 0 }, { kind: 'restart' })), undos: UNDOS, again: s.again + 1 };
+  return { ...settled(act(s, { cells: fresh.cells, lives: LIVES, lost: 0, run: s.from, bestRun: 0, score: 0 }, { kind: 'restart' })), undos: UNDOS, again: s.again + 1 };
 }
 
 /** What to look at next. The same board always gives the same hint. Teaching shows every blocked cell first. */

@@ -4,7 +4,7 @@ import { AppState, Platform, Pressable, View, useWindowDimensions } from 'react-
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
-import { type Hint, type Session, clashes, isHalfway, isParty, kept as livesKept, rippleOf, takesBack, tidied, untouched } from '../../engine/session';
+import { BONUS, type Hint, type Session, clashes, isHalfway, isParty, kept as livesKept, rippleOf, takesBack, tidied, untouched } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
 import { askForMusic } from '../../lib/music';
 import { say, useReader } from '../../lib/say';
@@ -29,7 +29,7 @@ import { heights, largestBoard, layout, readingRoom } from './fit';
 import { type Helper, UNDO_FROM, newHelper } from './helpers';
 import { hintButton, hintWords } from './hint-words';
 import { pointerOf } from './pointing';
-import { brokenRules, lineOf, places, whyNot } from './why';
+import { SEEN_RUN, brokenRules, lineOf, places, whyNot } from './why';
 import { useForgivingBack } from './use-back';
 import { Stories } from './Stories';
 import { Unrolling } from './Unrolling';
@@ -39,8 +39,6 @@ import { type Slot, isNext, keyOf, usePlay } from './store';
 
 /** From this size of text on, the rules in the key are smaller than what the player has asked for. */
 const LARGE = 1.1;
-/** A run that has shown at the board's edge. When a shorter one breaks, nobody misses it. */
-const SEEN_RUN = 3;
 
 export function PlayScreen({ slot }: { slot: Slot }) {
   const theme = useTheme();
@@ -218,9 +216,9 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   );
   // One line of help, and what matters most now comes first. The new card says the same as Undo's line, so then it is left out.
   const broke = session.event.kind === 'wrong' && session.event.broke >= SEEN_RUN;
-  const hintBelow = wrong && (slip || broke) ? [slip && lesson !== 'undo' && words.undoIt, broke && w.playing.runOver].filter(Boolean).join('\n')
+  const hintBelow = wrong && (slip || broke || !clash?.length) ? [!clash?.length ? w.playing.noRule : slip && lesson !== 'undo' && words.undoIt, broke && w.playing.runOver].filter(Boolean).join('\n')
     : session.lives === 1 ? words.lastLife.body
-    : session.run > 1 && status === 'playing' ? w.playing.runOf(session.run)
+    : session.run > 1 && status !== 'outOfLives' ? w.playing.runOf(session.run)
     : reader ? words.howSpoken : words.how;
   const tidy = won && (home || !!('helped' in session.event && session.event.helped));
   const below = (
@@ -246,7 +244,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       )}
       {!finished && <Stories stories={stories} hidden={wrong} board={board} places={spots} still={still} />}
       {won && !finished && <Pressable accessibilityRole="button" accessibilityLabel={w.playing.goOn} onPress={() => { if (seen) { end(); setHurried(true); } }} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
-      {won && finished && <Finish session={session} seconds={seconds} slot={slot} still={still} next={next} home={back} />}
+      {won && finished && <Finish shown={session.score - (paid < livesKept(session) ? (livesKept(session) - paid) * BONUS : 0)} session={session} seconds={seconds} slot={slot} still={still} next={next} home={back} />}
       {panel && (
         <Popup title={w.settings} close={closePanel} foot={<>
           {clearing && <Words live>{`${w.playing.clears} ${price}`.trim()}</Words>}
@@ -275,6 +273,7 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
   const last = useRef(0);
   const counting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const newest = useRef<string | undefined>(undefined);
+  const broken = useRef(false);
   const stop = () => {
     due.current.forEach(({ timer }) => clearTimeout(timer));
     clearTimeout(gone.current);
@@ -312,15 +311,18 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
     const done = turn ? tidied(session) : null;
     const found: News | null = !turn ? (isHard(board.level) && untouched(session) ? { title: words.hard.title, more: words.hard.body } : null)
       : event.kind === 'wrong' ? whyNot(session, words, w, canUndo)
+      // The life is back, but the run isn't.
+      : event.kind === 'undo' && event.life && broken.current ? { title: w.board.back, more: w.playing.runOver }
       : event.kind === 'right' && event.helped ? null
       : isParty(session) ? { title: words.party, more: w.playing.runOf(run), grand: true }
       : isHalfway(session) ? { title: w.playing.halfway, more: run > 1 ? w.playing.runOf(run) : undefined, hot: run >= 7 }
-      : event.kind === 'right' && run > 1 ? { title: run % 2 ? words.praise[run < 7 ? (run - 3) / 2 : 2 - ((run - 7) / 2) % 2] : first(w.playing.noMistakes), more: w.playing.runOf(run), hot: run >= 7 }
+      : event.kind === 'right' && run > 1 ? { title: run % 2 ? words.praise[run < 7 ? (run - 3) / 2 : 2 - ((run - 7) / 2) % 2] : first(session.slips ? words.praise[0] : w.playing.noMistakes), more: w.playing.runOf(run), hot: run >= 7 }
       : done ? { title: done.all ? words.tidy.all : words.tidy.one, more: done.all ? w.playing.allCrossed : w.playing.oneCrossed } : null;
-    if (found) say(event.kind === 'wrong' ? [found.title, brokenRules(session, words), w.playing.livesLeft(session.lives), event.broke >= SEEN_RUN && w.playing.runOver, session.lives === 1 && `${words.lastLife.title} ${words.lastLife.body}`].filter(Boolean).join(' ') : [found.title, found.more].filter(Boolean).join(' '));
+    if (found) say(event.kind === 'wrong' ? [found.title, brokenRules(session, words), !clashes(session).length && w.playing.noRule, w.playing.livesLeft(session.lives), event.broke >= SEEN_RUN && w.playing.runOver, session.lives === 1 && `${words.lastLife.title} ${words.lastLife.body}`].filter(Boolean).join(' ') : [found.title, found.more].filter(Boolean).join(' '));
     // What a helper has placed is said where it was asked for.
     else if ((event.kind === 'right' || event.kind === 'won') && !event.helped) say(words.placed);
     const right = event.kind === 'right';
+    broken.current = event.kind === 'wrong' && event.broke >= SEEN_RUN;
     if (right || event.kind === 'wrong') newest.current = right ? found?.more : undefined;
     // Quick fingers go on before the ember is home. The praise they have earned still comes, and what is shown stays till then.
     if ((right || event.kind === 'note' || event.kind === 'clear') && (due.current.length || shown.current.praise)) {

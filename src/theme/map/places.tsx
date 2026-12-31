@@ -6,17 +6,17 @@ const LOGS = [[50, 86], [30, 86], [70, 86], [40, 69], [60, 69], [50, 52]] as con
 const FLAME = 'M50 92C24 92 14 76 14 58C14 44 24 38 28 26C34 34 38 36 43 38C40 22 48 8 60 0C62 20 86 32 86 60C86 78 74 92 50 92Z';
 const INNER = 'M50 92C34 92 27 82 27 70C27 58 37 54 41 42C49 50 72 56 72 72C72 84 64 92 50 92Z';
 
-/** A campfire. Every win puts a log on, and the fire grows with it. */
+/** A campfire. Every win puts a log on, and the fire grows with it. Before the first one it isn't lit. */
 export const campfire = (inks: Inks) => function Campfire({ size, at, most }: { size: number; at: number; most: number }) {
   const { ink, stone, flame, gold } = inks;
-  const by = at ? 0.62 + (0.38 * at) / most : 0.42;
+  const by = 0.62 + (0.38 * at) / most;
   const place = `translate(50 92) scale(${by}) translate(-50 -92)`;
   return (
-    <Cut size={size} inks={inks} rim={at ? 'M4 97H96M50 92L18 60L58 4L84 60Z' : 'M4 97H96M30 88L56 52L70 88'}>
+    <Cut size={size} inks={inks} rim={at ? 'M4 97H96M50 92L18 60L58 4L84 60Z' : 'M4 97H96M22 92L50 80L78 92'}>
       <Path d="M2 98H98" strokeWidth={5} />
       {at > 0 && <><Path d={FLAME} transform={place} fill={flame} strokeWidth={4 / by} /><Path d={INNER} transform={place} fill={gold} strokeWidth={0} /></>}
       {LOGS.slice(0, at).map(([x, y]) => <G key={`${x} ${y}`}><Circle cx={x} cy={y} r={9.6} fill={stone} strokeWidth={3.4} /><Circle cx={x} cy={y} r={4} fill="none" strokeWidth={2} /></G>)}
-      {!at && <><Path d="M22 96L62 82M78 96L38 82" stroke={ink} strokeWidth={13} /><Path d="M22 96L62 82M78 96L38 82" stroke={stone} strokeWidth={6} /><Path d={FLAME} transform={place} fill={flame} strokeWidth={4 / by} /></>}
+      {!at && <><Path d="M22 96L62 82M78 96L38 82" stroke={ink} strokeWidth={13} /><Path d="M22 96L62 82M78 96L38 82" stroke={stone} strokeWidth={6} /></>}
     </Cut>
   );
 };
