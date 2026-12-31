@@ -4,14 +4,14 @@ import { State } from 'react-native-gesture-handler';
 import { type Handler, handlers } from './phone';
 
 type Spot = { x: number; y: number };
-type Touch = { secondFinger?: boolean; interrupted?: boolean };
+type Touch = { secondFinger?: boolean; interrupted?: boolean; stillDown?: boolean };
 
 /**
  * Follows the rules of RNPanHandler.m, RNTapHandler.m and their Android twins (version 3.3):
  * a pan only looks at its distance when the finger moves, so lifting a still finger fails it,
  * and the first gesture to start cancels the others.
  */
-export async function touch(path: readonly Spot[], { secondFinger = false, interrupted = false }: Touch = {}) {
+export async function touch(path: readonly Spot[], { secondFinger = false, interrupted = false, stillDown = false }: Touch = {}) {
   const [start] = path;
   const end = path[path.length - 1];
   const all = [...handlers.values()].filter((h) => h.config.enabled !== false);
@@ -39,6 +39,7 @@ export async function touch(path: readonly Spot[], { secondFinger = false, inter
         else if (!isPan(h) && waiting(h) && moved > (h.config.maxDist ?? Infinity)) go(h, State.FAILED, at);
       }
     }
+    if (stillDown) return;
     for (const h of all) {
       if (interrupted) { if (waiting(h) || h.state === State.ACTIVE) go(h, State.CANCELLED, end); }
       else if (h.state === State.ACTIVE) go(h, State.END, end);

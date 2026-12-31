@@ -5,10 +5,11 @@ import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
 import { type Hint, LIVES, type Session, findHint, regionsLeft } from '../../engine/session';
-import { feel } from '../../lib/feedback';
+import { feel, warmUp } from '../../lib/feedback';
 import { type Theme, useTheme } from '../../theme';
 import { Icon, Life } from '../../ui/Icon';
 import { Button, IconButton, Popup, Screen, Words } from '../../ui/kit';
+import { motion } from '../../ui/motion';
 import { useProgress } from '../progress';
 import { Board, type Pointer } from './Board';
 import { RuleSigns } from './RuleSigns';
@@ -43,6 +44,9 @@ export function PlayScreen({ slot }: { slot: Slot }) {
     if (kind !== 'start' && kind !== 'redo' && kind !== 'goOn' && kind !== 'restart') feel(kind, theme.sounds, settings);
   }, [session?.turn]);
 
+  useEffect(() => { if (settings.sound) warmUp(theme.sounds); }, [settings.sound, theme.sounds]);
+  const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
+
   const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${slot.n + 1}`) : router.dismissTo('/')), [slot]);
   if (!session) return <Screen>{null}</Screen>;
   const { board, status } = session;
@@ -71,7 +75,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const middle = (
     <View style={{ alignSelf: 'center', marginTop: 4, padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.style === 'blobs' ? colours.tray : undefined }}>
       <Board board={board} cells={session.cells} width={width} event={session.event} pointer={shown && status === 'playing' ? pointerOf(shown, coached || hint?.stage === 'why') : null}
-        patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} />
+        patterns={settings.patterns} still={still} won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} />
     </View>
   );
   const panel = (
@@ -128,7 +132,7 @@ function Left({ session }: { session: Session }) {
 
 function Card({ children }: { children: ReactNode }) {
   const { colours } = useTheme();
-  return <Animated.View entering={FadeInDown.duration(200)} style={{ backgroundColor: colours.card, borderRadius: 24, padding: 16, gap: 12 }}>{children}</Animated.View>;
+  return <Animated.View entering={FadeInDown.duration(motion.card)} style={{ backgroundColor: colours.card, borderRadius: 24, padding: 16, gap: 12 }}>{children}</Animated.View>;
 }
 
 function Tools({ session }: { session: Session }) {
@@ -216,7 +220,7 @@ function Won({ session, seconds, next, day }: { session: Session; seconds: numbe
   const short = useWindowDimensions().height < 720;
   const facts = [day ? [clock(seconds), 'time'] : [session.score, 'points'], ...(session.bestRun > 1 ? [[session.bestRun, 'best run']] : []), ...(!day && streak > 1 ? [[streak, 'levels in a row']] : [])];
   return (
-    <Animated.View entering={FadeIn.duration(260)} style={{ gap: 8, alignItems: 'center', paddingBottom: 4 }}>
+    <Animated.View entering={FadeIn.duration(motion.finish)} style={{ gap: 8, alignItems: 'center', paddingBottom: 4 }}>
       <Words kind="title" live colour={colours.onStage} style={{ textAlign: 'center' }}>{words.won[session.board.seed % words.won.length]}</Words>
       {!short && <Words colour={colours.onStage} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>}
       <View style={{ flexDirection: 'row', gap: 28 }}>
