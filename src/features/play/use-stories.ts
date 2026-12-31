@@ -11,7 +11,7 @@ const { story } = motion;
 /** When the ember is home, when the count goes up, and when nothing of the story moves any more. */
 export const HOME = story.ember + story.flight;
 export const COUNTED = HOME + story.count;
-export const OVER = HOME + story.trail;
+export const OVER = Math.max(HOME + story.trail, story.points + story.read);
 
 /** The successes that are being told, the regions that aren't ticked off yet because their ember is still in the air, and how many the count still leaves out. */
 export function useStories(session: Session | null, { still, sound, vibration }: { still: boolean; sound: boolean; vibration: boolean }) {

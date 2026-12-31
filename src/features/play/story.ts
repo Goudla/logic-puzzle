@@ -91,7 +91,7 @@ export function pointsAt(where: 'over' | 'left' | 'right', cell: number, size: n
   const side = board.width / size;
   const [row, col] = [Math.floor(cell / size), cell % size];
   const [left, top] = [board.x + col * side, board.y + row * side];
-  if (where !== 'over') return { x: where === 'left' ? left - words.width - 4 : left + side + 4, y: top + (side - words.height) / 2 };
+  if (where !== 'over') return { x: where === 'left' ? left - words.width - 7 : left + side + 7, y: top + (side - words.height) / 2 };
   return { x: within(left + side / 2 - words.width / 2, 6, screen.width - words.width - 6), y: row ? top - words.height * 0.92 : top + side * 0.96 };
 }
 

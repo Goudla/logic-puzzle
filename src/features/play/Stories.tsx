@@ -164,9 +164,11 @@ function Ember({ behind, time, stage, few, children }: Play & { behind: number; 
 }
 
 /** What it was worth, at the square where it was earned. */
-function Points({ still, time, stage, children }: Play & { still: boolean; children: React.ReactNode }) {
+function Points({ still, time, stage, few, children }: Play & { still: boolean; children: React.ReactNode }) {
   const style = useAnimatedStyle(() => {
-    const [since, left] = [time.value - story.points, story.points + story.read - time.value];
+    // They stay till the praise says why they were more. With quick pieces they make room for the next ones.
+    const read = few.value ? story.short : story.read;
+    const [since, left] = [time.value - story.points, story.points + read - time.value];
     const { cell, points, room } = stage.value;
     if (since <= 0 || left <= 0 || !cell) return { opacity: 0 };
     const opacity = Math.min(1, since / 90, left / 170);

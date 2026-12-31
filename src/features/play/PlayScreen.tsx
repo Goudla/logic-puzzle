@@ -220,9 +220,11 @@ function useNews(session: Session | null, words: Themed, w: Sentences, /** Prais
   // What is shown is praise, and until when it may not be pushed aside.
   const shown = useRef({ praise: false, until: 0 });
   const last = useRef(0);
+  const counting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const stop = () => {
     due.current.forEach(({ timer }) => clearTimeout(timer));
     clearTimeout(gone.current);
+    clearTimeout(counting.current);
     due.current = [];
     shown.current = { praise: false, until: 0 };
   };
@@ -268,6 +270,9 @@ function useNews(session: Session | null, words: Themed, w: Sentences, /** Prais
       if (right && found) {
         const at = Date.now() + wait;
         praise(found, at);
+        // Its number goes on with the points, because it says why there are more of them.
+        clearTimeout(counting.current);
+        counting.current = setTimeout(() => count(found), wait && motion.story.points + motion.story.more);
         // What is shown goes when the next one comes, so the key never stands empty while an ember is on its way there.
         if (shown.current.praise) hide(Math.max(at, shown.current.until) + 90 - Date.now());
       }

@@ -12,7 +12,7 @@ export const motion = {
    * and an ember flies to the key, where the marker lights and then the count goes up. All in milliseconds. `flight` is how long
    * the ember is in the air, `more` how long after the points what a run adds to them shows, and `count` how long after the marker the count follows.
    */
-  story: { land: 110, burst: 520, ring: 380, points: 190, more: 140, read: 1120, score: 220, roll: 270, inhale: 340, ember: 570, flight: 580, count: 200, trail: 260, praise: 280, face: 300 },
+  story: { land: 110, burst: 520, ring: 380, points: 190, more: 140, read: 1500, short: 1120, score: 220, roll: 270, inhale: 340, ember: 570, flight: 580, count: 200, trail: 260, praise: 280, face: 300 },
   /** The board's border flares up with each piece of a long run, falls back to a low glow within a second, and goes out with a mistake. */
   warm: { rise: 180, hold: 900, fall: 900, cool: 400, /** The flames themselves burn low while the ember flies, so that they don't take the eye from it, and high again with the praise. */ flames: { hold: 240, low: 560, high: 420, fall: 460 } },
   /** One of the five swings of a wrong piece, and how long its face stays before the cross. */

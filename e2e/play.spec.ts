@@ -231,7 +231,7 @@ test('at an easy pace each praise can be read, and the next one takes its place'
   const seen = await page.evaluateHandle(() => {
     const spans: { text: string; since: number; long: number }[] = [];
     const look = () => {
-      const text = document.querySelector('[data-testid="said"]')?.textContent ?? '';
+      const text = document.querySelector('[data-testid="said"]')?.textContent?.replace(/\d+/, '') ?? ''; // Its number goes on in place.
       const last = spans.at(-1);
       if (last?.text === text) last.long = performance.now() - last.since; else spans.push({ text, since: performance.now(), long: 0 });
       requestAnimationFrame(look);
@@ -265,9 +265,11 @@ for (const movement of ['with', 'without'] as const) test(`quick fingers get the
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
   for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 5)) await place(page, c);
-  await expect(page.getByText('5 right in a row')).toBeVisible({ timeout: 5000 });
+  // The one before it may still be on its way out.
+  const said = page.getByTestId('said').last();
+  await expect(said).toContainText('5 right in a row', { timeout: 5000 });
   await page.waitForTimeout(700);
-  await expect(page.getByText('5 right in a row')).toBeVisible();
+  await expect(said).toContainText('5 right in a row');
   await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 4000 });
 });
 
