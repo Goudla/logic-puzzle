@@ -22,7 +22,7 @@ export const MeScreen = () => <Mine key={usePlayers((p) => p.now)} />;
 
 /** Everything that is the player's own: how they look, how far their week is and what they have earned. */
 function Mine() {
-  const { colours, type, shape } = useTheme();
+  const { colours, type, shape, words } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const { list, now, dress } = usePlayers();
   const player = usePlayers(me);
@@ -40,8 +40,8 @@ function Mine() {
       <View style={{ alignItems: 'center', gap: 12, marginTop: 4, marginBottom: 18 }}>
         <Avatar face={player.face} frame={player.frame} size={132} />
         <View>
-          <TextInput value={name} onChangeText={(text) => { setName(text); dress({ name: text }); }} maxLength={14} placeholder="A name, if you like" placeholderTextColor={colours.quiet} accessibilityLabel="Your name, if you like" autoCorrect={false} autoComplete="off" textContentType="none" returnKeyType="done"
-            style={[type.number, { fontSize: 20, minHeight: 50, width: 260, textAlign: 'center', color: colours.ink, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink, borderRadius: 18, paddingHorizontal: 40 }]} />
+          <TextInput maxFontSizeMultiplier={1.5} value={name} onChangeText={(text) => { setName(text); dress({ name: text }); }} maxLength={14} placeholder="A name, if you like" placeholderTextColor={colours.quiet} accessibilityLabel="Your name, if you like" autoCorrect={false} autoComplete="off" textContentType="none" returnKeyType="done"
+            style={[type.number, { fontSize: 20, minHeight: 50, width: Math.min(inside, 260 * Math.min(1.5, Math.max(1, fontScale))), textAlign: 'center', color: colours.ink, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink, borderRadius: 18, paddingHorizontal: 40 }]} />
           <View pointerEvents="none" style={{ position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' }}><Icon name="pencil" size={22} colour={colours.quiet} /></View>
         </View>
       </View>
@@ -55,7 +55,7 @@ function Mine() {
             {[true, false].map((got) => (
               <View key={String(got)} accessibilityRole={kind === 'thing' || !got ? undefined : 'radiogroup'} accessibilityLabel={got ? title : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
                 {some.filter((p) => p.got === got).map((prize) => (
-                  <Tile key={prize.id} prize={prize} size={tile} fresh={fresh.includes(prize.id)} goal={goalOf(prize.goal, deeds)}
+                  <Tile key={prize.id} prize={prize} size={tile} fresh={fresh.includes(prize.id)} goal={goalOf(prize.goal, deeds, words.piece)}
                     worn={kind !== 'thing' && player[kind] === prize.n} wear={kind === 'thing' ? undefined : () => dress({ [kind]: prize.n })} />
                 ))}
               </View>

@@ -5,7 +5,7 @@ import { pack, unpack } from '../../content/pack';
 import type { Prize } from '../../content/prizes';
 import * as game from '../../engine/session';
 import { forget, load, save } from '../../lib/storage';
-import { usePlayers } from '../players/store';
+import { me, usePlayers } from '../players/store';
 import { gained } from '../prizes/earned';
 import { deedsNow, own, useProgress } from '../progress';
 import { SLOW_DOUBLE_TAP, type Spot, twoTaps } from './two-taps';
@@ -31,8 +31,8 @@ const Saved = Snapshot.extend({
 });
 
 /** What finishing a board brought, besides the points. */
-export type Gains = { readonly prizes: readonly Prize[]; readonly contest: { readonly lives: number; readonly times: number } | null };
-const NOTHING: Gains = { prizes: [], contest: null };
+export type Gains = { readonly prizes: readonly Prize[]; readonly contest: { readonly lives: number; readonly times: number } | null; /** The points of a contest that ran out while this board was played. */ readonly ended: number | null };
+const NOTHING: Gains = { prizes: [], contest: null, ended: null };
 
 type Play = {
   slot: Slot | null;
@@ -134,11 +134,12 @@ export const usePlay = create<Play>((set, get) => {
   function finish(slot: Slot, s: game.Session, seconds: number) {
     void forget(placeOf(slot));
     const before = deedsNow();
-    const contest = isNext(slot) ? usePlayers.getState().wonLevel(s.lives, Date.now()) : null;
+    const running = isNext(slot) ? me(usePlayers.getState()).contest : null;
+    const contest = running && usePlayers.getState().wonLevel(s.lives, Date.now());
     useProgress.getState().playedOn(today());
     if (slot.kind === 'level') useProgress.getState().finishLevel(slot.n, s);
     else useProgress.getState().finishDay(slot.date, { seconds, helps: s.helps.hint + s.helps.ruleOut + s.helps.placeOne });
-    set({ gains: { prizes: gained(before, deedsNow()), contest } });
+    set({ gains: { prizes: gained(before, deedsNow()), contest, ended: running && !contest ? running.points : null } });
   }
 });
 

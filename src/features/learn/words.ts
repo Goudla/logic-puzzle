@@ -2,7 +2,7 @@ import type { Step } from '../../content/lesson';
 import type { Theme } from '../../theme';
 
 /** What the character says at each step. Short enough to read at eight. */
-export function stepWords({ says }: Step, { piece, region }: Theme['words']): string {
+export function stepWords({ says }: Step, { piece, region }: Theme['words'], /** Then a double tap is one press, and placing has its own action. */ reader = false): string {
   switch (says) {
     case 'land': return `Each coloured ${region.one} gets one ${piece.one}. Tap the dashed square twice, quickly, to put it there.`;
     case 'region': return `This ${region.one} has its ${piece.one} now, and it wants no other. Tap its other square to cross it out.`;
@@ -11,7 +11,8 @@ export function stepWords({ says }: Step, { piece, region }: Theme['words']): st
     case 'touch': return `Two ${piece.many} never touch, not even at a corner. Cross out these too.`;
     case 'left': return `Look, only one square is left in this ${region.one}! Tap it twice.`;
     case 'drag': return `The new ${piece.one} blocks three more: two below it, and one at its corner. Slide your finger over them.`;
-    case 'rest': return `Your turn! Two more ${piece.many} need a place. Tap a square twice to put one there.`;
+    case 'rest': if (reader) return `Your turn! Two more ${piece.many} need a place. A double tap crosses a square out. To put a ${piece.one} there, use the action Place a ${piece.one}.`;
+      return `Your turn! Two more ${piece.many} need a place. Tap a square twice to put one there.`;
     case 'fresh': return `A new map, all yours. Find a place for every ${piece.one}. If you get stuck, press Hint.`;
   }
 }

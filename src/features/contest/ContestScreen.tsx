@@ -51,9 +51,9 @@ export function ContestScreen() {
               <Words kind="heading">{over === null ? 'How many points in 24 hours?' : 'Another go?'}</Words>
               <Words>{`Win levels. Each ${words.life} left is a point.`}</Words>
               <Sum />
-              <Ladder at={1} />
-              <Words>{`Win: up a step. Run out of ${words.lives} or start again: down a step.`}</Words>
-              <Words kind="small" colour={colours.quiet}>It goes on at night. That’s OK, start a new one any time.</Words>
+              <View accessible accessibilityLabel={`Each win makes a ${words.life} worth more, from times 1 up to times ${MOST}`}><Ladder at={1} /></View>
+              <Words>{`Win a level, and each ${words.life} is worth more next time. Run out or start again, and it is worth less.`}</Words>
+              <Words kind="small" colour={colours.quiet}>The clock keeps running while you sleep. You can start a new contest any time.</Words>
               <Button label="Start my 24 hours" onPress={() => { startContest(Date.now()); play(); }} style={{ marginTop: 6 }} />
             </>
           )}

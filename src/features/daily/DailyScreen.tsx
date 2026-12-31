@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { dailyBoard, today } from '../../content/boards';
 import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
+import { Banner } from '../../ui/Banner';
 import { Button, Card, Header, IconButton, Screen, Words } from '../../ui/kit';
 import { useNow } from '../../ui/use-now';
 import { clock, dateOf } from '../play/clock';
@@ -13,13 +15,16 @@ import { before, daysIn, doneIn, hasMonth, isOpen, monthOf, step } from './month
 const levelNames = ['', 'starter', 'easy', 'medium', 'tricky', 'fierce'];
 
 export function DailyScreen() {
-  const days = useProgress((p) => p.days);
+  const { days, settings: { lessMovement } } = useProgress();
   // After midnight it is another day, also for a screen that stayed open.
   const now = today(new Date(useNow()));
   const board = dailyBoard(now);
   const times = Object.values(days).map((d) => d.seconds);
+  const { height } = useWindowDimensions();
+  const still = useReducedMotion() || lessMovement;
   return (
     <Screen scroll top={<Header title="Daily boards" back={() => router.dismissTo('/')} />}>
+      {height > 700 && <View style={{ marginTop: 8 }}><Banner mood={days[now] ? 'happy' : 'calm'} still={still} /></View>}
       <Card style={{ marginTop: 12 }}>
         <Words kind="title">{dateOf(now, { weekday: 'long', day: 'numeric', month: 'long' })}</Words>
         <Words>{board ? `${board.size} by ${board.size}, ${levelNames[board.level]}. Everyone gets the same one.` : 'An update has more daily boards. Levels never run out.'}</Words>

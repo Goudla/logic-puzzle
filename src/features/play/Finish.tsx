@@ -28,11 +28,11 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const { width, height, fontScale } = useWindowDimensions();
   const { streak, days } = useProgress();
   const theme = useTheme();
-  const { prizes, contest } = usePlay((p) => p.gains);
+  const { prizes, contest, ended } = usePlay((p) => p.gains);
   const won = prizes.flatMap((p) => { const drawn = drawnAs(theme, p); return drawn ? [{ ...drawn, kind: p.kind }] : []; });
   useEffect(() => {
-    say([contest && contestPoints(contest.lives * contest.times), ...won.map((p) => `${newOne[p.kind]} ${p.name}`)].filter(Boolean).join('. '));
-  }, [prizes, contest]);
+    say([contest && contestPoints(contest.lives * contest.times), ended !== null && timesUp(ended), ...won.map((p) => `${newOne[p.kind]} ${p.name}`)].filter(Boolean).join('. '));
+  }, [prizes, contest, ended]);
   const day = slot.kind === 'day';
   const ending = endingOf(session);
   const mood = useComeback(ending === 'again' && !still);
@@ -44,7 +44,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
   const onward = <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />;
-  const gains = <>{contest && <Points {...contest} ink={ink} />}{!!won.length && <Won all={won} ink={ink} />}</>;
+  const gains = <>{contest && <Points {...contest} ink={ink} />}{ended !== null && <Words colour={ink} style={{ textAlign: 'center', marginTop: 6 }}>{timesUp(ended)}</Words>}{!!won.length && <Won all={won} ink={ink} />}</>;
   const page = (
     <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 14 }}>
       {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label="Home" onPress={home} /></View>}
@@ -53,8 +53,9 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
         {flawless(session) && <Crowd count={Math.min(session.board.size, 6)} still={still} />}
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Words kind="number" colour={ink}>{day ? 'Daily done!' : `Level ${slot.n} done!`}</Words>
-          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
-          <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>
+          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: tight ? 34 : 40, lineHeight: tight ? 40 : 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
+          {/* Where there is little room, what the level was worth says enough. */}
+          {!(tight && contest) && <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>}
           {/* What is new comes first where the rest has to be scrolled to. */}
           {tight && gains}
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 }}>
@@ -83,6 +84,8 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
 }
 
 const contestPoints = (n: number) => `${n} contest ${n === 1 ? 'point' : 'points'}`;
+/** The day ran out while this level was being played. */
+const timesUp = (n: number) => `Time’s up! Your contest ended with ${n} ${n === 1 ? 'point' : 'points'}.`;
 
 /** What the level was worth in the contest, worked out in front of you. */
 function Points({ lives, times, ink }: { lives: number; times: number; ink: string }) {

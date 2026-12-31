@@ -91,6 +91,23 @@ test('a contest that ran out while nobody looked is told once, and then a new on
   expect(me(players()).over).toBeNull();
 });
 
+test('a contest that ran out during a level says so on the finish', async () => {
+  const at = useProgress.getState().level;
+  usePlayers.getState().startContest(Date.now() - 25 * 3_600_000);
+  await usePlay.getState().open({ kind: 'level', n: at }, 9);
+  usePlayers.setState({ list: usePlayers.getState().list.map((p) => ({ ...p, contest: p.contest && { ...p.contest, points: 4 } })) });
+  while (usePlay.getState().session!.status === 'playing') usePlay.getState().placeOne();
+  expect(usePlay.getState().gains).toMatchObject({ contest: null, ended: 4 });
+});
+
+test('a day keeps the fastest go at it', () => {
+  const { finishDay } = useProgress.getState();
+  finishDay('2027-01-02', { seconds: 300, helps: 0 });
+  finishDay('2027-01-02', { seconds: 40, helps: 1 });
+  finishDay('2027-01-02', { seconds: 90, helps: 0 });
+  expect(useProgress.getState().days['2027-01-02']).toEqual({ seconds: 40, helps: 1 });
+});
+
 test('removing a player takes away what was kept for them and nothing else, and never the last one', async () => {
   usePlayers.getState().remove('2');
   // The one who stays keeps their number.

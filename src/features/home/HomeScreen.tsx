@@ -14,6 +14,7 @@ import { clock } from '../play/clock';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { Week, useWeek } from '../prizes/Week';
+import { WEEK } from '../prizes/earned';
 import { giftOf } from '../prizes/earned';
 import { usePrizes } from '../prizes/use-prizes';
 import { useProgress } from '../progress';
@@ -36,7 +37,7 @@ export function HomeScreen() {
   const now = useNow();
   const inContest = !!player.contest && isOn(player.contest, now);
   const fresh = shown.some((p) => p.fresh);
-  const { left } = useWeek();
+  const { done, left } = useWeek();
   // After the last gift a full week is its own reward.
   const gift = left ? `${left} ${left === 1 ? 'day' : 'days'} to a ${giftOf(deeds.weeks) ? 'gift' : 'full week'}` : 'Your week is full!';
   const hard = levelIsHard(level);
@@ -59,8 +60,9 @@ export function HomeScreen() {
           </Pressable>
         ) : <View style={{ width: 48 }} />}
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
-          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={gift} />}
-          {(level > WEEK_FROM || !!name) && <Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words>}
+          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${done} of ${WEEK} days done. ${gift}`} />}
+          {/* The path and the face have already said this to a screen reader. */}
+          {(level > WEEK_FROM || !!name) && <View aria-hidden><Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words></View>}
         </View>
         <IconButton icon="settings" label="Settings" own onPress={() => go('/settings')} />
       </View>

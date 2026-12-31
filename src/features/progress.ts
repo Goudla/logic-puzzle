@@ -70,7 +70,8 @@ export const useProgress = create<Progress>((set, get) => {
       keep({ seenRules: true, level: level + 1, score: now.score + score, streak, bestStreak: Math.max(streak, now.bestStreak), run, bestRun: Math.max(bestRun, now.bestRun) });
     },
     loseStreak: () => keep({ streak: 0 }),
-    finishDay: (date, result) => { if (!get().days[date]) keep({ days: { ...get().days, [date]: result } }); },
+    // The fastest go at a day is the one that counts.
+    finishDay: (date, result) => { const had = get().days[date]; if (!had || result.seconds < had.seconds) keep({ days: { ...get().days, [date]: result } }); },
     playedOn: (date) => { if (!get().played.includes(date)) keep({ played: [...get().played, date] }); },
     see: (ids) => { const more = ids.filter((id) => !get().seen.includes(id)); if (more.length) keep({ seen: [...get().seen, ...more] }); },
     change: (settings) => keep({ settings: { ...get().settings, ...settings } }),
