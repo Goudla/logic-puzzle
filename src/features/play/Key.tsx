@@ -44,7 +44,7 @@ export function Key({ session, waiting, uncounted, places, still, news, broken =
         </View>
         </Animated.View>
         {/* Praise covers what everybody knows by now, and never what was just found. */}
-        {news && !news.sad && <Said key={news.title + news.more} news={news} still={still} undo={undo} />}
+        {news && !news.sad && <Said key={news.title} news={news} still={still} undo={undo} />}
       </View>
       <View style={{ alignSelf: 'stretch', width: shape.edge ? 2 : 1, marginVertical: 7, borderRadius: 1, backgroundColor: colours.line }} />
       <View style={{ width: SIDE, alignSelf: 'stretch', justifyContent: 'center' }}>
@@ -143,6 +143,11 @@ function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: N
   // Praise pops in. A mistake comes quietly.
   const size = useSharedValue(sad || still ? 1 : 0.88);
   useEffect(() => { size.value = withDelay(motion.leave, withSequence(withTiming(sad || still ? 1 : 1.03, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 140 }))); }, [size, sad, still]);
+  const before = useRef(more);
+  useEffect(() => {
+    if (more !== before.current && !still) size.value = withSequence(withTiming(1.03, { duration: 70 }), withTiming(1, { duration: 110 }));
+    before.current = more;
+  }, [more, still, size]);
   const popping = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
   const ink = sad || fiery ? colours.key : colours.onAction;
   return (

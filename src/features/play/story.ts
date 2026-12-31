@@ -50,13 +50,11 @@ const WAYS = [0.25, 0.02].flatMap((up) => [1, -1, 1.7, -1.7, 2.4, -2.4].map((wid
  * From a piece's mouth, up into the air, and into its marker from below, so that it crosses no other marker beside it. It never leaves the screen,
  * and it goes round what has to be seen: of all its ways it takes the one that covers least of `avoid`, and then the one that bends.
  */
-export function flightOf(mouth: Point, marker: Box, screen: { readonly width: number; readonly height: number }, avoid: readonly Box[] = []): { readonly flight: Flight; readonly cost: number } {
+export function flightOf(mouth: Point, marker: Box, screen: { readonly width: number; readonly height: number }, avoid: readonly Box[] = [], /** How far beside the mouth it leaves. */ aside = 0): { readonly flight: Flight; readonly cost: number } {
   const to = middleOf(marker);
   const [dx, dy] = [to.x - mouth.x, to.y - mouth.y];
   const far = Math.max(1, Math.hypot(dx, dy));
   const bend = Math.max(34, far * 0.24);
-  // It leaves from the corner of the mouth, so that the ember doesn't hang in the piece's face.
-  const aside = 15;
   const lift = Math.max(20, far * 0.08);
   // It starts slowly, so what it covers first it covers longest.
   const ways = WAYS.map(({ wide, up: soon }) => {
@@ -93,7 +91,7 @@ export function pointsAt(where: 'over' | 'left' | 'right', cell: number, size: n
   const side = board.width / size;
   const [row, col] = [Math.floor(cell / size), cell % size];
   const [left, top] = [board.x + col * side, board.y + row * side];
-  if (where !== 'over') return { x: where === 'left' ? left - words.width : left + side, y: top + (side - words.height) / 2 };
+  if (where !== 'over') return { x: where === 'left' ? left - words.width - 4 : left + side + 4, y: top + (side - words.height) / 2 };
   return { x: within(left + side / 2 - words.width / 2, 6, screen.width - words.width - 6), y: row ? top - words.height * 0.92 : top + side * 0.96 };
 }
 
@@ -106,11 +104,12 @@ export function plan(cell: number, others: readonly number[], size: number, boar
   const middle = (i: number): Point => ({ x: board.x + ((i % size) + 0.5) * side, y: board.y + (Math.floor(i / size) + 0.5) * side });
   const pieces = others.map(middle).map(({ x, y }): Box => wider({ x, y, width: 0, height: 0 }, side * 0.42));
   const { x, y } = middle(cell);
+  // It leaves beside the face, so that nobody misses the blowing.
   const all = (['over', 'left', 'right'] as const).flatMap((where) => {
     const points = pointsAt(where, cell, size, board, screen, words);
     if (points.x < 4 || points.x + words.width > screen.width - 4) return [];
     const box = { ...points, ...words };
-    const way = marker && flightOf({ x, y: y + side * 0.24 }, marker, screen, [wider(box, 12), ...pieces.map((piece) => wider(piece, side * 0.1))]);
+    const way = marker && flightOf({ x, y: y + side * 0.24 }, marker, screen, [wider(box, 12), ...pieces.map((piece) => wider(piece, side * 0.1))], side * 0.4);
     return [{ points, left: where === 'left', flight: way && way.flight, cost: (way?.cost ?? 0) + (where === 'over' ? 0 : 7) + pieces.filter((piece) => meet(piece, box)).length * 14 }];
   });
   return all.reduce((best, one) => (one.cost < best.cost ? one : best));

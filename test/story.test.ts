@@ -63,8 +63,7 @@ test.each(screens)('on a screen of %i by %i every ember leaves its square, bends
         const key = beside ? { x: box.x + wide + 150, y: 90 } : { x: width - 150, y: 110 };
         const marker = { x: key.x + (r % columns) * 26, y: key.y + Math.floor(r / columns) * 26, width: 23, height: 23 };
         const { flight } = flightOf(mouth, marker, { width, height });
-        expect(Math.abs(at(flight, 0).x - mouth.x)).toBeLessThan(16);
-        expect(at(flight, 0).y).toBe(mouth.y);
+        expect(at(flight, 0)).toEqual(mouth);
         const end = at(flight, 1);
         expect([end.x, end.y]).toEqual([marker.x + 11.5, marker.y + 11.5]);
         const way = Array.from({ length: 21 }, (_, k) => at(flight, k / 20));

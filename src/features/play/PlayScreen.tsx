@@ -231,16 +231,18 @@ function useNews(session: Session | null, words: Themed, w: Sentences, /** Prais
     gone.current = setTimeout(() => { setNews(null); shown.current.praise = false; }, after);
   };
   const show = (what: News, long: number) => { setNews(what); hide(long); };
+  // Praise that is up keeps its word, and its number goes on.
+  const count = ({ more }: News) => { if (shown.current.praise) setNews((now) => now && !now.grand ? { ...now, more } : now); };
   const praise = (what: News, at: number) => {
     const timer = setTimeout(() => {
       due.current = due.current.filter((d) => d.timer !== timer);
       const next = due.current.some((d) => d.at >= at);
       // What is shown has its time to be read. After that the newest one comes, and what lay between is let go.
-      if (at < shown.current.until) { if (!next) praise(what, shown.current.until); return; }
+      if (at < shown.current.until) { if (next) count(what); else praise(what, shown.current.until); return; }
       // With quick fingers the next one is so near that this one couldn't be read. The big one always has its time.
       const soon = due.current.some((d) => d.at >= at && d.at - at < motion.praise.least);
-      if (soon && !what.grand && at - last.current < motion.praise.patience) return;
-      shown.current = { praise: true, until: at + (what.grand ? motion.cheer * 0.8 : motion.praise.short) };
+      if (soon && !what.grand && at - last.current < motion.praise.patience) return count(what);
+      shown.current = { praise: true, until: at + (what.grand ? motion.cheer * 0.8 : wait ? motion.praise.short : motion.praise.least) };
       last.current = at;
       show(what, what.grand ? motion.cheer * 1.6 : motion.cheer);
     }, Math.max(0, at - Date.now()));

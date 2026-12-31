@@ -38,7 +38,7 @@ export function Rolling({ value, wait = story.score, roll = story.roll, still, c
     before.current = value;
     setWarm(false);
     if (!up || still) return;
-    const timers = [setTimeout(() => setWarm(true), wait), setTimeout(() => setWarm(false), wait + roll + 280)];
+    const timers = [setTimeout(() => setWarm(true), wait), setTimeout(() => setWarm(false), wait + roll + 420)];
     return () => timers.forEach(clearTimeout);
   }, [value, wait, roll, still]);
   const giving = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));

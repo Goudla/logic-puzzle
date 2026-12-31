@@ -23,9 +23,9 @@ type Colour = 'action' | 'life';
 /** Rings round the edge, the innermost first, each a little wider than the one before. More heat brings in more of them: it grows wider and never fades into the sea. */
 const RINGS: readonly { readonly wide: number; readonly colour: Colour; /** The heat at which it begins to show, and at which it is all there. */ readonly from: number; readonly to: number }[] = [
   { wide: 19, colour: 'action', from: 0, to: 0.5 },
-  { wide: 24, colour: 'action', from: 0.5, to: 1 },
-  { wide: 31, colour: 'life', from: 1, to: 2 },
-  { wide: 40, colour: 'life', from: 2, to: 3 },
+  { wide: 28, colour: 'action', from: 0.5, to: 1 },
+  { wide: 34, colour: 'life', from: 1, to: 2 },
+  { wide: 42, colour: 'life', from: 2, to: 3 },
 ];
 /** High when the piece lands, low while its ember flies, and high again when the praise for it comes. */
 const { flames } = warm;
@@ -101,14 +101,14 @@ const Fire = memo(function Fire({ burn, time, width }: { burn: SharedValue<numbe
   const { colours, life } = useTheme();
   const count = Math.round(width / 38);
   const all = [
-    ...Array.from({ length: count }, (_, i) => ({ x: ((i + 0.5) / count) * width + (spread(i, 0.31) - 0.5) * 20, y: width + 15, lean: 0 })),
-    ...[0.14, 0.38, 0.62, 0.86].flatMap((y, i) => [{ x: 8, y: (y + spread(i, 0.31) * 0.07) * width, lean: -14 }, { x: width - 8, y: (y + spread(i, 0.61) * 0.07) * width, lean: 14 }]),
+    ...Array.from({ length: count }, (_, i) => ({ x: ((i + 0.5) / count) * width + (spread(i, 0.31) - 0.5) * 20, y: width + 15, lean: 0, small: 1 })),
+    ...[0.14, 0.38, 0.62, 0.86].flatMap((y, i) => [{ x: 3, y: (y + spread(i, 0.31) * 0.07) * width, lean: -14, small: 0.78 }, { x: width - 3, y: (y + spread(i, 0.61) * 0.07) * width, lean: 14, small: 0.78 }]),
   ];
   return <View pointerEvents="none" aria-hidden testID="flames">{all.map((f, i) => <Flame key={i} i={i} {...f} burn={burn} time={time}><Life path={life} full size={FLAME} colour={i % 3 === 1 ? colours.action : colours.life} edge={colours.ink} /></Flame>)}</View>;
 });
 
-function Flame({ i, x, y, lean, burn, time, children }: { i: number; x: number; y: number; lean: number; burn: SharedValue<number>; time: SharedValue<number>; children: ReactNode }) {
-  const [phase, tall] = [spread(i) * 6.28, 0.6 + spread(i, 0.43) * 0.7];
+function Flame({ i, x, y, lean, small, burn, time, children }: { i: number; x: number; y: number; lean: number; small: number; burn: SharedValue<number>; time: SharedValue<number>; children: ReactNode }) {
+  const [phase, tall] = [spread(i) * 6.28, (0.6 + spread(i, 0.43) * 0.7) * small];
   const style = useAnimatedStyle(() => {
     const hot = burn.value / BURNS;
     const lick = Math.sin(time.value / 90 + phase);
