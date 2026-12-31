@@ -72,7 +72,7 @@ test('new things on the home screen come one at a time', async () => {
     await far({ level });
     const view = await renderRouter('./src/app', { initialUrl: '/' });
     await screen.findByRole('button', { name: /^Play/ });
-    seen.push([level, [!!screen.queryByLabelText(/days? to a gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
+    seen.push([level, [!!screen.queryByLabelText(/days? to the treasure/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
     await view.unmount();
   }
   expect(seen).toEqual([[1, [false, false, false, false]], [3, [true, false, false, false]], [4, [true, true, false, false]], [11, [true, true, true, false]], [14, [true, true, true, true]]]);
@@ -105,7 +105,7 @@ test('a contest starts on a press and says what the table holds', async () => {
   expect(await screen.findByText(/Nobody else is in it/)).toBeTruthy();
   expect(usePlayers.getState().list[0].contest).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Start my 24 hours' }));
-  expect(usePlayers.getState().list[0].contest).toMatchObject({ points: 0, times: 1 });
+  expect(usePlayers.getState().list[0].contest).toMatchObject({ points: 0, grown: 0 });
   expect(await screen.findByRole('header', { name: /^Level 20/ })).toBeTruthy();
 });
 

@@ -18,11 +18,12 @@ import { Week, useWeek } from '../prizes/Week';
 import { WEEK } from '../prizes/earned';
 import { giftOf } from '../prizes/earned';
 import { usePrizes } from '../prizes/use-prizes';
-import { useProgress } from '../progress';
+import { aheadOf, useProgress } from '../progress';
 
 /** New things come one at a time: the week's path after this level, and the player's own page after that one. */
 const WEEK_FROM = 2;
 const ME_FROM = 3;
+const FACE = 72;
 
 export function HomeScreen() {
   const { words, Scene, colours, type } = useTheme();
@@ -30,6 +31,7 @@ export function HomeScreen() {
   const { top } = useSafeAreaInsets();
   const [free, setFree] = useState({ top: 0, height: 0 });
   const { level, settings, seenRules } = useProgress();
+  const ahead = useProgress(aheadOf);
   const player = usePlayers(me);
   const { list } = usePlayers();
   const { w } = useWords();
@@ -41,8 +43,8 @@ export function HomeScreen() {
   const fresh = shown.some((p) => p.fresh);
   const { done, left } = useWeek();
   // After the last gift a full week is its own reward.
-  const gift = left ? (giftOf(deeds.weeks) ? w.main.toGift(left) : w.main.toWeek(left)) : w.main.weekFull;
-  const hard = levelIsHard(level);
+  const gift = left ? (giftOf(deeds.weeks) ? words.week.to(left) : w.main.toWeek(left)) : giftOf(deeds.weeks - 1) ? words.week.got : w.main.weekFull;
+  const hard = levelIsHard(level + ahead);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
   const still = useLessMotion() || settings.lessMovement || covered;
@@ -53,18 +55,13 @@ export function HomeScreen() {
     return () => clearTimeout(timer);
   }, [poked]);
   return (
-    <Screen colour={colours.stage} behind={free.height > 0 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} />}>
+    <Screen colour={colours.stage} behind={free.height > 60 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {level > ME_FROM || list.length > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={[w.main.you, name, fresh && w.main.somethingNew].filter(Boolean).join(', ')} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
-            <Avatar face={player.face} frame={player.frame} size={56} />
-            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>{w.fresh}</Words></View></View>}
-          </Pressable>
-        ) : <View style={{ width: 48 }} />}
+        <View style={{ width: 56 }} />
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
-          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${w.main.weekDone(done, WEEK)} ${gift}`} />}
-          {/* The path and the face have already said this to a screen reader. */}
-          {(level > WEEK_FROM || !!name) && <View aria-hidden><Words kind="small" maxScale={1.4} oneLine colour={colours.onStage}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words></View>}
+          {level > WEEK_FROM && <Week width={Math.min(height < 420 ? 220 : 300, Math.min(width, 700) - 32 - 56 * 2 - 16)} line={colours.onStage} label={`${w.main.weekDone(done, WEEK)} ${gift}`} />}
+          {/* The path has already said this to a screen reader. */}
+          {level > WEEK_FROM && <View aria-hidden><Words kind="small" maxScale={1.4} oneLine colour={colours.onStage}>{gift}</Words></View>}
         </View>
         <IconButton icon="settings" label={w.settings} own onPress={() => go('/settings')} />
       </View>
@@ -72,7 +69,17 @@ export function HomeScreen() {
       <Lettering size={height < 680 ? 42 : 56}>{words.title}</Lettering>
       <Pressable accessible={false} onPress={() => setPoked(true)} onLayout={({ nativeEvent: { layout } }) => setFree({ top: layout.y, height: layout.height })} style={{ flex: 1 }} />
       <Panel style={{ gap: 12 }}>
-        <Button big label={w.play} tag={hard ? w.hard : undefined} about={inContest ? w.main.forContest(level) : w.level(level)} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          {/* Beside the button that starts the game, because it says whose game that is. */}
+          {(level > ME_FROM || list.length > 1) && (
+            <Pressable accessibilityRole="button" accessibilityLabel={[w.main.you, name, fresh && w.main.somethingNew].filter(Boolean).join(', ')} onPress={() => go('/me')} style={({ pressed }) => ({ width: FACE, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
+              <Avatar face={player.face} frame={player.frame} size={FACE} />
+              <Words kind="small" maxScale={1.2} style={{ marginTop: -2, textAlign: 'center' }}>{name || w.main.you}</Words>
+              {fresh && <View style={{ position: 'absolute', left: -4, right: -4, top: -8, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>{w.fresh}</Words></View></View>}
+            </Pressable>
+          )}
+          <Button big label={w.play} style={{ flex: 1 }} tag={hard ? w.hard : undefined} about={inContest ? w.main.forContest(level) : w.level(level)} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
+        </View>
         <Extras level={level} />
       </Panel>
     </Screen>
@@ -91,7 +98,7 @@ function Extras({ level }: { level: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <Button big quiet off={!open} icon={open ? undefined : 'lock'} label={w.main.daily} about={!open ? w.main.dailyFrom(DAILY_FROM) : done ? w.main.dailyDone(clock(done.seconds)) : w.main.dailyNew} onPress={() => go('/daily')} style={{ flex: 1 }} />
-      {both && <Button big quiet label={w.main.contest} about={(contest && !on) || over !== null ? w.main.timeUp : on ? w.left(w.hours(Math.floor(time / 60), time % 60)) : w.main.contestIdle} onPress={() => go('/contest')} style={{ flex: 1 }} />}
+      {both && <Button big quiet label={w.main.contest} about={(contest && !on) || over !== null ? w.main.timeUp : on ? w.left(time < 60 ? w.hours(0, time) : w.hours(Math.floor(time / 60), 0)) : w.main.contestIdle} onPress={() => go('/contest')} style={{ flex: 1 }} />}
     </View>
   );
 }

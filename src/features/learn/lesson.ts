@@ -35,8 +35,8 @@ export function next(l: Lesson): Lesson | null {
   return l.board + 1 < lesson.length ? { ...begin(), board: l.board + 1, session: start(lesson[l.board + 1].board) } : null;
 }
 
-/** Takes a wrong try back. */
-export const forgive = (l: Lesson): Lesson => (l.slip ? { ...l, session: undo(l.session), slip: false } : l);
+/** Takes a wrong try back, as often as it takes. */
+export const forgive = (l: Lesson): Lesson => (l.slip ? { ...l, session: undo({ ...l.session, undos: 1 }), slip: false } : l);
 
 const stray = (l: Lesson): Lesson => ({ ...l, half: false, astray: l.astray + 1 });
 

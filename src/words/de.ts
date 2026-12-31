@@ -15,7 +15,6 @@ export const de: Sentences = {
   main: {
     you: 'Du', somethingNew: 'etwas Neues',
     weekDone: (n, all) => `${n} von ${all} Tagen geschafft.`,
-    toGift: (days) => `Geschenk in ${days} ${days === 1 ? 'Tag' : 'Tagen'}`,
     toWeek: (days) => `Volle Woche in ${days} ${days === 1 ? 'Tag' : 'Tagen'}`,
     weekFull: 'Deine Woche ist voll!',
     forContest: (n) => `Level ${n}, zählt im Wettkampf`,
@@ -45,14 +44,14 @@ export const de: Sentences = {
     score: 'Punkte', daily: 'Täglich', level: 'Level', aHardOne: 'ein schweres', hardLevel: 'Schweres Level',
     livesLeft: (n) => `Leben: ${n}.`, livesOf: (n, all) => `Leben: ${n} von ${all}`,
     rules: 'Die Regeln.', broken: (rules) => `Gerade verletzt: ${rules}.`, toDo: (lands) => `Es fehlen: ${lands}`, nothing: 'keine',
-    notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück',
+    notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück', nothingToUndo: 'Nichts zum Zurücknehmen', undosUsed: 'Beide sind schon benutzt',
     runOf: (n) => `${n} richtig in Folge`, noMistakes: 'ohne Fehler', allCrossed: 'Alles durchgestrichen', oneCrossed: 'Hier ist alles klar',
     goOn: 'Weiter', keepGoing: 'Weiter', sameBoard: 'Gleiche Karte', startAgain: 'Von vorn', emptyBoard: 'Leere Karte',
-    clears: 'Die ganze Karte wird leer.', price: (now, was) => `Dein nächster Sieg im Wettkampf zählt ×${now}, nicht ×${was}.`, clearIt: 'Ja, leeren', keepPlaying: 'Weiterspielen',
+    clears: 'Die ganze Karte wird leer.', clearIt: 'Ja, leeren', keepPlaying: 'Weiterspielen',
   },
 
   helpers: {
-    undo: 'Zurück', ruleOut: 'Streich 3', placeOne: 'Zeig eins', from: (name, n) => `${name}, ab Level ${n}`,
+    undo: 'Zurück', undosLeft: (n) => `Fehler, die du noch zurücknehmen kannst: ${n}.`, ruleOut: 'Streich 3', placeOne: 'Zeig eins', from: (name, n) => `${name}, ab Level ${n}`,
     lessons: { ruleOut: 'Neu! „Streich 3“ streicht drei falsche Felder für dich durch. Probier es aus.', placeOne: 'Neu! „Zeig eins“ zeigt dir ein richtiges Feld. Probier es aus.', hint: 'Neu! „Tipp“ zeigt den nächsten Schritt und sagt, warum. Probier es aus.' },
     clear: (n) => (n === 1 ? 'Kreuz löschen' : 'Kreuze löschen'), cross: () => 'Durchstreichen',
     wrongCrosses: (n) => (n === 1 ? 'Dieses Kreuz ist an der falschen Stelle.' : `Diese ${n} Kreuze sind an der falschen Stelle.`),
@@ -62,9 +61,10 @@ export const de: Sentences = {
     dailyDone: 'Tagesrätsel geschafft!', levelDone: (n) => `Level ${n} geschafft!`, next: 'Nächstes Level',
     time: 'deine Zeit', best: 'deine beste', daysIn: (month) => `Tage im ${month}`, score: 'Punkte', inARow: 'richtig in Folge', levels: 'Level in Folge',
     contestPoints: (n) => (n === 1 ? 'Punkt im Wettkampf' : 'Punkte im Wettkampf'),
-    soFar: (n) => `${n} ${n === 1 ? 'Punkt' : 'Punkte'} bis jetzt`, bestYet: 'Dein bester Wettkampf!',
+    soFar: (n) => `Wettkampf bis jetzt: ${n} ${n === 1 ? 'Punkt' : 'Punkte'}`, bestYet: 'Dein bester Wettkampf!',
     timeUp: (n) => `Zeit ist um! Dein Wettkampf endet mit ${n} ${n === 1 ? 'Punkt' : 'Punkten'}.`,
     newOne: { face: 'Ein neues Gesicht!', frame: 'Ein neuer Rahmen!', thing: 'Neu auf deiner Karte!' }, newOnes: 'Neue Sachen!',
+    bigger: { why: (n) => `${n} Level ohne Hilfe und ohne Fehler!`, ask: 'Willst du ab jetzt größere, kniffligere Rätsel? In den Einstellungen kannst du zurück.', yes: 'Ja, größere', no: 'Weiter wie bisher' },
     todayShort: 'Heute', yourDays: 'Deine Tage. Kürzer ist schneller.', times: (all) => `Deine Zeiten. ${all}`, first: 'Dein erstes. Beim nächsten kannst du deine Zeit schlagen.',
   },
 
@@ -82,13 +82,13 @@ export const de: Sentences = {
   },
 
   you: {
-    title: 'Du', players: 'Spieler', name: 'Ein Name, wenn du magst', nameLabel: 'Dein Name, wenn du magst',
+    title: 'Du', players: 'Spieler', name: 'Dein Name?', nameLabel: 'Dein Name, wenn du magst',
     faces: 'Gesichter', frames: 'Rahmen', things: 'Auf deiner Karte', earned: 'Alles hier bekommst du durchs Spielen, und es bleibt deins. Nichts davon kostet Geld.',
     newOne: { face: 'Ein neues Gesicht', frame: 'Ein neuer Rahmen', thing: 'Für deine Karte' }, isNew: 'neu',
     notYet: (name, todo, have, need) => `${name}, noch nicht. ${todo}: ${have} von ${need}`,
     fullWeek: 'Eine volle Woche!', nextWeek: 'Die nächste beginnt, wenn du wieder spielst.', week: (n, all) => `${n} von ${all} Tagen`,
     todayDone: 'Heute ist geschafft.', playToday: 'Schaff heute ein Rätsel.',
-    moreForGift: (n) => (n === 1 ? 'Noch ein Tag bis zu diesem Geschenk.' : `Noch ${n} Tage bis zu diesem Geschenk.`), moreForWeek: (n) => (n === 1 ? 'Noch ein Tag bis zur vollen Woche.' : `Noch ${n} Tage bis zur vollen Woche.`),
+    moreForWeek: (n) => (n === 1 ? 'Noch ein Tag bis zur vollen Woche.' : `Noch ${n} Tage bis zur vollen Woche.`),
     missed: 'Einen Tag verpasst? Deine Häkchen bleiben.',
     goals: {
       levels: (n) => `Gewinne ${n} Level`, weeks: (n) => (n === 1 ? 'Mach eine Woche voll' : `Mach ${n} Wochen voll`), dailies: (n) => `Schaff ${n} tägliche Rätsel`, contest: (n) => `Hol ${n} Punkte in einem Wettkampf`,
@@ -103,7 +103,7 @@ export const de: Sentences = {
 
   options: {
     music: 'Musik', sound: 'Geräusche', vibration: 'Vibration', patterns: 'Muster auf den Farben', patternsAbout: 'Hilft, wenn Farben ähnlich aussehen.', noteAround: 'Für mich durchstreichen', noteAroundAbout: 'Streicht blockierte Felder durch.',
-    lessMovement: 'Weniger Bewegung', slowTaps: 'Langsamer doppelt tippen', slowTapsAbout: 'Mehr Zeit für das zweite Tippen.',
+    lessMovement: 'Weniger Bewegung', slowTaps: 'Langsamer doppelt tippen', slowTapsAbout: 'Mehr Zeit für das zweite Tippen.', bigger: 'Größere Rätsel', biggerAbout: 'Ausschalten bringt die üblichen zurück. Ein angefangenes Rätsel bleibt.',
     language: 'Sprache', asPhone: 'Wie auf diesem Gerät', grownUps: 'Für Erwachsene',
     private: 'Keine Werbung, keine Konten, keine Datensammlung. Alles bleibt auf diesem Gerät, außer ein Erwachsener teilt es.',
     over: 'Ganz neu anfangen', overAsk: 'Ganz neu anfangen?', overAbout: (name) => `${name} beginnt wieder bei Level 1. Alle täglichen Ergebnisse, Wettkämpfe und Sachen von ${name} sind dann für immer weg.`,

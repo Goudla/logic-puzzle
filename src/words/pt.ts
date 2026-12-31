@@ -15,7 +15,6 @@ export const pt: Sentences = {
   main: {
     you: 'Você', somethingNew: 'novidade',
     weekDone: (n, all) => `${n} de ${all} dias feitos.`,
-    toGift: (days) => `Presente em ${days} ${days === 1 ? 'dia' : 'dias'}`,
     toWeek: (days) => `Semana completa em ${days} ${days === 1 ? 'dia' : 'dias'}`,
     weekFull: 'Sua semana está completa!',
     forContest: (n) => `Nível ${n}, para o seu desafio`,
@@ -45,14 +44,14 @@ export const pt: Sentences = {
     score: 'Pontos', daily: 'Do dia', level: 'Nível', aHardOne: 'um difícil', hardLevel: 'Nível difícil',
     livesLeft: (n) => `Vidas: ${n}.`, livesOf: (n, all) => `Vidas: ${n} de ${all}`,
     rules: 'As regras.', broken: (rules) => `Fora da regra agora: ${rules}.`, toDo: (lands) => `Faltam: ${lands}`, nothing: 'nenhuma',
-    notHere: 'Aqui não', tooClose: 'Perto demais!', rowTaken: 'Linha ocupada!', columnTaken: 'Coluna ocupada!', tapUndo: 'Toque em Desfazer',
+    notHere: 'Aqui não', tooClose: 'Perto demais!', rowTaken: 'Linha ocupada!', columnTaken: 'Coluna ocupada!', tapUndo: 'Toque em Desfazer', nothingToUndo: 'Nada para desfazer', undosUsed: 'Já usou os dois',
     runOf: (n) => `${n} certos seguidos`, noMistakes: 'sem erro', allCrossed: 'Tudo riscado', oneCrossed: 'Este está pronto',
     goOn: 'Continuar', keepGoing: 'Continuar', sameBoard: 'Mesmo tabuleiro', startAgain: 'Recomeçar', emptyBoard: 'Tabuleiro vazio',
-    clears: 'Isto limpa o tabuleiro inteiro.', price: (now, was) => `Sua próxima vitória no desafio vale ×${now}, não ×${was}.`, clearIt: 'Sim, limpar', keepPlaying: 'Continuar',
+    clears: 'Isto limpa o tabuleiro inteiro.', clearIt: 'Sim, limpar', keepPlaying: 'Continuar',
   },
 
   helpers: {
-    undo: 'Desfazer', ruleOut: 'Riscar 3', placeOne: 'Achar um', from: (name, n) => `${name}, a partir do nível ${n}`,
+    undo: 'Desfazer', undosLeft: (n) => `Erros que você ainda pode desfazer: ${n}.`, ruleOut: 'Riscar 3', placeOne: 'Achar um', from: (name, n) => `${name}, a partir do nível ${n}`,
     lessons: { ruleOut: 'Novo! “Riscar 3” risca três casas erradas para você. Experimente.', placeOne: 'Novo! “Achar um” mostra uma casa certa. Experimente.', hint: 'Novo! “Dica” mostra o próximo passo e diz por quê. Experimente.' },
     clear: (n) => (n === 1 ? 'Apagar' : 'Apagar todas'), cross: (n) => (n === 1 ? 'Riscar' : 'Riscar todas'),
     wrongCrosses: (n) => (n === 1 ? 'Esta cruz está no lugar errado.' : `Estas ${n} cruzes estão no lugar errado.`),
@@ -62,9 +61,10 @@ export const pt: Sentences = {
     dailyDone: 'Tabuleiro do dia feito!', levelDone: (n) => `Nível ${n} feito!`, next: 'Próximo nível',
     time: 'seu tempo', best: 'seu melhor', daysIn: (month) => `dias em ${month}`, score: 'pontos', inARow: 'certos seguidos', levels: 'níveis seguidos',
     contestPoints: (n) => (n < 2 ? 'ponto no desafio' : 'pontos no desafio'),
-    soFar: (n) => `${n} ${n < 2 ? 'ponto' : 'pontos'} até agora`, bestYet: 'Seu melhor desafio!',
+    soFar: (n) => `Desafio até agora: ${n} ${n < 2 ? 'ponto' : 'pontos'}`, bestYet: 'Seu melhor desafio!',
     timeUp: (n) => `Acabou o tempo! Seu desafio terminou com ${n} ${n < 2 ? 'ponto' : 'pontos'}.`,
     newOne: { face: 'Uma cara nova!', frame: 'Uma moldura nova!', thing: 'Novo no seu mapa!' }, newOnes: 'Coisas novas!',
+    bigger: { why: (n) => `${n} níveis sem ajuda e sem erros!`, ask: 'Quer tabuleiros maiores e mais difíceis a partir de agora? Dá para voltar atrás nos ajustes.', yes: 'Sim, maiores', no: 'Continuar como antes' },
     todayShort: 'Hoje', yourDays: 'Seus dias. Mais curto é mais rápido.', times: (all) => `Seus tempos. ${all}`, first: 'É o seu primeiro. O próximo terá um tempo para bater.',
   },
 
@@ -88,7 +88,7 @@ export const pt: Sentences = {
     notYet: (name, todo, have, need) => `${name}, ainda não. ${todo}: ${have} de ${need}`,
     fullWeek: 'Semana completa!', nextWeek: 'A próxima começa no próximo dia em que você jogar.', week: (n, all) => `${n} de ${all} dias`,
     todayDone: 'Hoje já foi.', playToday: 'Termine um tabuleiro hoje.',
-    moreForGift: (n) => (n === 1 ? 'Falta um dia para este presente.' : `Faltam ${n} dias para este presente.`), moreForWeek: (n) => (n === 1 ? 'Falta um dia para completar a semana.' : `Faltam ${n} dias para completar a semana.`),
+    moreForWeek: (n) => (n === 1 ? 'Falta um dia para completar a semana.' : `Faltam ${n} dias para completar a semana.`),
     missed: 'Pulou um dia? Você não perde nada.',
     goals: {
       levels: (n) => `Vença ${n} níveis`, weeks: (n) => (n === 1 ? 'Complete uma semana' : `Complete ${n} semanas`), dailies: (n) => `Faça ${n} tabuleiros diários`, contest: (n) => `Faça ${n} pontos em um desafio`,
@@ -103,7 +103,7 @@ export const pt: Sentences = {
 
   options: {
     music: 'Música', sound: 'Efeitos sonoros', vibration: 'Vibração', patterns: 'Desenhos nas cores', patternsAbout: 'Ajuda quando as cores são parecidas.', noteAround: 'Riscar por mim', noteAroundAbout: 'Risca as casas bloqueadas.',
-    lessMovement: 'Menos movimento', slowTaps: 'Toque duplo mais lento', slowTapsAbout: 'Mais tempo para o segundo toque.',
+    lessMovement: 'Menos movimento', slowTaps: 'Toque duplo mais lento', slowTapsAbout: 'Mais tempo para o segundo toque.', bigger: 'Tabuleiros maiores', biggerAbout: 'Desligue para voltar aos de sempre. Um tabuleiro começado fica.',
     language: 'Idioma', asPhone: 'O deste aparelho', grownUps: 'Para adultos',
     private: 'Sem anúncios, sem contas, sem coleta de dados. Tudo fica neste aparelho se um adulto não compartilhar.',
     over: 'Começar do zero', overAsk: 'Começar do zero?', overAbout: (name) => `${name} volta ao nível 1. Todos os resultados diários, desafios e coisas de ${name} serão perdidos para sempre.`,

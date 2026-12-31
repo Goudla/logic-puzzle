@@ -21,7 +21,7 @@ const SIDE = 5 * SWATCH + 4 * BETWEEN;
 export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, waiting, uncounted, places, still, news, broken = [], undo, room = 0 }: { /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; undo(): void; /** Height to spare for large text. */ room?: number }) {
+export function Key({ session, waiting, uncounted, places, still, news, broken = [], undo, room = 0 }: { /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
@@ -37,7 +37,7 @@ export function Key({ session, waiting, uncounted, places, still, news, broken =
           return (
             <View key={rule} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2, marginLeft: -3, paddingHorizontal: 3, borderRadius: 7, backgroundColor: lit ? colours.wrong : undefined }}>
               <Sign rule={i} ink={lit ? colours.key : colours.ink} />
-              <Words kind="small" maxScale={1.15} oneLine colour={lit ? colours.key : undefined} style={{ flex: 1, lineHeight: 18, marginVertical: -0.5 }}>{rule}</Words>
+              <Words kind="small" maxScale={1.04} oneLine colour={lit ? colours.key : undefined} style={{ flex: 1, lineHeight: 18, marginVertical: -0.5 }}>{rule}</Words>
             </View>
           );
         })}
@@ -136,8 +136,8 @@ const Mark = memo(function Mark({ region, found, coming, still, put }: { region:
   );
 });
 
-/** A word on what just happened. Praise takes the place of the rules, and a mistake that of the markers, because the rule it broke has to be seen. Never on a square, and it goes away by itself. A sad one can be pressed to take the try back, as the Undo button does. */
-function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: News; still: boolean; undo(): void }) {
+/** A word on what just happened. Praise takes the place of the rules, and a mistake that of the markers, because the rule it broke has to be seen. Never on a square, and it goes away by itself. Where Undo is there, a sad one can be pressed to take the try back. */
+function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: News; still: boolean; undo?(): void }) {
   const { colours, life } = useTheme();
   const fiery = hot || grand;
   // Praise pops in. A mistake comes quietly.
@@ -151,7 +151,7 @@ function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: N
   const popping = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
   const ink = sad || fiery ? colours.key : colours.onAction;
   return (
-    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
+    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad && undo ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
       <Animated.View style={[{ flex: 1, borderRadius: 10, backgroundColor: sad ? colours.wrong : fiery ? colours.ink : colours.action }, popping]}>
         <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           {fiery && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}

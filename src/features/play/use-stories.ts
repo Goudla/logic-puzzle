@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type View, useWindowDimensions } from 'react-native';
 import type { ComponentRef } from 'react';
-import type { Session } from '../../engine/session';
+import { type Session, kept } from '../../engine/session';
 import { arrive, touchDown } from '../../lib/feedback';
 import { useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
@@ -53,9 +53,9 @@ export function useStories(session: Session | null, { still, sound, vibration }:
   return { stories: stories as readonly Story[], waiting, uncounted, end };
 }
 
-/** How many of the lives left at the end have paid their points so far. All of them, unless a board has just been won here. */
+/** How many of the lives that were kept have paid their points so far, at the end. All of them, unless a board has just been won here. */
 export function useBonus(session: Session | null, still: boolean): number {
-  const left = session?.status === 'won' && session.event.kind === 'won' && !still ? session.lives : 0;
+  const left = session?.status === 'won' && session.event.kind === 'won' && !still ? kept(session) : 0;
   const [paid, setPaid] = useState(0);
   useEffect(() => {
     setPaid(0);

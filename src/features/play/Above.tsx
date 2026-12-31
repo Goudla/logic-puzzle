@@ -14,7 +14,7 @@ import { Rolling } from './Rolling';
 import { heights } from './fit';
 
 /** Back, how far you are, the lives between the two numbers, and settings. */
-export function Bar({ fact, score, paid = Infinity, hard, still, lives, back, settings }: { fact: Fact; score: number; /** How many lives have paid their points at the end. */ paid?: number; still: boolean; hard: boolean; lives: number; back(): void; settings(): void }) {
+export function Bar({ fact, score, paid = Infinity, hard, still, lives, worth, back, settings }: { fact: Fact; score: number; /** How many lives have paid their points at the end. */ paid?: number; still: boolean; hard: boolean; lives: number; /** How many of them pay at the end. */ worth: number; back(): void; settings(): void }) {
   const { w } = useWords();
   const { colours } = useTheme();
   return (
@@ -23,7 +23,7 @@ export function Bar({ fact, score, paid = Infinity, hard, still, lives, back, se
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
         <Number fact={fact} hard={hard} main />
         <Lives left={lives} paid={paid} />
-        <Number fact={[w.playing.score, score]}><Rolling value={score - (paid < lives ? (lives - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: 0, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} hot={colours.action} /></Number>
+        <Number fact={[w.playing.score, score]}><Rolling value={score - (paid < worth ? (worth - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: 0, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} hot={colours.action} /></Number>
       </View>
       <IconButton icon="settings" label={w.settings} own onPress={settings} />
     </View>
@@ -57,7 +57,7 @@ function Lives({ left, paid }: { left: number; paid: number }) {
   );
 }
 
-/** A life that is left at the end gives its points: it swells, and what it is worth drops from it. */
+/** A life that was kept gives its points at the end: it swells, and what it is worth drops from it. */
 function Pays({ now, children }: { now: boolean; children: ReactNode }) {
   const { colours } = useTheme();
   const part = useSharedValue(0);

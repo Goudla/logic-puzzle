@@ -5,7 +5,7 @@ import type { Kind } from '../../content/prizes';
 import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui/Icon';
-import { Card, Header, IconButton, Screen, Tag, Words } from '../../ui/kit';
+import { Button, Card, Header, Screen, Tag, Words } from '../../ui/kit';
 import { Week, useWeek } from '../prizes/Week';
 import { WEEK, giftOf } from '../prizes/earned';
 import { goalOf } from '../prizes/goal-words';
@@ -40,7 +40,7 @@ function Mine() {
   const across = Math.max(fontScale > 1.3 ? 2 : 3, Math.floor(inside / 130 / Math.max(1, fontScale / 1.2)));
   const tile = Math.floor((inside - GAP * (across - 1)) / across);
   return (
-    <Screen scroll scrolled={setAway} top={<Header title={away ? nameOf(list, now, w) : w.you.title} back={() => router.dismissTo('/')} before={away && <Avatar face={player.face} frame={player.frame} size={48} />}><IconButton own icon="players" label={w.you.players} onPress={() => go('/players')} /></Header>}>
+    <Screen scroll scrolled={setAway} top={<Header title={away ? nameOf(list, now, w) : w.you.title} back={() => router.dismissTo('/')} before={away && <Avatar face={player.face} frame={player.frame} size={48} />}><Button quiet icon="players" label={w.you.players} onPress={() => go('/players')} style={{ minHeight: 48, paddingVertical: 6 }} /></Header>}>
       <View style={{ alignItems: 'center', gap: 12, marginTop: 4, marginBottom: 18 }}>
         <Avatar face={player.face} frame={player.frame} size={132} />
         <View>
@@ -76,18 +76,19 @@ function Mine() {
 function WeekCard({ width }: { width: number }) {
   const theme = useTheme();
   const { you } = useWords().w;
+  const { week } = theme.words;
   const { done, now, left } = useWeek();
   const { deeds } = usePrizes();
   // While a finished week still shows, its gift has just been given.
   const gift = giftOf(left ? deeds.weeks : deeds.weeks - 1);
   const drawn = gift && drawnAs(theme, gift);
   const [title, about] = !left ? [you.fullWeek, you.nextWeek]
-    : [you.week(done, WEEK), `${now ? you.todayDone : you.playToday} ${(drawn ? you.moreForGift : you.moreForWeek)(left)}`];
+    : [you.week(done, WEEK), `${now ? you.todayDone : you.playToday} ${(drawn ? week.more : you.moreForWeek)(left)}`];
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}><Words kind="heading">{title}</Words><Words>{about}</Words></View>
-        {drawn && <View style={{ alignItems: 'center', maxWidth: 96 }}><drawn.Draw size={72} /><Words kind="small" maxScale={1.3} style={{ textAlign: 'center' }}>{you.newOne[gift.kind]}</Words></View>}
+        {drawn && <View style={{ alignItems: 'center', maxWidth: 96 }}><drawn.Draw size={72} /><Words kind="small" maxScale={1.3} style={{ textAlign: 'center' }}>{left ? you.newOne[gift.kind] : week.got}</Words></View>}
       </View>
       <Week width={width} line={theme.colours.quiet} label={title} />
       <Words>{you.missed}</Words>

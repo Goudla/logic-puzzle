@@ -2,7 +2,7 @@ import type { Unit, Words } from './types';
 
 type Nouns = { readonly piece: string; readonly pieces: string; readonly region: string; readonly lands: string; readonly life: string; readonly lives: string; readonly regions: readonly string[] };
 /** What a theme says in its own way. */
-type Own = Pick<Words, 'app' | 'title' | 'credits' | 'wrong' | 'outOfLives' | 'lastLife' | 'tidy' | 'party' | 'hard' | 'praise' | 'won' | 'prizes'> & { readonly share: Words['share'] };
+type Own = Pick<Words, 'app' | 'title' | 'credits' | 'wrong' | 'outOfLives' | 'lastLife' | 'tidy' | 'party' | 'hard' | 'praise' | 'won' | 'prizes' | 'week'> & { readonly contest: Omit<Words['contest'], 'win' | 'sum'>; readonly share: Words['share'] };
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const and = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
@@ -10,7 +10,6 @@ const and = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.
 /** English hardly bends its words, so one set of sentences serves every theme. Other languages are written out in full. */
 export function english({ piece, pieces, region, lands, life, lives, regions }: Nouns, own: Own): Words {
   const unit = (u: Unit) => (u.kind === 'region' ? `the ${regions[u.index]} ${region}` : `${u.kind} ${u.index + 1}`);
-  const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
   const cramped = (name: string) => `With a ${piece} here, the bright ${name} has no room for its own.`;
   return {
     needs: { title: `A ${piece} needs`, rules: ['its own row and column', `its own ${region}`, 'no neighbours, corners too'] },
@@ -26,6 +25,7 @@ export function english({ piece, pieces, region, lands, life, lives, regions }: 
     regionTaken: `${capital(region)} taken!`,
     broken: { row: `This row already has a ${piece}.`, column: `This column already has a ${piece}.`, region: `This ${region} already has a ${piece}.`, touch: 'Not even corners can touch.' },
     undoIt: `Tap Undo to get your ${life} back.`,
+    undoNew: `New! Tap Undo to take that back and get your ${life} back. You can do it twice on every board.`,
     how: `Tap to cross out. Double tap for a ${piece}.`,
     howSpoken: `Double tap crosses out. The action Place a ${piece} puts one there.`,
     truths: {
@@ -62,17 +62,9 @@ export function english({ piece, pieces, region, lands, life, lives, regions }: 
       over: `You know it all! Now a ${piece} in the wrong place costs a ${life}. You have three:`,
       cramped: { row: cramped('row'), column: cramped('column'), region: cramped(region) },
     },
-    contest: {
-      win: `Win levels. Each ${life} left is a point.`,
-      grows: `Win a level, and each ${life} is worth more next time. Run out or start again, and it is worth less.`,
-      growsSpoken: (most) => `Each win makes a ${life} worth more, from times 1 up to times ${most}`,
-      sum: `3 ${lives}, times 1, is 3 points`,
-      next: (n) => `Next win: each ${life} is ${points(n)}.`,
-      nextSpoken: (n, most) => `On your next win, each ${life} is worth ${points(n)}. The most is ${most}`,
-      earned: (left, times, n) => `${left} ${left === 1 ? life : lives} left, times ${times}: ${n} contest ${n === 1 ? 'point' : 'points'}.`,
-    },
     noises: `${capital(piece)} noises`,
     run: (n) => `Get ${n} ${pieces} right in a row`,
     ...own,
+    contest: { win: (n) => `Win levels. Each ${life} you never lose is worth ${n} points.`, sum: (left, n) => `${left} ${lives} are ${n} points`, ...own.contest },
   };
 }

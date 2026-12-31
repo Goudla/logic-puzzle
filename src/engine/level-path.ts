@@ -26,7 +26,7 @@ const MIDDLE: readonly number[] = [7, 8, 7, 8, 8, 6, 8, 7, 8, 8];
 const LATE: readonly number[] = [7, 8, 9, 8, 9, 7, 9, 8, 10, 9];
 
 /** While a player learns the rules every board starts with a piece. After that they are trusted with a little more on every level, so only the hardest still do, and in the end none. */
-const LEARNING = 4;
+export const LEARNING = 4;
 const TRUST = 1.5;
 const trusted = (n: number) => (n <= LEARNING ? 0 : n * TRUST);
 
@@ -40,6 +40,16 @@ export function wantedFor(n: number): Wanted {
   if (n >= 15 && (at === 4 || at === 9)) return { size, levels: [4], alone };
   if (at === 0 || at === 5) return { size, levels: [1, 2], alone };
   return { size, levels: n <= 20 ? [2] : [2, 3], alone };
+}
+
+/** How much larger the boards have to be, on average over ten levels, before it is worth asking. */
+const LARGER = 0.6;
+/** How far ahead on the path the boards are clearly larger than from level `n` on, or null if they don't grow any more on this screen. Whole tens, so the hard ones keep their places. */
+export function further(n: number, ahead: number, largest: number): number | null {
+  const average = (by: number) => Array.from({ length: 10 }, (_, i) => Math.min(largest, wantedFor(n + by + i).size)).reduce((a, b) => a + b) / 10;
+  const now = average(ahead);
+  for (let by = ahead + 10; by <= ahead + 80; by += 10) if (average(by) >= now + LARGER) return by;
+  return null;
 }
 
 export const isHard = (level: Level) => level >= 4;

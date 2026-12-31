@@ -16,15 +16,16 @@ const rowsFor = ({ noises }: Themed, { options: o }: Sentences): readonly (reado
   ['noteAround', o.noteAround, o.noteAroundAbout],
   ['lessMovement', o.lessMovement, ''],
   ['slowTaps', o.slowTaps, o.slowTapsAbout],
+  ['bigger', o.bigger, o.biggerAbout],
 ];
 
 /** The switches, the same over a board as from home. */
 export function SettingRows({ leave }: { /** Before the lesson opens over the board. */ leave?(): void }) {
   const { colours, words, music, voice } = useTheme();
   const { w } = useWords();
-  const { settings, change } = useProgress();
-  // A look without music has no switch for it.
-  const rows = rowsFor(words, w).filter(([key]) => (key === 'music' ? music.length : key === 'voice' ? Object.keys(voice).length : true));
+  const { settings, change, ahead } = useProgress();
+  // A look without music has no switch for it. The boards are changed from home, not under someone's hands, and only once there is something to change.
+  const rows = rowsFor(words, w).filter(([key]) => (key === 'music' ? music.length : key === 'voice' ? Object.keys(voice).length : key === 'bigger' ? ahead > 0 && !leave : true));
   return (
     <View>
       <Way label={w.learn.title} open={() => { leave?.(); go('/learn?again=1'); }} />

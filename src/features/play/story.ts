@@ -1,4 +1,4 @@
-import { BONUS, type Session, isPiece, pointsFor, regionsLeft } from '../../engine/session';
+import { type Session, isPiece, pointsFor, regionsLeft } from '../../engine/session';
 
 /** One success, told in order: it lands, the points show, and an ember carries it to the key. */
 export type Story = {
@@ -24,15 +24,14 @@ export const NOTHING_SEEN: Seen = { board: null, turn: 0, told: 0, stories: [] }
 /** The game is always ahead of the picture. This keeps what still has to be told, and drops what an undo or a new board has made untrue. */
 export function follow(seen: Seen, session: Session | null): Seen {
   if (!session) return seen.board ? NOTHING_SEEN : seen;
-  const { board, turn, event, cells, lives, past } = session;
+  const { board, turn, event, cells } = session;
   if (seen.board !== board) return { board, turn, told: 0, stories: [] };
   if (seen.turn === turn) return seen;
   const stories = seen.stories.filter((s) => isPiece(cells[s.cell]));
   if (event.kind !== 'right' && event.kind !== 'won') return { ...seen, turn, stories };
   const [cell] = event.cells;
-  const gained = session.score - (past.at(-1)?.score ?? 0) - (event.kind === 'won' ? BONUS * lives : 0);
-  const more = Math.max(0, gained - pointsFor(1));
-  return { board, turn, told: seen.told + 1, stories: [...stories, { id: turn, cell, region: board.regions[cell], points: gained, more, others: [...cells].flatMap((c, i) => (i !== cell && isPiece(c) ? [i] : [])), place: seen.told, nth: board.size - regionsLeft(session).length }] };
+  const more = Math.max(0, event.points - pointsFor(1));
+  return { board, turn, told: seen.told + 1, stories: [...stories, { id: turn, cell, region: board.regions[cell], points: event.points, more, others: [...cells].flatMap((c, i) => (i !== cell && isPiece(c) ? [i] : [])), place: seen.told, nth: board.size - regionsLeft(session).length }] };
 }
 
 export type Point = { readonly x: number; readonly y: number };
