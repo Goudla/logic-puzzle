@@ -20,6 +20,8 @@ export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: strin
     const used = [...new Set(regions)];
     const edges = used.map((r) => outline(size, regions, r));
     const all = edges.join('');
+    // Small squares need more air, and they are only this small on the largest boards.
+    const less = size < 9 ? 1 : 0.84;
     const drawing = (i: number) => { const land = lands[styles[regions[i]].name]; return land[((i % size) + 2 * Math.floor(i / size)) % land.length]; };
     // Line widths are in points, the same on every board. A phone cuts off what is drawn outside the picture, so there is room for the coast.
     const point = (size * CELL) / width;
@@ -33,11 +35,11 @@ export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: strin
         {used.map((r, k) => <Path key={r} d={edges[k]} fill={styles[r].fill} />)}
         <Path d={all} fill="none" stroke={paper} strokeWidth={8 * point} strokeLinejoin="round" />
         {patterns && (
-          <G opacity={size < 8 ? 0.7 : 0.58}>
+          <G opacity={size < 8 ? 0.7 : size < 9 ? 0.58 : 0.5}>
             {regions.map((_, i) => {
               const { stamps: put, paths } = drawing(i);
               return (
-                <G key={i} transform={`translate(${(i % size) * CELL} ${Math.floor(i / size) * CELL})`}>
+                <G key={i} transform={`translate(${((i % size) + (1 - less) / 2) * CELL} ${(Math.floor(i / size) + (1 - less) / 2) * CELL}) scale(${less})`}>
                   {put?.map(([name, x, y, w], k) => <Use key={k} href={`#${name}`} transform={`translate(${x} ${y}) scale(${w / stamps[name].w})`} />)}
                   {paths && <G transform="translate(8 7) scale(0.85)">{paths.map((p, k) => <Path key={k} d={p.d} fill={p.fill ?? 'none'} stroke={p.stroke} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round" />)}</G>}
                 </G>

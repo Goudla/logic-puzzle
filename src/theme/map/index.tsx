@@ -57,7 +57,7 @@ export const map: Theme = {
     action: '#f2b457', onAction: INK, key: '#fbfdf9', point: '#ffffff', wrong: '#a3210f',
   },
   regions,
-  board: { corner: 0, gap: 0, round: 0.16, framed: false, busy: true, cut: around },
+  board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
   Scene: mapScene(Body, { size: 0.42, up: 0.5 }),
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },

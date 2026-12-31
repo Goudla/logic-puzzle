@@ -29,7 +29,7 @@ const fills = [['blue', '#a9c8ea'], ['yellow', '#f3dd8c'], ['green', '#b4d8a8'],
 const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'waves', 'squares', 'chevrons'] as const;
 
 const regions = fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] }));
-const board = { corner: 6, gap: 2, round: 0.08, framed: true };
+const board = { corner: 6, gap: 2, round: 0.08, framed: true, dim: [INK, 0.55] as const };
 
 export const plain: Theme = {
   id: 'plain',

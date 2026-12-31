@@ -93,8 +93,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const use = (helper: Helper) => {
     if (helper !== 'undo') meet(helper);
     ({ undo, ruleOut, placeOne, hint: askHint })[helper]();
-    const after = usePlay.getState().session;
-    if (after && helper !== 'hint') say(whatChanged(after, words));
+    const { session: after, hint: found } = usePlay.getState();
+    if (after) say(helper !== 'hint' ? whatChanged(after, words) : found ? places(after, squaresOf(found)) : '');
   };
 
   // What a tall phone has left over goes between the parts first, then above and below them all, never between the board and the helpers.
@@ -131,7 +131,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
             <Button quiet label={wrong ? 'Undo' : 'Skip'} onPress={wrong ? undo : rulesSeen} style={{ minWidth: 92 }} />
           </View>
         )
-        : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (ready) takeHint(); }} />
+        : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words)); }} />
         : <Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
       {!beside && spare > 60 && status === 'playing' && !coached && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{cheer && wrong ? `Tap Undo to get your ${words.life} back.` : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
     </Panel>
@@ -207,10 +207,16 @@ function useCheer(session: Session | null, words: Theme['words']): string | null
   return said;
 }
 
+const places = ({ board: { size } }: Session, cells: readonly number[]) => cells.map((c) => `row ${rowOf(size, c) + 1}, column ${colOf(size, c) + 1}`).join('. ');
+
+/** The squares a hint is about to change. */
+const squaresOf = (hint: Hint) => (hint.kind === 'fix' ? hint.cells : hint.step.place === undefined ? hint.step.ruleOut : [hint.step.place]);
+
 /** What a helper did, for someone who can't see the board. */
-function whatChanged({ event, board: { size } }: Session, { piece }: Theme['words']): string {
-  const where = 'cells' in event ? event.cells.map((c) => `row ${rowOf(size, c) + 1}, column ${colOf(size, c) + 1}`).join('. ') : '';
-  return event.kind === 'undo' ? 'Taken back' : event.kind === 'note' ? `Crossed out ${where}` : where && `${piece.One} on ${where}`;
+function whatChanged(session: Session, { piece }: Theme['words']): string {
+  const { event } = session;
+  const where = 'cells' in event ? places(session, event.cells) : '';
+  return event.kind === 'undo' ? 'Taken back' : event.kind === 'clear' ? `Cleared ${where}` : event.kind === 'note' ? `Crossed out ${where}` : where && `${piece.One} on ${where}`;
 }
 
 /** Names the rule when the board shows which one it was. Otherwise it only says no, so it gives nothing away. */

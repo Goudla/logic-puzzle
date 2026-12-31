@@ -88,7 +88,7 @@ export function Lettering({ children, size }: { children: string; size: number }
 
 export function Tag({ children, light = false }: { children: string; light?: boolean }) {
   const { colours } = useTheme();
-  return <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: light ? colours.key : colours.ink }}><Words kind="small" colour={light ? colours.ink : colours.key}>{children}</Words></View>;
+  return <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: light ? colours.key : colours.ink }}><Words kind="small" maxScale={1.15} colour={light ? colours.ink : colours.key}>{children}</Words></View>;
 }
 
 export function IconButton({ icon, label, onPress, own = false }: { icon: IconName; label: string; onPress(): void; /** Stands on the page by itself, so a look with outlined buttons draws one. */ own?: boolean }) {

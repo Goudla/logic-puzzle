@@ -22,6 +22,8 @@ export type Theme = {
     readonly round: number;
     /** Whether the board sits in a tray. */
     readonly framed: boolean;
+    /** What a hint lays over the squares it isn't about, and how much of it shows. */
+    readonly dim: readonly [colour: string, opacity: number];
     /** Draws a line round a set of squares the way the board's own borders run, with a square 100 wide. Straight if left out. */
     readonly cut?: (size: number, has: (cell: number) => boolean) => string;
     /** The ground has drawings on it, so a cross covers the one it stands on. */

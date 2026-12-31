@@ -67,7 +67,7 @@ const Pressed = ({ index, size, cell, theme }: { index: number; size: number; ce
 /** A hint turns the lights down on everything it isn't about, and shows in place what it would add. */
 function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; regions: readonly number[]; size: number; width: number; theme: Theme }) {
   const cell = width / size;
-  const { colours, Piece, board: { gap, round, cut, busy } } = theme;
+  const { colours, Piece, board: { gap, round, cut, busy, dim } } = theme;
   const side = cell - gap;
   const at = (i: number) => ({ x: colOf(size, i) * cell + gap / 2, y: rowOf(size, i) * cell + gap / 2 });
   /** A drawing under a cross is hidden, as it is once the cross is really there. */
@@ -86,11 +86,11 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width, height: width }}>
       {/* The dimming is one solid shape on a layer of its own, made see-through as a whole. See-through paint can end up on itself twice. */}
-      <View style={{ position: 'absolute', opacity: 0.55 }}>
+      <View style={{ position: 'absolute', opacity: dim[1] }}>
         <Svg width={width} height={width}>
           {cut
-            ? <Path d={cut(size, (i) => !pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill={colours.tray} />
-            : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} />)}
+            ? <Path d={cut(size, (i) => !pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill={dim[0]} />
+            : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={dim[0]} />)}
         </Svg>
       </View>
       {pointer.place !== undefined && busy && <View style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, borderRadius: side * round, backgroundColor: theme.regions[regions[pointer.place]].fill }} />}
