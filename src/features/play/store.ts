@@ -4,12 +4,14 @@ import { dailyBoard, levelBoard } from '../../content/boards';
 import { pack, unpack } from '../../content/pack';
 import * as game from '../../engine/session';
 import { forget, load, save } from '../../lib/storage';
-import type { Spot } from './useBoardTouch';
+import { SLOW_DOUBLE_TAP, type Spot, twoTaps } from './two-taps';
 import { useProgress } from '../progress';
 
 export type Slot = { readonly kind: 'level'; readonly n: number } | { readonly kind: 'day'; readonly date: string };
+/** The level the player is on, not an old one again. */
+const isNext = (slot: Slot) => slot.kind === 'level' && slot.n === useProgress.getState().level;
 /** Where a board is kept. The newest level has its own place, so playing an old one again never loses it. */
-const placeOf = (slot: Slot) => (slot.kind === 'day' ? `play.v1.day.${slot.date}` : slot.n === useProgress.getState().level ? 'play.v1.level' : 'play.v1.again');
+const placeOf = (slot: Slot) => (slot.kind === 'day' ? `play.v1.day.${slot.date}` : isNext(slot) ? 'play.v1.level' : 'play.v1.again');
 export const keyOf = (slot: Slot) => (slot.kind === 'level' ? `${slot.n}` : slot.date);
 
 const Snapshot = z.object({ cells: z.string(), lives: z.number(), run: z.number(), bestRun: z.number(), score: z.number() });
@@ -20,13 +22,10 @@ const Saved = Snapshot.extend({
   future: z.array(Snapshot),
   helps: z.object({ hint: z.number(), ruleOut: z.number(), placeOne: z.number() }),
   slips: z.number().default(0),
+  from: z.number().default(0),
+  again: z.number().default(0),
   seconds: z.number(),
 });
-
-/** Two taps place a piece when the second finger comes down this soon after the first went up. How long either stays down doesn't count, as on the phones themselves. */
-export const DOUBLE_TAP = 320;
-/** A second tap that slips over the edge into the next cell still belongs to the first. Two cells tapped on purpose are further apart. */
-const near = (a?: Spot, b?: Spot) => !!a && !!b && Math.hypot(a.x - b.x, a.y - b.y) < 14;
 
 type Play = {
   slot: Slot | null;
@@ -50,7 +49,7 @@ type Play = {
 };
 
 export const usePlay = create<Play>((set, get) => {
-  let lastTap: { cell: number; spot?: Spot; at: number; before: game.Session } | null = null;
+  const taps = twoTaps<game.Session>();
 
   const move = (change: (s: game.Session) => game.Session) => {
     const { session, slot, seconds } = get();
@@ -65,8 +64,8 @@ export const usePlay = create<Play>((set, get) => {
   const keep = () => {
     const { session: s, slot, seconds } = get();
     if (!s || !slot || s.status === 'won') return;
-    const { cells, lives, run, bestRun, score, past, future, helps, slips } = s;
-    void save(placeOf(slot), { cells, lives, run, bestRun, score, past, future, helps, slips, board: pack(s.board), level: slot.kind === 'level' ? slot.n : 0, seconds });
+    const { cells, lives, run, bestRun, score, past, future, helps, slips, from, again } = s;
+    void save(placeOf(slot), { cells, lives, run, bestRun, score, past, future, helps, slips, from, again, board: pack(s.board), level: slot.kind === 'level' ? slot.n : 0, seconds });
   };
   const options = () => ({ noteAround: useProgress.getState().settings.noteAround });
 
@@ -76,7 +75,7 @@ export const usePlay = create<Play>((set, get) => {
     hint: null,
     seconds: 0,
     open: async (slot, largest) => {
-      lastTap = null;
+      taps.forget();
       set({ slot, session: null, hint: null, seconds: 0 });
       const saved = await load(placeOf(slot), Saved);
       const board = slot.kind === 'level' ? levelBoard(slot.n, largest) : dailyBoard(slot.date);
@@ -84,27 +83,24 @@ export const usePlay = create<Play>((set, get) => {
       if (saved && saved.board === pack(board) && saved.cells.length === board.size ** 2 && saved.level === (slot.kind === 'level' ? slot.n : 0)) {
         const { board: line, seconds, level: _level, ...rest } = saved;
         set({ session: { ...rest, board: unpack(line), status: rest.lives > 0 ? 'playing' : 'outOfLives', event: { kind: 'start' }, turn: 0 }, seconds });
-      } else set({ session: game.start(board) });
+      } else set({ session: game.start(board, isNext(slot) ? useProgress.getState().run : 0) });
     },
     tap: (cell, spot, down = Date.now(), up = Date.now()) => {
       const { session, hint } = get();
       if (!session) return;
       // While a hint has the screen, a tap on the board only puts it away. It can still be the first of two.
       if (hint) {
-        lastTap = { cell, spot, at: up, before: session };
+        taps.first(cell, spot, up, session);
         return set({ hint: null });
       }
-      if (lastTap && down - lastTap.at < DOUBLE_TAP && (lastTap.cell === cell || near(lastTap.spot, spot))) {
-        // The first tap already noted the cell. Take that back, so the two taps are one act.
-        const { before, cell: meant } = lastTap;
-        lastTap = null;
-        return move(() => ({ ...game.place(before, meant, options()), turn: session.turn + 1 }));
-      }
-      lastTap = { cell, spot, at: up, before: session };
+      const first = taps.second(cell, spot, down, useProgress.getState().settings.slowTaps ? SLOW_DOUBLE_TAP : undefined);
+      // The first tap already noted the cell. Take that back, so the two taps are one act.
+      if (first) return move(() => ({ ...game.place(first.before, first.cell, options()), turn: session.turn + 1 }));
+      taps.first(cell, spot, up, session);
       move((s) => game.note(s, [cell], s.cells[cell] === '.'));
     },
     place: (cell) => move((s) => game.place(s, cell, options())),
-    note: (cells, on) => { lastTap = null; if (get().hint) return set({ hint: null }); move((s) => game.note(s, cells, on)); },
+    note: (cells, on) => { taps.forget(); if (get().hint) return set({ hint: null }); move((s) => game.note(s, cells, on)); },
     undo: () => move(game.undo),
     redo: () => move(game.redo),
     askHint: () => {
@@ -127,7 +123,7 @@ export const usePlay = create<Play>((set, get) => {
 
   function finish(slot: Slot, s: game.Session, seconds: number) {
     void forget(placeOf(slot));
-    if (slot.kind === 'level') useProgress.getState().finishLevel(slot.n, s.score);
+    if (slot.kind === 'level') useProgress.getState().finishLevel(slot.n, s);
     else useProgress.getState().finishDay(slot.date, { seconds, helps: s.helps.hint + s.helps.ruleOut + s.helps.placeOne });
   }
 });

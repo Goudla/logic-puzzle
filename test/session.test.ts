@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { levelBoard } from '../src/content/boards';
 import { randomFrom } from '../src/engine/generate';
+import { Reasoner } from '../src/engine/ideas';
 import * as game from '../src/engine/session';
 
 const board = levelBoard(12, 10);
@@ -24,7 +25,7 @@ describe('placing', () => {
     let s = game.start(board);
     for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
     expect(s.run).toBe(3);
-    expect(s.score).toBe(100 + 120 + 140);
+    expect(s.score).toBe(100 + 110 + 120);
     expect(game.note(s, [board.solution[0]], false)).toBe(s);
   });
 
@@ -33,6 +34,22 @@ describe('placing', () => {
     s = game.place(s, wrongCells[3]);
     expect(s).toMatchObject({ lives: 2, run: 0, event: { kind: 'wrong', cells: [wrongCells[3]] } });
     expect(game.place(s, wrongCells[3])).toBe(s);
+  });
+
+  test('a run goes on from the board before, and only a mistake ends it', () => {
+    let s = game.start(board, 9);
+    s = game.place(s, board.solution[0]);
+    expect(s).toMatchObject({ run: 10, bestRun: 10, score: game.pointsFor(10) });
+    expect(game.isParty(s)).toBe(true);
+    expect(game.isParty(game.placeOne(s))).toBe(false);
+    expect(game.restart(s)).toMatchObject({ run: 9, again: 1 });
+    s = game.restart(game.place(s, wrongCells.find((c) => s.cells[c] === '.')!));
+    expect(s).toMatchObject({ run: 0, bestRun: 0 });
+  });
+
+  test('points grow with the run, up to a limit', () => {
+    expect(game.pointsFor(2)).toBeGreaterThan(game.pointsFor(1));
+    expect(game.pointsFor(21)).toBe(game.pointsFor(500));
   });
 
   test('undoing a wrong one gives the life back', () => {
@@ -141,11 +158,18 @@ describe('squares a piece rules out', () => {
   test('earn praise only when the last of them is crossed, never for a cross that would give something away', () => {
     const gone = game.blockedNow(s);
     const nearly = game.note(s, gone.slice(1), true);
-    expect(game.justTidied(nearly)).toBe(false);
+    expect(game.tidied(nearly)).toBeNull();
     const all = game.note(nearly, [gone[0]], true);
-    expect(game.justTidied(all)).toBe(true);
+    expect(game.tidied(all)).toEqual({ pieces: [board.solution[0]], all: true });
     const more = wrongCells.find((c) => all.cells[c] === '.')!;
-    expect(game.justTidied(game.note(all, [more], true))).toBe(false);
+    expect(game.tidied(game.note(all, [more], true))).toBeNull();
+  });
+
+  test('earn praise for one piece while another still has some open', () => {
+    const two = game.place(s, board.solution[board.size - 1]);
+    const { sees } = new Reasoner(board);
+    const first = [...sees[board.solution[0]]].filter((c) => two.cells[c] === '.');
+    expect(game.tidied(game.note(two, first, true))).toEqual({ pieces: [board.solution[0]], all: false });
   });
 });
 

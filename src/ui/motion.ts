@@ -18,9 +18,23 @@ export const motion = {
   finish: 260,
   /** The board celebrates this long before the whole screen does. */
   admire: 1700,
+  /** A glum face before the dance, after another go. */
+  comeback: 900,
+  /** Pieces that come to look over the edge. */
+  crowd: { wait: 350, step: 110, rise: 260, bob: 420 },
   /** Squares falling once behind the dance. */
   confetti: { fall: 2600, spread: 900 },
+  /** Small flames on their way up from a hard board. */
+  embers: { slow: { rise: 2600, spread: 2200 }, brisk: { rise: 1050, spread: 600 } },
+  /** A finger that shows what to do, and the wait before it shows it again. */
+  show: { tap: 170, slide: 230, wait: 1100 },
+  /** After a step of the lesson is done, before the next one. */
+  step: 750,
+  /** The least time between two hums of a piece that looks around. */
+  quiet: 14_000,
+  /** The last life beats, slowly. */
+  beat: 620,
   /** How long a word by the board stays: a cheer, and something to read. */
-  cheer: 1500,
+  cheer: 2000,
   notice: 4200,
 } as const;

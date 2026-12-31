@@ -4,10 +4,12 @@ import type { Theme } from '../../theme';
 
 type Need = Pick<Theme, 'words' | 'regions'>;
 
+export const unitName = ({ words, regions }: Need, u: Unit) => (u.kind === 'region' ? `the ${regions[u.index].name} ${words.region.one}` : `${u.kind} ${u.index + 1}`);
+
 /** What a hint says. Short enough for an 8 year old, and it always names the place. */
-export function hintWords({ words, regions }: Need, hint: Hint): string {
-  const { piece, region } = words;
-  const name = (u: Unit) => (u.kind === 'region' ? `the ${regions[u.index].name} ${region.one}` : `${u.kind} ${u.index + 1}`);
+export function hintWords(theme: Need, hint: Hint): string {
+  const { piece, region } = theme.words;
+  const name = (u: Unit) => unitName(theme, u);
   const all = (units: readonly Unit[]) => { const n = units.map(name); return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`; };
 
   if (hint.kind === 'fix')

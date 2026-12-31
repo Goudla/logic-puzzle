@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { levelIsHard, today } from '../../content/boards';
 import { type Session } from '../../engine/session';
-import { type Theme, useTheme } from '../../theme';
+import { type Mood, useTheme } from '../../theme';
+import { Embers } from '../../ui/Embers';
 import { Button, IconButton, Panel, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useProgress } from '../progress';
 import { Confetti } from './Confetti';
 import { clock, dateOf } from './clock';
+import { endingOf, flawless, trueThing } from './ending';
 import type { Slot } from './store';
 
 /** The whole screen, for a moment: the character dances, one true thing is said, and one button leads on. */
@@ -20,12 +22,14 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const { width, height, fontScale } = useWindowDimensions();
   const { streak, days } = useProgress();
   const day = slot.kind === 'day';
+  const ending = endingOf(session);
+  const mood = useComeback(ending === 'again' && !still);
   const best = Math.min(...Object.values(days).map((d) => d.seconds));
   // Only where it might not fit: a list that scrolls is cut off at its own edge, short of the home bar.
   const tight = height < 620 || fontScale > 1.2;
   const facts: [string | number, string][] = day
     ? [[clock(seconds), 'your time'], [clock(best), 'your best']]
-    : [[session.score, 'points'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'wins in a row'] as [number, string]] : [])];
+    : [[session.score, 'points'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
   const onward = <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />;
@@ -34,12 +38,13 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
       {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label="Home" onPress={home} /></View>}
       <View onLayout={({ nativeEvent: { layout } }) => setFree({ top: layout.y, height: layout.height })} style={{ flex: 1, minHeight: 130 }} />
       <Panel style={{ gap: 18 }}>
+        {flawless(session) && <Crowd count={Math.min(session.board.size, 6)} still={still} />}
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Words kind="number" colour={ink}>{day ? 'Daily done!' : `Level ${slot.n} done!`}</Words>
-          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46 }}>{words.won[session.board.seed % words.won.length]}</Words>
+          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
           <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26, rowGap: 6, marginTop: 8 }}>
-            {facts.map(([value, name]) => <View key={name} style={{ alignItems: 'center' }}><Words kind="title" as="text" colour={ink}>{value}</Words><Words kind="small" colour={ink}>{name}</Words></View>)}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6, rowGap: 6, marginTop: 8 }}>
+            {facts.map(([value, name]) => <View key={name} style={{ alignItems: 'center', minWidth: 104 }}><Words kind="title" as="text" colour={ink}>{value}</Words><Words kind="small" colour={ink}>{name}</Words></View>)}
           </View>
           {day && <Days date={slot.date} seconds={seconds} ink={ink} />}
         </View>
@@ -50,8 +55,9 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   return (
     <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} testID="finish" style={{ position: 'absolute', inset: 0, backgroundColor: colours.stage }}>
       {/* As wide as the screen and up behind the clock, whatever this stands in. */}
-      {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood="happy" width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0)} still={still} /></View>}
-      {!still && <Confetti />}
+      {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0)} still={still} /></View>}
+      {!still && ending !== 'hard' && <Confetti count={ending === 'slipped' ? 12 : undefined} />}
+      {!still && ending === 'hard' && <Embers count={34} width={width} height={height} />}
       {tight ? (
         <>
           <ScrollView contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }}>{page}</ScrollView>
@@ -90,12 +96,36 @@ function Days({ date, seconds, ink }: { date: string; seconds: number; ink: stri
   );
 }
 
-/** One true thing about how it went. */
-function trueThing({ helps, slips, board }: Session, { piece }: Theme['words']): string {
-  const clean = !slips;
-  const helped = helps.hint + helps.ruleOut + helps.placeOne;
-  if (!helped && clean) return 'No help and no mistakes.';
-  if (!helped) return 'You did it all without help.';
-  if (clean) return `Every ${piece.one} right the first time.`;
-  return `All ${board.size} ${piece.many} have their own space.`;
+/** After another go it starts out glum, and then sees what you did. */
+function useComeback(on: boolean): Mood {
+  const [glum, setGlum] = useState(on);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setGlum(false), motion.comeback);
+    return () => clearTimeout(timer);
+  }, [on]);
+  return glum ? 'sad' : 'happy';
+}
+
+const HEAD = 46;
+
+/** The pieces come to look over the edge of the panel, for a board done with no help and no mistakes. */
+function Crowd({ count, still }: { count: number; still: boolean }) {
+  return (
+    <View pointerEvents="none" aria-hidden testID="crowd" style={{ position: 'absolute', zIndex: -1, left: 0, right: 0, top: -20 - HEAD * 0.56, height: HEAD, flexDirection: 'row', justifyContent: 'space-evenly' }}>
+      {Array.from({ length: count }, (_, i) => <Peek key={i} i={i} still={still} />)}
+    </View>
+  );
+}
+
+function Peek({ i, still }: { i: number; still: boolean }) {
+  const { Piece } = useTheme();
+  const up = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (still) return;
+    const { wait, step, rise, bob } = motion.crowd;
+    up.value = withDelay(wait + ((i * 3) % 5) * step, withSequence(withTiming(1.15, { duration: rise, easing: Easing.out(Easing.quad) }), withRepeat(withTiming(0.9, { duration: bob }), -1, true)));
+  }, [up, i, still]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * HEAD }] }));
+  return <Animated.View style={style}><Piece mood="happy" size={HEAD} still={still} /></Animated.View>;
 }

@@ -1,5 +1,6 @@
 import { type Page, expect, test } from '@playwright/test';
 import { dailyBoard, levelBoard } from '../src/content/boards';
+import { lesson } from '../src/content/lesson';
 
 const cell = (page: Page, i: number) => page.getByTestId(`cell-${i}`);
 const place = async (page: Page, i: number) => { const b = (await cell(page, i).boundingBox())!; const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]; await page.mouse.dblclick(x, y); };
@@ -8,6 +9,18 @@ const state = (page: Page, i: number, what: string) => expect(cell(page, i)).toH
 async function finish(page: Page, level: number) {
   const board = levelBoard(level, 8);
   for (const c of board.solution) if (!board.givens.includes(c)) await place(page, c);
+}
+
+/** Does the lesson by hand, up to a step or to the end. */
+async function learn(page: Page, until = 8) {
+  const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
+  for (const [n, { step, board }] of steps.slice(0, until).entries()) {
+    await expect(page.getByLabel(`Step ${n + 1} of 8`)).toBeVisible();
+    if (step.kind === 'place') await place(page, step.cell);
+    else if (step.kind === 'cross') for (const c of step.cells) await cell(page, c).click();
+    else for (const c of board.solution) if (/empty$/.test((await cell(page, c).getAttribute('aria-label'))!)) await place(page, c);
+  }
+  if (until < 8) await expect(page.getByLabel(`Step ${until + 1} of 8`)).toBeVisible();
 }
 
 /** Starts as a player who is on this level and has met every helper. */
@@ -20,6 +33,9 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   page.on('pageerror', (e) => problems.push(e.message));
   await page.goto('/');
   await page.getByRole('button', { name: /^Play Level 1$/ }).click();
+  await learn(page);
+  await page.getByRole('button', { name: 'Play level 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   await finish(page, 1);
   await expect(page.getByRole('button', { name: 'Next level' })).toBeVisible();
   await expect(page.getByText('No help and no mistakes.')).toBeVisible();
@@ -36,33 +52,42 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   expect(problems).toEqual([]);
 });
 
-test('the first level teaches itself and can be skipped', async ({ page }) => {
+test('the lesson can be skipped, and a wrong try in it costs nothing', async ({ page }) => {
   await page.goto('/play/1');
-  await expect(page.getByText('Tap the dashed squares')).toBeVisible();
+  await expect(page.getByText('Tap the dashed square twice')).toBeVisible();
+  await cell(page, 5).click();
+  await expect(page.getByText('Not there yet')).toBeVisible();
+  await state(page, 5, 'empty');
+  await cell(page, 1).click();
+  await expect(page.getByText('One more tap')).toBeVisible();
+  await learn(page, 6);
+  await place(page, 12);
+  await expect(page.getByText('No harm done.')).toBeVisible();
+  await page.getByRole('button', { name: 'Hint' }).click();
+  await expect(cell(page, 12)).not.toHaveAttribute('aria-label', /no dragon here/);
+  await page.getByRole('button', { name: /^(Cross|Place)/ }).click();
   await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByText('Tap the dashed squares')).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
 });
 
-test('the lesson can be played again without losing a half-played board', async ({ page }) => {
+test('the lesson can be opened again without losing a half-played board', async ({ page }) => {
   await at(page, 12);
   await page.goto('/play/12');
   await cell(page, 0).click();
   await state(page, 0, 'crossed out');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'How to play' }).click();
-  await expect(page.getByText('Tap the dashed squares')).toBeVisible();
-  await finish(page, 1);
-  await page.getByRole('button', { name: 'Next level' }).click();
+  await expect(page.getByText('Tap the dashed square twice')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('heading', { name: 'Level 12' })).toBeVisible();
   await state(page, 0, 'crossed out');
 });
 
 test('marks, wrong tries, lives and undo', async ({ page }) => {
+  await at(page, 1);
   await page.goto('/play/1');
-  await page.getByRole('button', { name: 'Skip' }).click();
   const board = levelBoard(1, 8);
   const free = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
   await cell(page, free[0]).click();
@@ -89,8 +114,8 @@ test('marks, wrong tries, lives and undo', async ({ page }) => {
 });
 
 test('a finger can tap, roll a little and tap twice', async ({ page }) => {
+  await at(page, 1);
   await page.goto('/play/1');
-  await page.getByRole('button', { name: 'Skip' }).click();
   const board = levelBoard(1, 8);
   const free = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
   const middle = async (i: number) => { const b = (await cell(page, i).boundingBox())!; return [b.x + b.width / 2, b.y + b.height / 2] as const; };
