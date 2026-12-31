@@ -828,9 +828,11 @@ test('a run is told as it grows, and when a mistake ends it', async ({ page }) =
   await at(page, 16, {}, 4);
   await page.goto('/play/16');
   const board = levelBoard(16, 8);
-  await expect(page.getByText('4 right in a row')).toBeVisible();
+  // The edge glows on every screen. The line in words needs room under the buttons, which a short one hasn't got.
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  if (page.viewportSize()!.height > 700) await expect(page.getByText('4 right in a row')).toBeVisible();
   await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
-  await expect(page.getByText('Your run starts again.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Your run starts again.', { exact: true }).first()).toBeVisible();
   await expect(page.locator('[aria-live]').last()).toContainText('Your run starts again.');
   // What a next one says is true of this board too.
   const right = board.solution.filter((c) => !board.givens.includes(c));
