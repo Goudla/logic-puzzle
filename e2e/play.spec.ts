@@ -16,7 +16,9 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: 'Play level 1' }).click();
   await finish(page, 1);
-  await expect(page.getByText('No help and no mistakes.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next level' })).toBeVisible();
+  // A short screen leaves this line out to keep the whole board in view.
+  if (page.viewportSize()!.height >= 720) await expect(page.getByText('No help and no mistakes.')).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 2' })).toBeVisible();
   await finish(page, 2);
