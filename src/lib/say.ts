@@ -13,7 +13,8 @@ export function say(text: string) {
     page.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
     document.body.append(page);
   }
-  page.textContent = text;
+  // The same words twice are only read out twice when something about them has changed.
+  page.textContent = page.textContent === text ? `${text}\u00a0` : text;
 }
 
 /** Where a screen reader goes on reading when what it stood on is gone: once this has appeared, or each time `turn` goes up from nought. */

@@ -1,3 +1,4 @@
+import { View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { alone } from '../scene';
 import { pattern, squares } from '../squares';
@@ -12,7 +13,7 @@ import outOfLives from './sounds/outOfLives.wav';
 import won from './sounds/won.wav';
 
 const INK = '#1f2430';
-const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58' };
+const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58', landed: 'M32 62H68', inhale: 'M44 64H56', exhale: 'M47 62H53V68H47Z' };
 
 /** A counter with a face: as little as a theme can get away with. */
 function Counter({ mood, size }: { mood: Mood; size: number }) {
@@ -63,6 +64,8 @@ export const plain: Look = {
   board,
   Ground: squares(regions, board),
   Marker: pattern(regions),
+  Found: ({ size }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M5 13L10 18L19 7" stroke={INK} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>,
+  Scrap: ({ region, size }) => <View style={{ width: size * 0.7, height: size * 0.7, backgroundColor: regions[region].fill, borderWidth: 1, borderColor: INK }} />,
   Scene: alone(Counter),
   shape: { edge: 0, lift: 0 },
   life: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7A4.5 4.5 0 0 1 21 8.5C21 11.5 19 15 12 20Z',
@@ -72,6 +75,7 @@ export const plain: Look = {
   sounds: { note, clear, undo, right, wrong, outOfLives, won },
   prizes,
   voice: {},
+  tune: [note],
   music: [],
   fonts: {},
   pictures: [],

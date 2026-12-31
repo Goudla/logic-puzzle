@@ -46,7 +46,7 @@ export const fr: Sentences = {
     livesLeft: (n) => `Vies : ${n}.`, livesOf: (n, all) => `Vies : ${n} sur ${all}`,
     rules: 'Les règles.', broken: (rules) => `Pas respecté : ${rules}.`, toDo: (lands) => `Il reste : ${lands}`, nothing: 'rien',
     notHere: 'Pas ici', tooClose: 'Trop près !', rowTaken: 'Ligne prise !', columnTaken: 'Colonne prise !', tapUndo: 'Touche Annuler',
-    runOf: (n) => `${n} bons d’affilée`, right: (n) => `${n} bons`, soFar: (n) => `${n} sans erreur`, noMistakes: 'sans erreur', allCrossed: 'Tout est barré', oneCrossed: 'Celui-ci est fini',
+    runOf: (n) => `${n} bons d’affilée`, noMistakes: 'sans erreur', allCrossed: 'Tout est barré', oneCrossed: 'Celui-ci est fini',
     goOn: 'Continuer', keepGoing: 'Continuer', sameBoard: 'Même grille', startAgain: 'Recommencer', emptyBoard: 'Grille vide',
     clears: 'Toute la grille sera effacée.', price: (now, was) => `Ta prochaine victoire au défi vaudra ×${now}, pas ×${was}.`, clearIt: 'Oui, effacer', keepPlaying: 'Continuer',
   },

@@ -1,11 +1,11 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect } from 'react';
 import { View, useWindowDimensions } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '../../theme';
 import { Banner } from '../../ui/Banner';
 import { Life } from '../../ui/Icon';
 import { Button, Card, Header, Screen, Words } from '../../ui/kit';
+import { useLessMotion } from '../../ui/less-motion';
 import { useNow } from '../../ui/use-now';
 import { useWords } from '../../words';
 import { Avatar } from '../players/Avatar';
@@ -20,7 +20,7 @@ export function ContestScreen() {
   const now = useNow();
   const { level, settings } = useProgress();
   const { height } = useWindowDimensions();
-  const still = useReducedMotion() || settings.lessMovement;
+  const still = useLessMotion() || settings.lessMovement;
   const { list, now: who, startContest, settleContest } = usePlayers();
   const { contest, over } = usePlayers(me);
   const on = contest && isOn(contest, now) ? contest : null;

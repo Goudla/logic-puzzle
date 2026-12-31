@@ -6,7 +6,7 @@ export const en = (regions: readonly string[]) => english({ piece: 'dragon', pie
   credits: ['The pictures were drawn with an AI drawing tool. The music and sounds were made for this game.', 'Letters: Londrina Solid and Atkinson Hyperlegible Next, under the SIL Open Font License.'],
   wrong: 'No dragon there.',
   outOfLives: { title: 'No flames left', body: 'Three new ones are free, whichever you pick.', contest: (now, was) => `Three new ones are free. Either way, your next contest win is ×${now}, not ×${was}.` },
-  praise: ['Toasty!', 'On fire!', 'Roarsome!'],
+  praise: ['Toasty!', 'Roarsome!', 'On fire!'],
   lastLife: { title: 'Last flame!', body: 'Take your time.' },
   tidy: { one: 'Well crossed!', all: 'All clear!' },
   party: 'Blazing!',

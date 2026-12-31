@@ -1,8 +1,9 @@
 import { AtkinsonHyperlegibleNext_500Medium } from '@expo-google-fonts/atkinson-hyperlegible-next/500Medium';
 import { AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next/700Bold';
 import { LondrinaSolid_900Black } from '@expo-google-fonts/londrina-solid/900Black';
+import { View } from 'react-native';
 import { fromPoses } from '../body';
-import { fromSheet } from '../pictures';
+import { extra, fromSheet } from '../pictures';
 import { plain } from '../plain';
 import type { Look, RegionStyle } from '../types';
 import { mapScene } from './Scene';
@@ -13,10 +14,23 @@ import headsLarge from './pictures/heads-large.webp';
 import heads from './pictures/heads.webp';
 import jump from './pictures/jump.webp';
 import picture from './pictures/map.webp';
+import posesLarge from './pictures/placeholder-heads-large.webp';
+import poses from './pictures/placeholder-heads.webp';
 import sit from './pictures/sit.webp';
+import { scrapsOf } from './scraps';
 import harbour from './music/harbour.mp3';
 import highGround from './music/high-ground.mp3';
 import openWater from './music/open-water.mp3';
+import found1 from './tune/found1.mp3';
+import found2 from './tune/found2.mp3';
+import found3 from './tune/found3.mp3';
+import found4 from './tune/found4.mp3';
+import found5 from './tune/found5.mp3';
+import found6 from './tune/found6.mp3';
+import found7 from './tune/found7.mp3';
+import found8 from './tune/found8.mp3';
+import found9 from './tune/found9.mp3';
+import found10 from './tune/found10.mp3';
 import land1 from './voice/land1.mp3';
 import land2 from './voice/land2.mp3';
 import land3 from './voice/land3.mp3';
@@ -41,7 +55,9 @@ const [INK, PAPER] = ['#14283f', '#e3f0e6'];
 const SEA = '#1c4e7a';
 
 // Changing the character means new pictures and nothing else.
-const Head = fromSheet({ small: heads, large: headsLarge, fills: 1, sharp: 144 });
+const Head = fromSheet({ small: heads, large: headsLarge, more: { small: poses, large: posesLarge }, fills: 1, sharp: 144 });
+/** Asleep and glad. Its fins may leave the marker, so that the face is as large as it can be. */
+const Asleep = extra(poses, 'tiny');
 const Body = fromPoses({ sit, jump, glad: jump, shade: false });
 
 // Chosen by search, near the inks of the printed map, so that no two look alike with any of the three kinds of colour blindness.
@@ -74,6 +90,8 @@ export const map: Look = {
   board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
   Marker: marker(regions),
+  Found: ({ size }) => <View style={{ margin: -size * 0.01 }}><Asleep size={size * 1.02} /></View>,
+  Scrap: scrapsOf(regions, { ink: INK, paper: PAPER }),
   Scene: mapScene(Body, { size: 0.42, up: 0.5, things: things.map((thing, i) => ({ ...thing, ...PLACES[i] })) }),
   prizes: { faces: facesOf(headsLarge), frames: framesOf(inks), things },
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },
@@ -83,8 +101,9 @@ export const map: Look = {
   life: 'M12.6 2C13.4 6 18.5 8.6 18.5 14.4A6.5 6.9 0 0 1 5.5 14.4C5.5 11.6 7 10 8 8.2C8.6 9.6 9.3 10.2 10.2 10.6C9.9 7.4 10.6 4.4 12.6 2Z',
   sounds: plain.sounds,
   voice: { land: [land1, land2, land3], look: [look1, look2], wrong: [wrong1, wrong2], won: [won1] },
+  tune: [found1, found2, found3, found4, found5, found6, found7, found8, found9, found10],
   music: [{ source: harbour, lasts: 76.8 }, { source: openWater, lasts: 76 }, { source: highGround, lasts: 71.04 }],
   fonts: { LondrinaSolid_900Black, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_700Bold },
-  pictures: [heads, headsLarge, sit, jump, picture],
+  pictures: [heads, headsLarge, poses, posesLarge, sit, jump, picture],
   statusBar: 'light',
 };

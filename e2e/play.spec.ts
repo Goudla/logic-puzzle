@@ -38,9 +38,9 @@ async function learn(page: Page, until = steps.length) {
 }
 
 /** Starts as a player who is on this level and has met every helper. */
-const at = (page: Page, level: number, days = {}) => page.addInitScript(([n, days]) => {
-  if (!localStorage.getItem('progress.v1')) localStorage.setItem('progress.v1', JSON.stringify({ level: n, score: 0, streak: 0, bestStreak: 0, days, seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
-}, [level, days] as const);
+const at = (page: Page, level: number, days = {}, run = 0) => page.addInitScript(([n, days, run]) => {
+  if (!localStorage.getItem('progress.v1')) localStorage.setItem('progress.v1', JSON.stringify({ level: n, score: 0, streak: 0, bestStreak: 0, run, days, seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
+}, [level, days, run] as const);
 
 test('a new player finishes two levels and comes back to the third', async ({ page }) => {
   const problems: string[] = [];
@@ -172,6 +172,138 @@ test('a mistake that was taken back is not forgotten, and words by the board nev
   await expect(page.getByText('You did it all without help.')).toBeVisible();
 });
 
+test('every success flies to the key, and the count is right whatever happens on the way', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const todo = board.solution.filter((c) => !board.givens.includes(c));
+  const count = (n: number) => page.getByText(`${board.givens.length + n} of ${board.size} lands`, { exact: true });
+  await expect(count(0)).toBeVisible();
+  // Three quick ones. The game knows at once, and the picture catches up.
+  for (const c of todo.slice(0, 3)) await place(page, c);
+  await expect(page.getByLabel(/^Score 330/)).toBeVisible();
+  await expect(count(3)).toBeVisible();
+  await expect(page.locator('[data-testid^="found-"]')).toHaveCount(board.givens.length + 3);
+  // One is taken back while its ember is in the air.
+  await place(page, todo[3]);
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await page.waitForTimeout(1500);
+  await expect(count(3)).toBeVisible();
+  // Leaving on the way changes nothing either.
+  await place(page, todo[3]);
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.getByRole('button', { name: /^Play/ }).click();
+  await expect(count(4)).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(count(4)).toBeVisible();
+});
+
+test('three quick ones all fly at once, and each stays till it is home', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3)) await place(page, c);
+  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(3, { timeout: 600 });
+});
+
+test('praise comes even when the next cross is quicker than its ember', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const todo = board.solution.filter((c) => !board.givens.includes(c));
+  await place(page, todo[0]);
+  await place(page, todo[1]);
+  await page.getByTestId(`cell-${board.regions.findIndex((_, i) => !board.solution.includes(i))}`).click();
+  await expect(page.getByTestId('said')).toBeVisible({ timeout: 2500 });
+});
+
+test('at an easy pace each praise can be read, and the next one takes its place', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const seen = await page.evaluateHandle(() => {
+    const spans: { text: string; since: number; long: number }[] = [];
+    const look = () => {
+      const text = document.querySelector('[data-testid="said"]')?.textContent ?? '';
+      const last = spans.at(-1);
+      if (last?.text === text) last.long = performance.now() - last.since; else spans.push({ text, since: performance.now(), long: 0 });
+      requestAnimationFrame(look);
+    };
+    look();
+    return spans;
+  });
+  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 4)) { await place(page, c); await page.waitForTimeout(1500); }
+  const shown = (await seen.jsonValue()).filter((s) => s.text);
+  expect(shown.length).toBeGreaterThan(1);
+  for (const { long } of shown.slice(0, -1)) expect(long).toBeGreaterThan(900);
+});
+
+for (const movement of ['with', 'without'] as const) test(`big praise goes away by itself ${movement} movement, also when more pieces come`, async ({ page }) => {
+  if (movement === 'without') await page.emulateMedia({ reducedMotion: 'reduce' });
+  await at(page, 16, {}, 9);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const todo = board.solution.filter((c) => !board.givens.includes(c));
+  await place(page, todo[0]);
+  await expect(page.getByText('Blazing!')).toBeVisible({ timeout: 3000 });
+  await place(page, todo[1]);
+  await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 5500 });
+});
+
+test('a helper that places one is told where it went, and not praised for it', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 2)) await place(page, c);
+  await page.getByRole('button', { name: 'Find one' }).click();
+  await expect(page.locator('body > [aria-live]')).toHaveText(/row \d/i);
+});
+
+test('the last one is home before the finish', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const seen = page.evaluate((all) => new Promise<string>((done) => {
+    const look = () => (document.querySelector('[data-testid="finish"]') ? done('the finish') : document.querySelector('[data-testid="marks"]')?.textContent?.includes(all) ? done('the count') : requestAnimationFrame(look));
+    look();
+  }), `${board.size} of ${board.size}`);
+  for (const c of board.solution.filter((c) => !board.givens.includes(c))) await place(page, c);
+  expect(await seen).toBe('the count');
+  await expect(page.getByTestId('finish')).toBeVisible();
+});
+
+test('without movement the points and the marker still show, and nothing flies', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  await place(page, board.solution.find((c) => !board.givens.includes(c))!);
+  await expect(page.getByText(`${board.givens.length + 1} of ${board.size} lands`, { exact: true })).toBeVisible({ timeout: 400 });
+  await expect(page.getByTestId('points')).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('points')).toHaveCSS('opacity', '0');
+});
+
+test('less movement that is switched on in the middle also holds on the next screen', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByTestId('warmth')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.getByRole('button', { name: /^Play/ }).click();
+  await expect(page.getByTestId('board')).toBeVisible();
+  await expect(page.getByTestId('warmth')).toHaveCount(0);
+});
+
 test('a half-played board is still there after closing', async ({ page }) => {
   await at(page, 12);
   await page.goto('/play/12');
@@ -185,6 +317,21 @@ test('a half-played board is still there after closing', async ({ page }) => {
   expect(await page.getByTestId('board').innerText()).toBe(before);
 });
 
+test('a key works on its own square and on no other', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const [there, first] = [board.solution.filter((c) => !board.givens.includes(c) && c > 0)[0], await cell(page, 0).getAttribute('aria-label')];
+  await cell(page, there).focus();
+  await page.keyboard.press(' ');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  expect(await cell(page, 0).getAttribute('aria-label')).toBe(first);
+  await expect(page.getByLabel('Score 100')).toBeVisible();
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', /3/);
+});
+
 test('hints alone finish a level, by keyboard', async ({ page }) => {
   await at(page, 12);
   await page.goto('/play/12');
@@ -195,7 +342,9 @@ test('hints alone finish a level, by keyboard', async ({ page }) => {
     if (await next.isVisible()) break;
     await hint.press('Enter');
     // The button that appears waits a moment, so a double tap on Hint can't take it unread.
-    await expect(async () => { await doIt.press('Enter', { timeout: 200 }); await expect(doIt).toBeHidden({ timeout: 100 }); }).toPass();
+    // A press that is slow to show has still worked, so it is only pressed again while it is there.
+    await expect(doIt).toBeVisible();
+    await expect(async () => { if (await doIt.isVisible()) await doIt.press('Enter', { timeout: 200 }); await expect(doIt).toBeHidden({ timeout: 100 }); }).toPass();
   }
   await expect(next).toBeVisible();
 });

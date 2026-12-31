@@ -65,6 +65,7 @@
     "sounds": "tsx scripts/make-sounds.ts",
     "music": "tsx scripts/make-music.ts",
     "voice": "tsx scripts/make-voice.ts",
+    "tune": "tsx scripts/make-tune.ts",
     "licences": "tsx scripts/make-licences.ts"
   },
   "private": true,

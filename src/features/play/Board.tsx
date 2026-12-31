@@ -28,6 +28,8 @@ type Props = {
   readonly pointer: Pointer | null;
   readonly patterns: boolean;
   readonly still: boolean;
+  /** A piece acts out its success when it lands: a bump, a breath, and out with the ember. */
+  readonly tells?: boolean;
   readonly won: boolean;
   readonly locked: boolean;
   onTap(cell: number, at?: Spot, down?: number): void;
@@ -41,7 +43,7 @@ type Props = {
 
 const web = Platform.OS === 'web';
 
-export function Board({ board, cells, width, event, upset, glad, party = false, pointer, patterns, still, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
+export const Board = memo(function Board({ board, cells, width, event, upset, glad, party = false, pointer, patterns, still, tells = false, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
   const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass, onTouch, anywhere });
@@ -55,13 +57,13 @@ export function Board({ board, cells, width, event, upset, glad, party = false, 
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={upset?.includes(i) ? 'wrong' : party || glad?.includes(i) ? 'happy' : moodOf(i, cells, event, won)} still={still}
-            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} />
+            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} tells={tells} />
         ))}
         {pointer && <Pointing pointer={pointer} regions={board.regions} size={board.size} width={width} theme={theme} />}
       </View>
     </GestureDetector>
   );
-}
+});
 
 const moodOf = (i: number, cells: string, event: GameEvent, won: boolean): PieceMood =>
   won || (event.kind === 'right' && event.cells.includes(i)) ? 'happy' : cells[i] === 'w' ? 'wrong' : 'calm';
@@ -130,11 +132,11 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
 }
 
 type CellProps = {
-  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; still: boolean; locked: boolean;
+  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; tells: boolean; still: boolean; locked: boolean;
   onNote(cells: readonly number[], on: boolean): void; onPlace(cell: number): void;
 };
 
-const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, asked, won, party, still, locked, onNote, onPlace }: CellProps) {
+const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, asked, won, party, tells, still, locked, onNote, onPlace }: CellProps) {
   const { w, locale } = useWords();
   const { size, regions } = board;
   const [row, col] = [rowOf(size, index), colOf(size, index)];
@@ -163,7 +165,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
         <Animated.View entering={just ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} order={row + col}><Land on={just && !still}><Piece mood={feels} size={cell * 0.94} still={still} /></Land></Hop>
+          <Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} order={row + col} wait={won && tells ? story.ember + story.flight : hop.wait}><Land on={just && !still} much={tells ? 0.5 : 1}><Acting on={tells && just && !still}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop>
         </Animated.View>
       )}
     </View>
@@ -213,26 +215,39 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
   );
 }
 
-const { hop, drop } = motion;
+const { hop, drop, story } = motion;
+const PLAY: readonly (readonly [at: number, act: PieceMood | null])[] = [[story.land, 'landed'], [story.land + 120, 'happy'], [story.inhale, 'inhale'], [story.ember - 30, 'exhale'], [story.ember + story.face, null]];
+
+/** The faces of a success, one after another. It goes on to the end whatever happens on the rest of the board. */
+function Acting({ on, children }: { on: boolean; children: (act: PieceMood | null) => ReactNode }) {
+  const [acts] = useState(on);
+  const [act, setAct] = useState<PieceMood | null>(null);
+  useEffect(() => {
+    if (!acts) return;
+    const timers = PLAY.map(([after, next]) => setTimeout(() => setAct(next), after));
+    return () => timers.forEach(clearTimeout);
+  }, [acts]);
+  return children(act);
+}
 
 /** A placed piece falls the last little way and gives when it lands, so it has weight. */
-function Land({ on, children }: { on: boolean; children: ReactNode }) {
+function Land({ on, much, children }: { on: boolean; /** Less where its picture is squashed already. */ much: number; children: ReactNode }) {
   const [up, give] = [useSharedValue(on ? 1 : 0), useSharedValue(0)];
   useEffect(() => {
     if (!on) return;
     up.value = withTiming(0, { duration: drop.fall, easing: Easing.in(Easing.quad) });
-    give.value = withSequence(withTiming(-0.12, { duration: drop.fall }), withTiming(0.22, { duration: drop.squash }), withTiming(-0.1, { duration: drop.back }), withTiming(0.05, { duration: drop.back }), withTiming(0, { duration: drop.back }));
-  }, [on, up, give]);
+    give.value = withSequence(withTiming(-0.12, { duration: drop.fall }), withTiming(0.22 * much, { duration: drop.squash }), withTiming(-0.1, { duration: drop.back }), withTiming(0.05, { duration: drop.back }), withTiming(0, { duration: drop.back }));
+  }, [on, much, up, give]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -26 }, { scaleX: 1 + give.value }, { scaleY: 1 - give.value }] }));
   return <Animated.View style={[{ transformOrigin: '50% 95%' }, style]}>{children}</Animated.View>;
 }
 
 /** One after another, every piece jumps: when the board is done, and once in the middle of a long run. */
-function Hop({ times, order, children }: { times: number; order: number; children: ReactNode }) {
+function Hop({ times, order, wait, children }: { times: number; order: number; wait: number; children: ReactNode }) {
   const up = useSharedValue(0);
   useEffect(() => {
-    if (times) up.value = withDelay(hop.wait + order * hop.step, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
-  }, [times, order, up]);
+    if (times) up.value = withDelay(wait + order * hop.step, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
+  }, [times, order, wait, up]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -9 }, { scaleY: 1 + up.value * 0.05 }] }));
   return <Animated.View style={style}>{children}</Animated.View>;
 }

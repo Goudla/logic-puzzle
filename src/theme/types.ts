@@ -34,6 +34,10 @@ export type Theme = {
   readonly Ground: ComponentType<GroundProps>;
   /** One region's drawing by itself, for the key. Has to read at 20 points. */
   readonly Marker: ComponentType<{ region: number; size: number }>;
+  /** What a region's marker becomes once its piece is found. It fills the marker. */
+  readonly Found: ComponentType<{ region: number; size: number }>;
+  /** One of the bits that fly up where a piece lands. `i` tells them apart. */
+  readonly Scrap: ComponentType<{ region: number; i: number; size: number }>;
   /** The picture with the character in it, on the home screen and when a board is done. `alone` makes the simplest one. */
   readonly Scene: ComponentType<SceneProps>;
   readonly shape: {
@@ -56,6 +60,8 @@ export type Theme = {
   readonly sounds: Partial<Record<Moment, number>>;
   /** Small noises the character makes, a few of each, so it doesn't repeat itself. Never words. */
   readonly voice: Partial<Record<Utterance, readonly number[]>>;
+  /** A note for each region found, the first one first. The last one stands in for any that are missing. */
+  readonly tune: readonly number[];
   /** Calm tunes, one after another. `lasts` is when the next one begins, while this one still rings. */
   readonly music: readonly { readonly source: number; readonly lasts: number }[];
   /** What a life looks like, as a filled path on a 24 by 24 grid. */
@@ -72,7 +78,8 @@ export type SceneProps = { readonly mood: Mood; readonly width: number; readonly
 /** `id` is for the code. What it is called is in the theme's words. */
 export type Drawn = { readonly id: string; readonly Draw: ComponentType<{ size: number }> };
 
-export type PieceMood = 'calm' | 'happy' | 'wrong';
+/** The last three belong to a success: it comes down with a bump, draws a breath, and blows out the ember. */
+export type PieceMood = 'calm' | 'happy' | 'wrong' | 'landed' | 'inhale' | 'exhale';
 export type Mood = PieceMood | 'sad' | 'asleep';
 /** `pass` is a finger sliding over one more cell. */
 export type Moment = 'note' | 'clear' | 'right' | 'wrong' | 'outOfLives' | 'won' | 'undo' | 'pass';

@@ -6,7 +6,10 @@ import { Life } from './Icon';
 import { motion } from './motion';
 
 /** Steps that never line up with each other: looks random, never clumps, and is the same every time. */
-export const spread = (i: number, by = 0.7549) => (i * by) % 1;
+export function spread(i: number, by = 0.7549) {
+  'worklet';
+  return (i * by) % 1;
+}
 
 /** The shape of a life, small and glowing, drifting up from the foot of its box. It marks what is hard. */
 export function Embers({ count, width, height, again = false, brisk = false }: { count: number; width: number; height: number; /** Goes on for as long as it shows. */ again?: boolean; /** Over in two seconds. */ brisk?: boolean }) {

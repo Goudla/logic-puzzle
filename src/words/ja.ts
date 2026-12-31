@@ -46,7 +46,7 @@ export const ja: Sentences = {
     livesLeft: (n) => `のこり${n}。`, livesOf: (n, all) => `のこり ${n} / ${all}`,
     rules: 'ルール。', broken: (rules) => `まもれていないルール：${rules}。`, toDo: (lands) => `のこり：${lands}`, nothing: 'なし',
     notHere: 'ここじゃない', tooClose: '近すぎる！', rowTaken: '同じ行だよ！', columnTaken: '同じ列だよ！', tapUndo: '「もどす」をタップ',
-    runOf: (n) => `${n}回つづけて正解`, right: (n) => `${n}回正解`, soFar: (n) => `${n}回ミスなし`, noMistakes: 'ミスなし', allCrossed: 'ぜんぶバツがついた', oneCrossed: 'ここはかんぺき',
+    runOf: (n) => `${n}回つづけて正解`, noMistakes: 'ミスなし', allCrossed: 'ぜんぶバツがついた', oneCrossed: 'ここはかんぺき',
     goOn: 'すすむ', keepGoing: 'つづける', sameBoard: '同じ盤面で', startAgain: 'やりなおす', emptyBoard: '空の盤面で',
     clears: '盤面がぜんぶ空になります。', price: (now, was) => `次のクリアは、チャレンジで×${was}ではなく×${now}になります。`, clearIt: '空にする', keepPlaying: 'つづける',
   },
