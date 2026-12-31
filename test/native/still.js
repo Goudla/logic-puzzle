@@ -18,6 +18,7 @@ module.exports = {
   ReduceMotion: { System: 'system' },
   FadeIn: step,
   FadeInDown: step,
+  FadeOut: step,
   ZoomIn: step,
   ZoomOut: step,
 };

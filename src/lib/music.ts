@@ -1,5 +1,6 @@
 import { type AudioPlayer, createAudioPlayer } from 'expo-audio';
 import { useEffect } from 'react';
+import { create } from 'zustand';
 import { AppState, Platform } from 'react-native';
 import type { Theme } from '../theme';
 import { obeySwitch } from './feedback';
@@ -42,8 +43,17 @@ export function playTunes(tunes: Theme['music']): { play(): void; pause(): void;
   };
 }
 
+/**
+ * Whether somebody has asked for the game yet, by opening a board. Until then it stays quiet, and again after a while away,
+ * because a podcast may be playing by then and nothing here can tell.
+ */
+export const useAsked = create<{ asked: boolean }>(() => ({ asked: false }));
+export const askForMusic = () => useAsked.setState({ asked: true });
+
 /** Music while the app is open and in front. Never needed to play, so it may not fail loudly. */
-export function useMusic(tunes: Theme['music'], on: boolean) {
+export function useMusic(tunes: Theme['music'], allowed: boolean) {
+  const on = useAsked((s) => s.asked) && allowed;
+  useEffect(() => AppState.addEventListener('change', (state) => { if (state === 'background') useAsked.setState({ asked: false }); }).remove, []);
   useEffect(() => {
     if (!on || !tunes.length) return;
     const quietly = (what: () => void) => { try { what(); } catch { /* No music, then. */ } };

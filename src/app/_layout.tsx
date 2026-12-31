@@ -4,6 +4,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { usePlayers } from '../features/players/store';
 import { useProgress } from '../features/progress';
 import { useMusic } from '../lib/music';
 import { ThemeProvider, useTheme } from '../theme';
@@ -22,7 +23,8 @@ function Screens() {
   useEffect(() => { void Asset.loadAsync([...pictures]).catch(() => undefined).then(() => setDrawn(true)); }, [pictures]);
   const [loaded, failed] = useFonts(fonts);
   const { ready, open, settings } = useProgress();
-  useEffect(() => { void open(); }, [open]);
+  // Who is playing comes first, because everything else is kept under them.
+  useEffect(() => { void usePlayers.getState().open().then(open); }, [open]);
   useMusic(music, ready && settings.music);
   if (!ready || !drawn || !(loaded || failed)) return null;
   return (

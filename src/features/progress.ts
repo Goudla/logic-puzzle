@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { load, save } from '../lib/storage';
+import { me, placeFor, usePlayers } from './players/store';
+import { type Deeds, WEEK } from './prizes/earned';
 
 const KEY = 'progress.v1';
+/** Where something of the player who is playing is kept. */
+export const own = (key: string) => placeFor(usePlayers.getState().now, key);
 const Result = z.object({ seconds: z.number().min(0), helps: z.number().int().min(0) });
 const Settings = z.object({ sound: z.boolean(), music: z.boolean().default(true), voice: z.boolean().default(true), vibration: z.boolean(), patterns: z.boolean(), noteAround: z.boolean(), lessMovement: z.boolean(), slowTaps: z.boolean().default(false) });
 const Saved = z.object({
@@ -15,6 +19,10 @@ const Saved = z.object({
   run: z.number().int().min(0).default(0),
   bestRun: z.number().int().min(0).default(0),
   days: z.record(z.string(), Result),
+  /** Dates on which at least one board was finished. */
+  played: z.array(z.string()).default([]),
+  /** Things earned that the player has looked at. */
+  seen: z.array(z.string()).default([]),
   seenRules: z.boolean(),
   /** Helpers the player has met. Each gets a short lesson the first time. */
   met: z.array(z.string()).default([]),
@@ -24,7 +32,7 @@ export type Settings = z.infer<typeof Settings>;
 export type DayResult = z.infer<typeof Result>;
 type Saved = z.infer<typeof Saved>;
 
-const fresh: Saved = { level: 1, score: 0, streak: 0, bestStreak: 0, run: 0, bestRun: 0, days: {}, seenRules: false, met: [], settings: { sound: true, music: true, voice: true, vibration: true, patterns: true, noteAround: false, lessMovement: false, slowTaps: false } };
+const fresh: Saved = { level: 1, score: 0, streak: 0, bestStreak: 0, run: 0, bestRun: 0, days: {}, played: [], seen: [], seenRules: false, met: [], settings: { sound: true, music: true, voice: true, vibration: true, patterns: true, noteAround: false, lessMovement: false, slowTaps: false } };
 
 type Progress = Saved & {
   ready: boolean;
@@ -32,6 +40,9 @@ type Progress = Saved & {
   finishLevel(level: number, result: { score: number; run: number; bestRun: number }): void;
   loseStreak(): void;
   finishDay(date: string, result: DayResult): void;
+  /** A board was finished on this date. */
+  playedOn(date: string): void;
+  see(ids: readonly string[]): void;
   change(settings: Partial<Settings>): void;
   rulesSeen(): void;
   meet(helper: string): void;
@@ -41,13 +52,13 @@ type Progress = Saved & {
 export const useProgress = create<Progress>((set, get) => {
   const keep = (change: Partial<Saved>) => {
     set(change);
-    const { level, score, streak, bestStreak, run, bestRun, days, seenRules, met, settings } = get();
-    void save(KEY, { level, score, streak, bestStreak, run, bestRun, days, seenRules, met, settings });
+    const { level, score, streak, bestStreak, run, bestRun, days, played, seen, seenRules, met, settings } = get();
+    void save(own(KEY), { level, score, streak, bestStreak, run, bestRun, days, played, seen, seenRules, met, settings });
   };
   return {
     ...fresh,
     ready: false,
-    open: async () => set({ ...((await load(KEY, Saved)) ?? fresh), ready: true }),
+    open: async () => { const place = own(KEY); const saved = (await load(place, Saved)) ?? fresh; if (place === own(KEY)) set({ ...saved, ready: true }); },
     finishLevel: (level, { score, run, bestRun }) => {
       const now = get();
       // Playing an old level again changes nothing.
@@ -57,9 +68,37 @@ export const useProgress = create<Progress>((set, get) => {
     },
     loseStreak: () => keep({ streak: 0 }),
     finishDay: (date, result) => { if (!get().days[date]) keep({ days: { ...get().days, [date]: result } }); },
+    playedOn: (date) => { if (!get().played.includes(date)) keep({ played: [...get().played, date] }); },
+    see: (ids) => { const more = ids.filter((id) => !get().seen.includes(id)); if (more.length) keep({ seen: [...get().seen, ...more] }); },
     change: (settings) => keep({ settings: { ...get().settings, ...settings } }),
     rulesSeen: () => keep({ seenRules: true }),
     meet: (helper) => { if (!get().met.includes(helper)) keep({ met: [...get().met, helper] }); },
-    reset: () => keep(fresh),
+    reset: () => { usePlayers.getState().forgetContests(); keep(fresh); },
   };
 });
+
+/** All that counts towards something to earn. */
+export function deedsOf(p: Pick<Saved, 'level' | 'played' | 'days' | 'bestRun'>, { contest, best }: Pick<ReturnType<typeof me>, 'contest' | 'best'>): Deeds {
+  return { levels: p.level - 1, weeks: Math.floor(p.played.length / WEEK), dailies: Object.keys(p.days).length, run: p.bestRun, contest: Math.max(0, contest?.points ?? 0, ...best.map((b) => b.points)) };
+}
+export const deedsNow = () => deedsOf(useProgress.getState(), me(usePlayers.getState()));
+
+/** Hands the game to another player on this device. */
+export async function playAs(id: string) {
+  usePlayers.getState().pick(id);
+  await useProgress.getState().open();
+}
+
+/** Starts a new player, as loud or as quiet as the one before: that is about the room, not about the player. */
+export function playAsNew() {
+  const { sound, music, voice, vibration } = useProgress.getState().settings;
+  const { add, pick } = usePlayers.getState();
+  pick(add());
+  useProgress.setState(fresh);
+  useProgress.getState().change({ sound, music, voice, vibration });
+}
+
+/** The level each player is on. */
+export async function levelsOf(ids: readonly string[]): Promise<Record<string, number>> {
+  return Object.fromEntries(await Promise.all(ids.map(async (id) => [id, (await load(placeFor(id, KEY), Saved))?.level ?? 1] as const)));
+}

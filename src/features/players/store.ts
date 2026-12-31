@@ -1,0 +1,86 @@
+import { z } from 'zod';
+import { create } from 'zustand';
+import { forgetAll, load, save } from '../../lib/storage';
+import { Contest, Result, begin, isOn, lower, settle, win } from '../contest/contest';
+
+const KEY = 'players.v1';
+const Player = z.object({
+  id: z.string(),
+  /** Only if they want one. It never leaves the device. */
+  name: z.string().max(14),
+  face: z.number().int().min(0),
+  frame: z.number().int().min(0),
+  contest: Contest.nullable().default(null),
+  best: z.array(Result).default([]),
+});
+const Saved = z.object({ now: z.string(), list: z.array(Player).min(1) });
+export type Player = z.infer<typeof Player>;
+
+/** The first player keeps what was saved before there were players, so an old save is theirs. */
+const FIRST = '1';
+export const MOST_PLAYERS = 6;
+const fresh = (id: string, face = 0): Player => ({ id, name: '', face, frame: 0, contest: null, best: [] });
+
+/** Where something of a player's is kept. */
+export const placeFor = (id: string, key: string) => (id === FIRST ? key : `player.${id}.${key}`);
+
+type Players = z.infer<typeof Saved> & {
+  open(): Promise<void>;
+  add(): string;
+  pick(id: string): void;
+  dress(change: Partial<Pick<Player, 'name' | 'face' | 'frame'>>): void;
+  remove(id: string): void;
+  startContest(now: number): void;
+  /** A level won in a contest. Says what it was worth, or nothing outside one. */
+  wonLevel(lives: number, now: number): { lives: number; times: number } | null;
+  lowerContest(now: number): void;
+  settleContest(now: number): void;
+  forgetContests(): void;
+};
+
+export const usePlayers = create<Players>((set, get) => {
+  const keep = (change: Partial<z.infer<typeof Saved>>) => {
+    set(change);
+    const { now, list } = get();
+    void save(KEY, { now, list });
+  };
+  const alter = (change: (p: Player) => Partial<Player>) => keep({ list: get().list.map((p) => (p.id === get().now ? { ...p, ...change(p) } : p)) });
+  return {
+    now: FIRST,
+    list: [fresh(FIRST)],
+    open: async () => {
+      const saved = await load(KEY, Saved);
+      if (saved) set({ ...saved, now: saved.list.some((p) => p.id === saved.now) ? saved.now : saved.list[0].id });
+    },
+    add: () => {
+      const { list } = get();
+      const id = String(Math.max(...list.map((p) => Number(p.id))) + 1);
+      // Everyone starts with a different one of the faces that are there from the start.
+      const face = [0, 1, 2].find((f) => list.every((p) => p.face !== f)) ?? list.length % 3;
+      keep({ list: [...list, fresh(id, face)] });
+      return id;
+    },
+    pick: (now) => keep({ now }),
+    dress: (change) => alter(() => change),
+    remove: (id) => {
+      const list = get().list.filter((p) => p.id !== id);
+      if (!list.length) return;
+      keep({ list, now: get().now === id ? list[0].id : get().now });
+      void forgetAll((key) => (id === FIRST ? /^(play|progress)\./.test(key) : key.startsWith(placeFor(id, ''))));
+    },
+    startContest: (now) => alter((p) => ({ best: [...settle(p.contest, p.best, now).best], contest: begin(now) })),
+    wonLevel: (lives, now) => {
+      const { contest } = me(get());
+      if (!contest || !isOn(contest, now)) return null;
+      alter(() => ({ contest: win(contest, lives) }));
+      return { lives, times: contest.times };
+    },
+    forgetContests: () => alter(() => ({ contest: null, best: [] })),
+    lowerContest: (now) => alter((p) => (p.contest && isOn(p.contest, now) ? { contest: lower(p.contest) } : {})),
+    settleContest: (now) => { const { contest, best } = me(get()); if (contest && !isOn(contest, now)) alter(() => ({ contest: null, best: [...settle(contest, best, now).best] })); },
+  };
+});
+
+export const me = ({ now, list }: Pick<Players, 'now' | 'list'>): Player => list.find((p) => p.id === now) ?? list[0];
+/** What a player is called. Without a name, by their place. */
+export const nameOf = (list: readonly Player[], id: string) => list.find((p) => p.id === id)?.name.trim() || `Player ${list.findIndex((p) => p.id === id) + 1}`;

@@ -101,6 +101,17 @@ export function IconButton({ icon, label, onPress, own = false }: { icon: IconNa
   );
 }
 
+/** The top of every screen that isn't the board or home. */
+export function Header({ title, back, children }: { title: string; back(): void; /** What stands at the other end. */ children?: ReactNode }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><IconButton own icon="back" label="Back" onPress={back} /><Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
+}
+
+/** A sheet of its own on a page. */
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { colours, shape } = useTheme();
+  return <View style={[{ backgroundColor: colours.card, borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, padding: 18, gap: 10 }, style]}>{children}</View>;
+}
+
 /** A card over the whole screen. The rest is out of reach until it closes. */
 export function Popup({ children, close, title, foot }: { /** Stays in sight below what scrolls. */ foot?: ReactNode; children: ReactNode; close(): void; title: string }) {
   const { colours, shape } = useTheme();

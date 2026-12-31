@@ -18,8 +18,8 @@ export function Helpers({ height, level, canUndo, fresh, use }: { height: number
           <Pressable key={id} accessibilityRole="button" accessibilityLabel={locked ? `${label}, from level ${from}` : label} accessibilityState={{ disabled: locked || idle }} disabled={locked || idle} onPress={() => use(id)}
             style={({ pressed }) => ({ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: locked ? 1 : 3, backgroundColor: main ? colours.action : colours.key, borderWidth: 3, borderColor: shape.edge ? colours.ink : main ? colours.action : colours.key, opacity: idle ? 0.45 : 1, ...raised(shape, colours.ink, pressed) })}>
             <View style={{ opacity: locked ? 0.35 : 1 }}>{id === 'placeOne' ? <Piece mood="calm" size={34} still /> : <Icon name={icon} size={locked ? 28 : 32} colour={ink} />}</View>
-            <Words kind="small" maxScale={1.25} colour={locked ? colours.quiet : ink} style={{ lineHeight: 18 }}>{label}</Words>
-            {locked && <Words kind="small" maxScale={1.15} colour={colours.quiet} style={{ fontSize: 13, lineHeight: 15 }}>{`at level ${from}`}</Words>}
+            <Words kind="small" maxScale={1.25} colour={locked ? colours.quiet : ink} style={[{ lineHeight: 18 }, locked && { display: 'none' }]}>{label}</Words>
+            {locked && <Words kind="small" maxScale={1.15} colour={colours.quiet} style={{ lineHeight: 18 }}>{`Level ${from}`}</Words>}
           </Pressable>
         );
       })}

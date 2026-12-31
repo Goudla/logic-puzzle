@@ -4,11 +4,12 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { DeviceEventEmitter, Platform } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
+import { usePlayers } from '../../src/features/players/store';
 import { useProgress } from '../../src/features/progress';
 import { themes } from '../../src/theme';
 import { touch } from './finger';
 
-afterEach(() => AsyncStorage.clear());
+afterEach(async () => { await AsyncStorage.clear(); usePlayers.setState({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [] }] }); });
 
 /** A player who is past the lesson. */
 const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 3, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
@@ -60,4 +61,50 @@ test('a back swipe that starts as a drag across the board is let go once', async
   expect(screen.queryByTestId('board')).toBeTruthy();
   await back();
   expect(screen.queryByTestId('board')).toBeNull();
+});
+
+/** A player far enough on for everything to be open. */
+const far = (over = {}) => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 20, score: 0, streak: 0, bestStreak: 0, days: {}, played: ['2027-01-04', '2027-01-06'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false }, ...over }));
+
+test('new things on the home screen come one at a time', async () => {
+  const seen: [number, boolean[]][] = [];
+  for (const level of [1, 3, 4, 11, 14]) {
+    await far({ level });
+    const view = await renderRouter('./src/app', { initialUrl: '/' });
+    await screen.findByRole('button', { name: /^Play/ });
+    seen.push([level, [!!screen.queryByLabelText(/to your next gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
+    await view.unmount();
+  }
+  expect(seen).toEqual([[1, [false, false, false, false]], [3, [true, false, false, false]], [4, [true, true, false, false]], [11, [true, true, true, false]], [14, [true, true, true, true]]]);
+});
+
+test('a face that was earned can be worn, and one that was not says how to get it', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/me' });
+  const [, , , fourth] = themes.map.prizes.faces;
+  await fireEvent.press(await screen.findByRole('radio', { name: fourth.name }));
+  expect(usePlayers.getState().list[0].face).toBe(3);
+  expect(screen.getByLabelText(/19 of 30 levels$/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Your name, if you like'), 'Pip');
+  expect(usePlayers.getState().list[0].name).toBe('Pip');
+});
+
+test('a second player is added, dressed and sent home to a fresh start', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/players' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add a player' }));
+  expect(await screen.findByLabelText('Your name, if you like')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: /^Play/ })).toBeTruthy();
+  expect(useProgress.getState().level).toBe(1);
+});
+
+test('a contest starts on a press and says what the table holds', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/contest' });
+  expect(await screen.findByText(/Nobody else is in it/)).toBeTruthy();
+  expect(usePlayers.getState().list[0].contest).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Start my 24 hours' }));
+  expect(usePlayers.getState().list[0].contest).toMatchObject({ points: 0, times: 1 });
+  expect(await screen.findByRole('header', { name: /^Level 20/ })).toBeTruthy();
 });

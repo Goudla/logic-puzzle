@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { askForMusic } from '../../lib/music';
 import { type Theme, useTheme } from '../../theme';
 import { Icon } from '../../ui/Icon';
 import { Words } from '../../ui/kit';
@@ -24,18 +25,26 @@ export function SettingRows({ leave }: { /** Before the lesson opens over the bo
   const rows = rowsFor(words).filter(([key]) => (key === 'music' ? music.length : key === 'voice' ? Object.keys(voice).length : true));
   return (
     <View>
-      <Pressable accessibilityRole="button" accessibilityLabel="How to play" onPress={() => { leave?.(); router.push('/learn?again=1'); }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
-        <Words style={{ flex: 1 }}>How to play</Words>
-        <View style={{ width: 54, alignItems: 'center', transform: [{ scaleX: -1 }] }}><Icon name="back" size={24} colour={colours.ink} /></View>
-      </Pressable>
+      <Way label="How to play" go={() => { leave?.(); router.push('/learn?again=1'); }} />
       {rows.map(([key, name, about]) => (
-        <Pressable key={key} accessibilityRole="switch" accessibilityLabel={about ? `${name}. ${about}` : name} accessibilityState={{ checked: settings[key] }} onPress={() => change({ [key]: !settings[key] })}
+        <Pressable key={key} accessibilityRole="switch" accessibilityLabel={about ? `${name}. ${about}` : name} aria-checked={settings[key]} onPress={() => { if (key === 'music') askForMusic(); change({ [key]: !settings[key] }); }}
           style={{ minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
           <View style={{ flex: 1 }}><Words>{name}</Words>{!!about && <Words kind="small" colour={colours.quiet}>{about}</Words>}</View>
           <Track on={settings[key]} />
         </Pressable>
       ))}
     </View>
+  );
+}
+
+/** A row that leads to another screen. */
+export function Way({ label, go }: { label: string; go(): void }) {
+  const { colours } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={go} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
+      <Words style={{ flex: 1 }}>{label}</Words>
+      <View style={{ width: 54, alignItems: 'center' }}><Icon name="next" size={24} colour={colours.ink} /></View>
+    </Pressable>
   );
 }
 

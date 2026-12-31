@@ -49,6 +49,8 @@ export type Theme = {
   readonly Piece: ComponentType<{ mood: PieceMood; size: number; still?: boolean }>;
   /** The character at large size, on the home and finish screens. */
   readonly Hero: ComponentType<{ mood: Mood; size: number; still?: boolean }>;
+  /** Things to earn, in the order of `content/prizes.ts`. A frame goes round a face and leaves its middle free. The things find their own places in the `Scene`. */
+  readonly prizes: { readonly faces: readonly Drawn[]; readonly frames: readonly Drawn[]; readonly things: readonly Drawn[] };
   readonly sounds: Partial<Record<Moment, number>>;
   /** Small noises the character makes, a few of each, so it doesn't repeat itself. Never words. */
   readonly voice: Partial<Record<Utterance, readonly number[]>>;
@@ -64,7 +66,8 @@ export type Theme = {
 };
 
 /** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */
-export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean };
+export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean; /** The things a player has earned, by number. */ readonly things?: readonly number[] };
+export type Drawn = { readonly name: string; readonly Draw: ComponentType<{ size: number }> };
 
 export type PieceMood = 'calm' | 'happy' | 'wrong';
 export type Mood = PieceMood | 'sad' | 'asleep';
@@ -119,6 +122,7 @@ export type Words = {
   readonly wrong: string;
   /** What one life is called. */
   readonly life: string;
+  readonly lives: string;
   readonly outOfLives: { readonly title: string; readonly body: string };
   readonly lastLife: { readonly title: string; readonly body: string };
   /** For crossing out all that one piece blocks, and all that every piece blocks. */

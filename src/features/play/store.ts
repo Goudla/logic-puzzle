@@ -1,17 +1,20 @@
 import { z } from 'zod';
 import { create } from 'zustand';
-import { dailyBoard, levelBoard } from '../../content/boards';
+import { dailyBoard, levelBoard, today } from '../../content/boards';
 import { pack, unpack } from '../../content/pack';
+import type { Prize } from '../../content/prizes';
 import * as game from '../../engine/session';
 import { forget, load, save } from '../../lib/storage';
+import { usePlayers } from '../players/store';
+import { gained } from '../prizes/earned';
+import { deedsNow, own, useProgress } from '../progress';
 import { SLOW_DOUBLE_TAP, type Spot, twoTaps } from './two-taps';
-import { useProgress } from '../progress';
 
 export type Slot = { readonly kind: 'level'; readonly n: number } | { readonly kind: 'day'; readonly date: string };
 /** The level the player is on, not an old one again. */
-const isNext = (slot: Slot) => slot.kind === 'level' && slot.n === useProgress.getState().level;
+export const isNext = (slot: Slot) => slot.kind === 'level' && slot.n === useProgress.getState().level;
 /** Where a board is kept. The newest level has its own place, so playing an old one again never loses it. */
-const placeOf = (slot: Slot) => (slot.kind === 'day' ? `play.v1.day.${slot.date}` : isNext(slot) ? 'play.v1.level' : 'play.v1.again');
+const placeOf = (slot: Slot) => own(slot.kind === 'day' ? `play.v1.day.${slot.date}` : isNext(slot) ? 'play.v1.level' : 'play.v1.again');
 export const keyOf = (slot: Slot) => (slot.kind === 'level' ? `${slot.n}` : slot.date);
 
 const Snapshot = z.object({ cells: z.string(), lives: z.number(), run: z.number(), bestRun: z.number(), score: z.number() });
@@ -27,11 +30,16 @@ const Saved = Snapshot.extend({
   seconds: z.number(),
 });
 
+/** What finishing a board brought, besides the points. */
+export type Gains = { readonly prizes: readonly Prize[]; readonly contest: { readonly lives: number; readonly times: number } | null };
+const NOTHING: Gains = { prizes: [], contest: null };
+
 type Play = {
   slot: Slot | null;
   session: game.Session | null;
   hint: game.Hint | null;
   seconds: number;
+  gains: Gains;
   open(slot: Slot, largest: number): Promise<void>;
   tap(cell: number, spot?: Spot, down?: number, up?: number): void;
   place(cell: number): void;
@@ -59,6 +67,7 @@ export const usePlay = create<Play>((set, get) => {
     set({ session: next, hint: null });
     if (next.status === 'won') return finish(slot, next, seconds);
     if (next.event.kind === 'restart' && session.status === 'outOfLives') useProgress.getState().loseStreak();
+    if ((next.event.kind === 'restart' || next.event.kind === 'goOn') && isNext(slot)) usePlayers.getState().lowerContest(Date.now());
     keep();
   };
   const keep = () => {
@@ -74,9 +83,10 @@ export const usePlay = create<Play>((set, get) => {
     session: null,
     hint: null,
     seconds: 0,
+    gains: NOTHING,
     open: async (slot, largest) => {
       taps.forget();
-      set({ slot, session: null, hint: null, seconds: 0 });
+      set({ slot, session: null, hint: null, seconds: 0, gains: NOTHING });
       const saved = await load(placeOf(slot), Saved);
       const board = slot.kind === 'level' ? levelBoard(slot.n, largest) : dailyBoard(slot.date);
       if (get().slot !== slot || !board) return;
@@ -123,7 +133,14 @@ export const usePlay = create<Play>((set, get) => {
 
   function finish(slot: Slot, s: game.Session, seconds: number) {
     void forget(placeOf(slot));
+    const before = deedsNow();
+    const contest = isNext(slot) ? usePlayers.getState().wonLevel(s.lives, Date.now()) : null;
+    useProgress.getState().playedOn(today());
     if (slot.kind === 'level') useProgress.getState().finishLevel(slot.n, s);
     else useProgress.getState().finishDay(slot.date, { seconds, helps: s.helps.hint + s.helps.ruleOut + s.helps.placeOne });
+    set({ gains: { prizes: gained(before, deedsNow()), contest } });
   }
 });
+
+// A board belongs to the player who opened it.
+usePlayers.subscribe((is, was) => { if (is.now !== was.now) usePlay.setState({ slot: null, session: null, hint: null }); });
