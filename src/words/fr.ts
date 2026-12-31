@@ -44,14 +44,14 @@ export const fr: Sentences = {
     score: 'Score', daily: 'Du jour', level: 'Niveau', aHardOne: 'difficile', hardLevel: 'Niveau difficile',
     livesLeft: (n) => `Vies : ${n}.`, livesOf: (n, all) => `Vies : ${n} sur ${all}`,
     rules: 'Les règles.', broken: (rules) => `Pas respecté : ${rules}.`, toDo: (lands) => `Il reste : ${lands}`, nothing: 'rien',
-    notHere: 'Pas ici', tooClose: 'Trop près !', rowTaken: 'Ligne prise !', columnTaken: 'Colonne prise !', tapUndo: 'Touche Annuler',
+    notHere: 'Pas ici', tooClose: 'Trop près !', rowTaken: 'Ligne prise !', columnTaken: 'Colonne prise !', tapUndo: 'Touche Annuler', nothingToUndo: 'Rien à annuler', undosUsed: 'Déjà utilisé deux fois ici',
     runOf: (n) => `${n} bons d’affilée`, noMistakes: 'sans erreur', allCrossed: 'Tout est barré', oneCrossed: 'Celui-ci est fini',
     goOn: 'Continuer', keepGoing: 'Continuer', sameBoard: 'Même grille', startAgain: 'Recommencer', emptyBoard: 'Grille vide',
     clears: 'Toute la grille sera effacée.', clearIt: 'Oui, effacer', keepPlaying: 'Continuer',
   },
 
   helpers: {
-    undo: 'Annuler', ruleOut: 'Barrer 3', placeOne: 'Voir 1', from: (name, n) => `${name}, à partir du niveau ${n}`,
+    undo: 'Annuler', undosLeft: (n) => `Erreurs que tu peux encore annuler : ${n}.`, ruleOut: 'Barrer 3', placeOne: 'Voir 1', from: (name, n) => `${name}, à partir du niveau ${n}`,
     lessons: { ruleOut: 'Nouveau ! « Barrer 3 » barre pour toi trois mauvaises cases. Essaie.', placeOne: 'Nouveau ! « Voir 1 » te montre une bonne case. Essaie.', hint: 'Nouveau ! « Indice » montre l’étape suivante et dit pourquoi. Essaie.' },
     clear: (n) => (n === 1 ? 'L’effacer' : 'Les effacer'), cross: (n) => (n === 1 ? 'La barrer' : 'Les barrer'),
     wrongCrosses: (n) => (n === 1 ? 'Cette croix est au mauvais endroit.' : `Ces ${n} croix sont au mauvais endroit.`),

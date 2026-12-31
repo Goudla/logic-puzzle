@@ -11,8 +11,9 @@ test('two quick taps place one piece as one act', () => {
   play().tap(right(), { x: 10, y: 10 }, 1000, 1060);
   play().tap(right(), { x: 12, y: 11 }, 1200, 1260);
   expect(play().session).toMatchObject({ run: 1, lives: 3, event: { kind: 'right' } });
+  // It is final, so the first tap's cross doesn't come back either.
   play().undo();
-  expect(play().session!.cells).not.toMatch(/[np]/);
+  expect(play().session).toMatchObject({ past: [], event: { kind: 'right' } });
 });
 
 test('a finger that stays down long still makes a double tap', () => {

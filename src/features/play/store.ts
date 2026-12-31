@@ -19,7 +19,7 @@ export const isNext = (slot: Slot) => slot.kind === 'level' && slot.n === usePro
 const placeOf = (slot: Slot) => own(slot.kind === 'day' ? `play.v1.day.${slot.date}` : isNext(slot) ? 'play.v1.level' : 'play.v1.again');
 export const keyOf = (slot: Slot) => (slot.kind === 'level' ? `${slot.n}` : slot.date);
 
-const Snapshot = z.object({ cells: z.string(), lives: z.number().int().min(0).max(game.LIVES), run: z.number(), bestRun: z.number(), score: z.number(), lost: z.number().int().min(0).optional(), go: z.number().default(0) });
+const Snapshot = z.object({ cells: z.string(), lives: z.number().int().min(0).max(game.LIVES), run: z.number(), bestRun: z.number(), score: z.number(), lost: z.number().int().min(0).optional() });
 type Kept = z.infer<typeof Snapshot>;
 /** A board saved before lost lives were counted still shows its wrong tries, unless they were undone. */
 const counted = <T extends Kept>(s: T, atLeast = 0) => ({ ...s, lost: s.lost ?? Math.max(atLeast, game.LIVES - s.lives, [...s.cells].filter((c) => c === 'w').length) });
@@ -27,7 +27,7 @@ const Saved = Snapshot.extend({
   level: z.number(),
   board: z.string(),
   past: z.array(Snapshot),
-  future: z.array(Snapshot),
+  undos: z.number().int().min(0).max(game.UNDOS).default(game.UNDOS),
   helps: z.object({ hint: z.number(), ruleOut: z.number(), placeOne: z.number() }),
   slips: z.number().default(0),
   from: z.number().default(0),
@@ -50,7 +50,6 @@ type Play = {
   place(cell: number): void;
   note(cells: readonly number[], on: boolean): void;
   undo(): void;
-  redo(): void;
   askHint(): void;
   takeHint(): void;
   closeHint(): void;
@@ -79,8 +78,8 @@ export const usePlay = create<Play>((set, get) => {
   const keep = () => {
     const { session: s, slot, seconds } = get();
     if (!s || !slot || s.status === 'won') return;
-    const { cells, lives, lost, go, run, bestRun, score, past, future, helps, slips, from, again } = s;
-    void save(placeOf(slot), { cells, lives, lost, go, run, bestRun, score, past, future, helps, slips, from, again, board: pack(s.board), level: slot.kind === 'level' ? slot.n : 0, seconds });
+    const { cells, lives, lost, run, bestRun, score, past, undos, helps, slips, from, again } = s;
+    void save(placeOf(slot), { cells, lives, lost, run, bestRun, score, past, undos, helps, slips, from, again, board: pack(s.board), level: slot.kind === 'level' ? slot.n : 0, seconds });
   };
   const boardFor = (slot: Slot) => (slot.kind === 'day' ? dailyBoard(slot.date) : levelBoard(slot.n + (isNext(slot) ? aheadOf(useProgress.getState()) : 0), room));
   /** The newest level's board as it would be with the switch for bigger boards the other way. */
@@ -110,7 +109,7 @@ export const usePlay = create<Play>((set, get) => {
         const { board: line, seconds, level: _level, ...rest } = saved;
         // Without another go, every slip so far was on this one.
         const now = counted(rest, rest.again ? 0 : rest.slips);
-        set({ session: { ...now, past: rest.past.map((p) => counted(p)), future: rest.future.map((p) => counted(p)), board: unpack(line), status: rest.lives > 0 ? 'playing' : 'outOfLives', event: { kind: 'start' }, turn: 0 }, seconds });
+        set({ session: { ...now, past: game.takeable(rest.past.map((p) => counted(p)), now), board: unpack(line), status: rest.lives > 0 ? 'playing' : 'outOfLives', event: { kind: 'start' }, turn: 0 }, seconds });
       } else set({ session: game.start(board, isNext(slot) ? useProgress.getState().run : 0) });
     },
     tap: (cell, spot, down = Date.now(), up = Date.now()) => {
@@ -130,7 +129,6 @@ export const usePlay = create<Play>((set, get) => {
     place: (cell) => move((s) => game.place(s, cell, options())),
     note: (cells, on) => { taps.forget(); if (get().hint) return set({ hint: null }); move((s) => game.note(s, cells, on)); },
     undo: () => move(game.undo),
-    redo: () => move(game.redo),
     askHint: () => {
       const { session, hint } = get();
       const found = session && !hint && game.findHint(session);
@@ -161,7 +159,7 @@ export const usePlay = create<Play>((set, get) => {
     void forget(placeOf(slot));
     const before = deedsNow();
     const running = isNext(slot) ? me(usePlayers.getState()).contest : null;
-    const contest = running && usePlayers.getState().wonLevel(game.neverLost(s), Date.now());
+    const contest = running && usePlayers.getState().wonLevel(game.kept(s), Date.now());
     // Its time ran out along the way. It is over now, so this is said once.
     if (running && !contest) usePlayers.getState().settleContest(Date.now());
     useProgress.getState().playedOn(today());

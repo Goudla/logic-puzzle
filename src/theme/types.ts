@@ -158,6 +158,8 @@ export type Words = {
   readonly broken: Readonly<Record<'row' | 'column' | 'region' | 'touch', string>>;
   readonly wrong: string;
   readonly undoIt: string;
+  /** The same with more to say, the first time Undo would help. */
+  readonly undoNew: string;
   readonly how: string;
   /** The same for a screen reader, where a double tap is one press. */
   readonly howSpoken: string;
@@ -198,7 +200,7 @@ export type Words = {
     readonly cramped: Readonly<Record<Unit['kind'], string>>;
   };
 
-  /** The contest. Points come from the lives that were never lost, and from something that grows with each win: the theme says what, and draws it as `Growing`. */
+  /** The contest. Points come from the lives that were kept, and from something that grows with each win: the theme says what, and draws it as `Growing`. */
   readonly contest: {
     readonly win: (each: number) => string;
     readonly sum: (lives: number, points: number) => string;

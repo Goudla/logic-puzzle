@@ -64,7 +64,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   useEffect(() => { warmUp([...Object.values(theme.sounds), ...Object.values(theme.voice).flat()]); }, [theme]);
   useEffect(() => {
     const { kind } = session.event;
-    if (!session.turn || kind === 'start' || kind === 'redo' || kind === 'goOn' || kind === 'restart' || kind === 'undo') return;
+    if (!session.turn || kind === 'start' || kind === 'goOn' || kind === 'restart' || kind === 'undo') return;
     feel(kind, theme.sounds, settings);
     if (kind === 'right' || kind === 'wrong' || kind === 'won') utter(kind === 'right' ? 'land' : kind, theme.voice, settings);
   }, [session.turn, session.board]);

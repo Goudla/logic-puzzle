@@ -66,7 +66,7 @@ test('a double tap places a piece as one act', async () => {
   wait(150);
   await touch([middle(right)]);
   expect(letter(right)).toBe('p');
-  expect(play().session).toMatchObject({ lives: 3, past: [expect.anything()] });
+  expect(play().session).toMatchObject({ lives: 3, past: [], event: { kind: 'right' } });
 });
 
 test('a drag crosses out every empty square on its way, in one act', async () => {

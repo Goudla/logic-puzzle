@@ -44,14 +44,14 @@ export const de: Sentences = {
     score: 'Punkte', daily: 'Täglich', level: 'Level', aHardOne: 'ein schweres', hardLevel: 'Schweres Level',
     livesLeft: (n) => `Leben: ${n}.`, livesOf: (n, all) => `Leben: ${n} von ${all}`,
     rules: 'Die Regeln.', broken: (rules) => `Gerade verletzt: ${rules}.`, toDo: (lands) => `Es fehlen: ${lands}`, nothing: 'keine',
-    notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück',
+    notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück', nothingToUndo: 'Nichts zum Zurücknehmen', undosUsed: 'Beide sind schon benutzt',
     runOf: (n) => `${n} richtig in Folge`, noMistakes: 'ohne Fehler', allCrossed: 'Alles durchgestrichen', oneCrossed: 'Hier ist alles klar',
     goOn: 'Weiter', keepGoing: 'Weiter', sameBoard: 'Gleiche Karte', startAgain: 'Von vorn', emptyBoard: 'Leere Karte',
     clears: 'Die ganze Karte wird leer.', clearIt: 'Ja, leeren', keepPlaying: 'Weiterspielen',
   },
 
   helpers: {
-    undo: 'Zurück', ruleOut: 'Streich 3', placeOne: 'Zeig eins', from: (name, n) => `${name}, ab Level ${n}`,
+    undo: 'Zurück', undosLeft: (n) => `Fehler, die du noch zurücknehmen kannst: ${n}.`, ruleOut: 'Streich 3', placeOne: 'Zeig eins', from: (name, n) => `${name}, ab Level ${n}`,
     lessons: { ruleOut: 'Neu! „Streich 3“ streicht drei falsche Felder für dich durch. Probier es aus.', placeOne: 'Neu! „Zeig eins“ zeigt dir ein richtiges Feld. Probier es aus.', hint: 'Neu! „Tipp“ zeigt den nächsten Schritt und sagt, warum. Probier es aus.' },
     clear: (n) => (n === 1 ? 'Kreuz löschen' : 'Kreuze löschen'), cross: () => 'Durchstreichen',
     wrongCrosses: (n) => (n === 1 ? 'Dieses Kreuz ist an der falschen Stelle.' : `Diese ${n} Kreuze sind an der falschen Stelle.`),

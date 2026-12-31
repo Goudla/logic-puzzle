@@ -106,9 +106,9 @@ test('the lesson can be opened again without losing a half-played board', async 
 });
 
 test('marks, wrong tries, lives and undo', async ({ page }) => {
-  await at(page, 1);
-  await page.goto('/play/1');
-  const board = levelBoard(1, 8);
+  await at(page, 32);
+  await page.goto('/play/32');
+  const board = levelBoard(32, 8);
   const free = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
   await cell(page, free[0]).click();
   await state(page, free[0], 'crossed out');
@@ -121,16 +121,65 @@ test('marks, wrong tries, lives and undo', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x + 20, to.y + 20, { steps: 6 });
   await page.mouse.up();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: /^Undo/ }).click();
   await state(page, free[0], 'empty');
 
   await place(page, free[1]);
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo. Mistakes you can still take back: 2.' }).click();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+  await expect(page.getByRole('button', { name: 'Undo. Mistakes you can still take back: 1.' })).toBeVisible();
   for (const c of free.slice(0, 3)) await place(page, c);
   await page.getByRole('button', { name: 'Keep going' }).click();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+});
+
+test('before level 30 there is no Undo, and nothing speaks of it', async ({ page }) => {
+  await at(page, 12);
+  await page.goto('/play/12');
+  const board = levelBoard(12, 8);
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await expect(page.getByTestId('said')).toBeVisible();
+  await expect(page.getByText(/Undo/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Undo/ })).toHaveCount(0);
+  // The hint shows the way on without it.
+  await finish(page, 12);
+});
+
+test('Undo is explained at the first mistake it can help with, keeps right pieces, and says when it has nothing to do', async ({ page }) => {
+  await at(page, 30);
+  await page.goto('/play/30');
+  const board = levelBoard(30, 8);
+  const undo = page.getByRole('button', { name: /^Undo/ });
+  const lives = page.getByTestId('lives');
+  const free = board.regions.map((_, i) => i).filter((i) => !board.solution.includes(i));
+  const right = board.solution.filter((c) => !board.givens.includes(c));
+  await undo.click();
+  await expect(page.getByTestId('said').filter({ hasText: 'Nothing to undo' })).toBeVisible();
+  await place(page, right[0]);
+  await undo.click();
+  await expect(cell(page, right[0])).not.toHaveAttribute('aria-label', /(empty|crossed out)$/);
+  await place(page, free[0]);
+  await expect(page.getByText(/^New! Tap Undo/)).toBeVisible({ timeout: 7000 });
+  await undo.click();
+  await expect(page.getByText(/^New! Tap Undo/)).toBeHidden();
+  await expect(lives).toHaveAttribute('aria-label', '3 of 3 lives left');
+  await state(page, free[0], 'empty');
+  await place(page, free[1]);
+  await undo.click();
+  await place(page, free[2]);
+  await undo.click();
+  await expect(page.getByTestId('said').filter({ hasText: 'Both used on this board' })).toBeVisible();
+  await expect(lives).toHaveAttribute('aria-label', '2 of 3 lives left');
+  // What is used up stays used after coming back, and a new start fills it again.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Undo. Mistakes you can still take back: 0.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await page.getByRole('button', { name: 'Yes, clear it' }).click();
+  await expect(page.getByRole('button', { name: 'Undo. Mistakes you can still take back: 2.' })).toBeVisible();
 });
 
 test('a finger can tap, roll a little and tap twice', async ({ page }) => {
@@ -159,9 +208,9 @@ test('a finger can tap, roll a little and tap twice', async ({ page }) => {
 });
 
 test('a mistake that was taken back is not forgotten, and words by the board never lie over the markers', async ({ page }) => {
-  await at(page, 12);
-  await page.goto('/play/12');
-  const board = levelBoard(12, 8);
+  await at(page, 32);
+  await page.goto('/play/32');
+  const board = levelBoard(32, 8);
   const marks = page.getByTestId('marks');
   await expect(marks).toHaveCSS('opacity', '1');
   await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
@@ -170,7 +219,7 @@ test('a mistake that was taken back is not forgotten, and words by the board nev
   await page.getByText('Tap Undo', { exact: true }).click();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
   await expect(marks).toHaveCSS('opacity', '1');
-  await finish(page, 12);
+  await finish(page, 32);
   await expect(page.getByText('You did it all without help.')).toBeVisible();
 });
 
@@ -187,12 +236,6 @@ test('every success flies to the key, and the count is right whatever happens on
   await expect(page.getByLabel(/^Score 330/)).toBeVisible();
   await expect(count(3)).toBeVisible();
   await expect(page.locator('[data-testid^="found-"]')).toHaveCount(board.givens.length + 3);
-  // One is taken back while its ember is in the air.
-  await place(page, todo[3]);
-  await page.waitForTimeout(300);
-  await page.getByRole('button', { name: /^Undo/ }).click();
-  await page.waitForTimeout(1500);
-  await expect(count(3)).toBeVisible();
   // Leaving on the way changes nothing either.
   await place(page, todo[3]);
   await page.getByRole('button', { name: 'Home' }).click();
@@ -392,9 +435,9 @@ test('a tap on the board puts a hint away and changes nothing', async ({ page })
   await at(page, 12);
   await page.goto('/play/12');
   await page.getByRole('button', { name: 'Hint' }).click();
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Cross 3' })).toBeHidden();
   await cell(page, 0).click();
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cross 3' })).toBeVisible();
   await state(page, 0, 'empty');
 });
 
@@ -460,7 +503,7 @@ test('a contest counts your flames, its fire grows with each win, and another go
   await page.getByRole('button', { name: 'Start my 24 hours' }).click();
   await expect(page.getByRole('heading', { name: 'Level 16' })).toBeVisible();
   await finish(page, 16);
-  await expect(page.getByLabel(/3 flames never lost and 0 logs on the fire: 6 contest points\. Contest so far: 6 points/)).toBeVisible();
+  await expect(page.getByLabel(/3 flames kept and 0 logs on the fire: 6 contest points\. Contest so far: 6 points/)).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();

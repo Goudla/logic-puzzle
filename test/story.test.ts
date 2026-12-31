@@ -26,12 +26,12 @@ test('a success is told once, with what it was worth and which one it is', () =>
   expect(seen.stories.map((s) => s.more)).toEqual([0, 10, 20]);
 });
 
-test('a piece that is taken back takes its story with it, and so does a new start', () => {
+test('a mistake taken back leaves the stories alone, and a new start ends them', () => {
   const one = place(start(board), right[0]);
   const two = place(one, right[1]);
   const seen = follow(follow(follow(NOTHING_SEEN, start(board)), one), two);
   expect(seen.stories).toHaveLength(2);
-  expect(follow(seen, undo(two)).stories.map((s) => s.cell)).toEqual([right[0]]);
+  expect(follow(seen, undo(place(two, wrong))).stories.map((s) => s.cell)).toEqual([right[0], right[1]]);
   expect(follow(seen, restart(two)).stories).toEqual([]);
   expect(follow(seen, start(levelBoard(17, 8))).stories).toEqual([]);
   expect(follow(seen, null)).toBe(NOTHING_SEEN);

@@ -47,14 +47,14 @@ export const en = {
     score: 'Score', daily: 'Daily', level: 'Level', aHardOne: 'a hard one', hardLevel: 'Hard level',
     livesLeft: (n: number) => `Lives left: ${n}.`, livesOf: (n: number, all: number) => `${n} of ${all} lives left`,
     rules: 'The rules.', broken: (rules: string) => `Broken now: ${rules}.`, toDo: (lands: string) => `Still to do: ${lands}`, nothing: 'none',
-    notHere: 'Not here', tooClose: 'Too close!', rowTaken: 'Row taken!', columnTaken: 'Column taken!', tapUndo: 'Tap Undo',
+    notHere: 'Not here', tooClose: 'Too close!', rowTaken: 'Row taken!', columnTaken: 'Column taken!', tapUndo: 'Tap Undo', nothingToUndo: 'Nothing to undo', undosUsed: 'Both used on this board',
     runOf: (n: number) => `${n} right in a row`, noMistakes: 'no mistakes', allCrossed: 'All crossed out', oneCrossed: 'This one is done',
     goOn: 'Go on', keepGoing: 'Keep going', sameBoard: 'Same board', startAgain: 'Start again', emptyBoard: 'Empty board',
     clears: 'This clears the whole board.', clearIt: 'Yes, clear it', keepPlaying: 'Keep playing',
   },
 
   helpers: {
-    undo: 'Undo', ruleOut: 'Cross 3', placeOne: 'Find one', from: (name: string, n: number) => `${name}, from level ${n}`,
+    undo: 'Undo', undosLeft: (n: number) => `Mistakes you can still take back: ${n}.`, ruleOut: 'Cross 3', placeOne: 'Find one', from: (name: string, n: number) => `${name}, from level ${n}`,
     lessons: { ruleOut: 'New! Cross 3 crosses out three wrong squares for you. Try it.', placeOne: 'New! Find one shows you one right square. Try it.', hint: 'New! Hint shows the next step and says why. Try it.' },
     /** On the button under a hint. */
     clear: (n: number) => (n === 1 ? 'Clear it' : 'Clear them'), cross: (n: number) => (n === 1 ? 'Cross it out' : 'Cross them out'),

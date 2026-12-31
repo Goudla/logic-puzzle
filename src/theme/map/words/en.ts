@@ -9,7 +9,7 @@ export const en = (regions: readonly string[]) => english({ piece: 'dragon', pie
   contest: {
     grows: (n, most) => `Each win puts a log on your campfire, up to ${most}, and each log adds ${n} points to a win.`, shrinks: 'Run out or start again, and a log burns away.', growsSpoken: (most) => `A campfire that grows with each win, up to ${most} logs`,
     next: (n) => (n ? `Next win: your campfire adds ${n} points.` : 'Win a level to put the first log on.'), nextSpoken: (n, most) => `${n} of ${most} logs on your campfire.`,
-    price: 'And a log burns off your contest campfire.', earned: (left, grown, n) => `${left} ${left === 1 ? 'flame' : 'flames'} never lost and ${grown} ${grown === 1 ? 'log' : 'logs'} on the fire: ${n} contest ${n === 1 ? 'point' : 'points'}.`,
+    price: 'And a log burns off your contest campfire.', earned: (left, grown, n) => `${left} ${left === 1 ? 'flame' : 'flames'} kept and ${grown} ${grown === 1 ? 'log' : 'logs'} on the fire: ${n} contest ${n === 1 ? 'point' : 'points'}.`,
   },
   week: { to: (n) => `${n} ${n === 1 ? 'day' : 'days'} to the treasure`, got: 'Treasure found!', more: (n) => (n === 1 ? 'One more day, and you find this in the cave.' : `${n} more days, and you find this in the cave.`), found: 'You found it in the cave!' },
   praise: ['Toasty!', 'Roarsome!', 'On fire!'],

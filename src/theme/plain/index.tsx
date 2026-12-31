@@ -52,7 +52,7 @@ export const plain: Look = {
       contest: {
         grows: (n, most) => `Each win makes your ring grow, up to ${most} times, and each size adds ${n} points to a win.`, shrinks: 'Run out or start again, and it gets smaller.', growsSpoken: (most) => `A ring that grows with each win, up to ${most} times`,
         next: (n) => (n ? `Next win: your ring adds ${n} points.` : 'Win a level to make your ring grow.'), nextSpoken: (n, most) => `Your ring is at ${n} of ${most}.`,
-        price: 'And your contest ring gets smaller.', earned: (left, grown, n) => `${left} ${left === 1 ? 'life' : 'lives'} never lost and a ring of ${grown}: ${n} contest points.`,
+        price: 'And your contest ring gets smaller.', earned: (left, grown, n) => `${left} ${left === 1 ? 'life' : 'lives'} kept and a ring of ${grown}: ${n} contest points.`,
       },
       week: { to: (n) => `${n} ${n === 1 ? 'day' : 'days'} to the star`, got: 'You got to the star!', more: (n) => `${n} more to go, and this is yours.`, found: 'You got to the star!' },
       praise: ['Tidy!', 'Very tidy!', 'Spotless!'],

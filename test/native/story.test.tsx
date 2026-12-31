@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { levelBoard } from '../../src/content/boards';
-import { type Session, place, start, undo } from '../../src/engine/session';
+import { type Session, place, restart, start } from '../../src/engine/session';
 import { Key } from '../../src/features/play/Key';
 import { Rolling } from '../../src/features/play/Rolling';
 import { COUNTED, HOME, OVER, usePlaces, useStories } from '../../src/features/play/use-stories';
@@ -56,12 +56,12 @@ test('three quick ones are told side by side and the count ends right', async ()
   expect(arrive.mock.calls.map((call: unknown[]) => call[0])).toEqual([from + 1, from + 2, from + 3]);
 });
 
-test('an undo half-way ends the flight, and nothing arrives later', async () => {
+test('a new start half-way ends the flight, and nothing arrives later', async () => {
   const session = place(start(board), right[0]);
   const { rerender } = await render(<Playing session={start(board)} />);
   await rerender(<Playing session={session} />);
   await later(500);
-  await rerender(<Playing session={undo(session)} />);
+  await rerender(<Playing session={restart(session)} />);
   expect([counted(), running()]).toEqual([from, 0]);
   await later(OVER * 2);
   expect(counted()).toBe(from);

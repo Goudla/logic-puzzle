@@ -57,7 +57,7 @@ function Lives({ left, paid }: { left: number; paid: number }) {
   );
 }
 
-/** A life that was never lost gives its points at the end: it swells, and what it is worth drops from it. */
+/** A life that was kept gives its points at the end: it swells, and what it is worth drops from it. */
 function Pays({ now, children }: { now: boolean; children: ReactNode }) {
   const { colours } = useTheme();
   const part = useSharedValue(0);

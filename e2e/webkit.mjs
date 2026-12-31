@@ -41,18 +41,18 @@ try {
   await shot('first-level');
   await press('Skip');
   const text = () => run('return document.body.innerText');
-  // One wrong try with a real double tap, taken back, .
+  // Hints arrive with the second level, so the rest is played on a later one.
+  await run('localStorage.setItem("progress.v1", JSON.stringify({ level: 32, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, met: ["hint", "ruleOut", "placeOne"], settings: { sound: false, vibration: false, patterns: true, noteAround: false, lessMovement: true } }))');
+  await call(`${session}/url`, { url: `${app}/play/32` });
+  await wait(1200);
+  // One wrong try with a real double tap, taken back. The first empty square of this level is a right one, and that would be final.
   const all = await cells();
   const labels = async () => (await cells()).map(([label]) => label).join();
   const start = await labels();
-  await tap(all.find(([label]) => label.endsWith('empty')).slice(1), 2);
+  await tap(all.filter(([label]) => label.endsWith('empty'))[1].slice(1), 2);
   if ((await labels()) === start) throw new Error('a double tap did nothing');
-  await press('Undo');
+  await press(/^Undo/);
   if ((await labels()) !== start) throw new Error('undo did not take it back');
-  // Hints arrive with the second level, so the rest is played on a later one.
-  await run('localStorage.setItem("progress.v1", JSON.stringify({ level: 12, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, met: ["hint", "ruleOut", "placeOne"], settings: { sound: false, vibration: false, patterns: true, noteAround: false, lessMovement: true } }))');
-  await call(`${session}/url`, { url: `${app}/play/12` });
-  await wait(1200);
   for (let n = 0; n < 60 && (await run('return !!document.querySelector("[aria-label^=Hint]")')); n++) for (const label of [/^Hint/, /^(Cross (it|them)|Place the|Clear)/]) await press(label);
   await wait(1500);
   await shot('finished');

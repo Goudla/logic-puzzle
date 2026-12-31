@@ -44,14 +44,14 @@ export const es: Sentences = {
     score: 'Puntos', daily: 'Del día', level: 'Nivel', aHardOne: 'uno difícil', hardLevel: 'Nivel difícil',
     livesLeft: (n) => `Vidas: ${n}.`, livesOf: (n, all) => `Vidas: ${n} de ${all}`,
     rules: 'Las reglas.', broken: (rules) => `Ahora no se cumple: ${rules}.`, toDo: (lands) => `Faltan: ${lands}`, nothing: 'nada',
-    notHere: 'Aquí no', tooClose: '¡Muy cerca!', rowTaken: '¡Fila ocupada!', columnTaken: '¡Columna ocupada!', tapUndo: 'Toca Deshacer',
+    notHere: 'Aquí no', tooClose: '¡Muy cerca!', rowTaken: '¡Fila ocupada!', columnTaken: '¡Columna ocupada!', tapUndo: 'Toca Deshacer', nothingToUndo: 'Nada que deshacer', undosUsed: 'Ya usaste los dos',
     runOf: (n) => `${n} aciertos seguidos`, noMistakes: 'sin fallos', allCrossed: 'Todo tachado', oneCrossed: 'Este ya está',
     goOn: 'Continuar', keepGoing: 'Seguir', sameBoard: 'Mismo tablero', startAgain: 'Repetir', emptyBoard: 'Tablero vacío',
     clears: 'Esto borra todo el tablero.', clearIt: 'Sí, borrar', keepPlaying: 'Seguir jugando',
   },
 
   helpers: {
-    undo: 'Deshacer', ruleOut: 'Tachar 3', placeOne: 'Ver una', from: (name, n) => `${name}, desde el nivel ${n}`,
+    undo: 'Deshacer', undosLeft: (n) => `Errores que aún puedes deshacer: ${n}.`, ruleOut: 'Tachar 3', placeOne: 'Ver una', from: (name, n) => `${name}, desde el nivel ${n}`,
     lessons: { ruleOut: '¡Nuevo! «Tachar 3» tacha por ti tres casillas equivocadas. Pruébalo.', placeOne: '¡Nuevo! «Ver una» te enseña una casilla correcta. Pruébalo.', hint: '¡Nuevo! «Pista» te enseña el siguiente paso y dice por qué. Pruébalo.' },
     clear: (n) => (n === 1 ? 'Borrarla' : 'Borrarlas'), cross: (n) => (n === 1 ? 'Tacharla' : 'Tacharlas'),
     wrongCrosses: (n) => (n === 1 ? 'Esta cruz está en el lugar equivocado.' : `Estas ${n} cruces están en lugares equivocados.`),

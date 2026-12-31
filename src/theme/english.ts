@@ -25,6 +25,7 @@ export function english({ piece, pieces, region, lands, life, lives, regions }: 
     regionTaken: `${capital(region)} taken!`,
     broken: { row: `This row already has a ${piece}.`, column: `This column already has a ${piece}.`, region: `This ${region} already has a ${piece}.`, touch: 'Not even corners can touch.' },
     undoIt: `Tap Undo to get your ${life} back.`,
+    undoNew: `New! Tap Undo to take that back and get your ${life} back. You can do it twice on every board.`,
     how: `Tap to cross out. Double tap for a ${piece}.`,
     howSpoken: `Double tap crosses out. The action Place a ${piece} puts one there.`,
     truths: {

@@ -44,14 +44,14 @@ export const pt: Sentences = {
     score: 'Pontos', daily: 'Do dia', level: 'Nível', aHardOne: 'um difícil', hardLevel: 'Nível difícil',
     livesLeft: (n) => `Vidas: ${n}.`, livesOf: (n, all) => `Vidas: ${n} de ${all}`,
     rules: 'As regras.', broken: (rules) => `Fora da regra agora: ${rules}.`, toDo: (lands) => `Faltam: ${lands}`, nothing: 'nenhuma',
-    notHere: 'Aqui não', tooClose: 'Perto demais!', rowTaken: 'Linha ocupada!', columnTaken: 'Coluna ocupada!', tapUndo: 'Toque em Desfazer',
+    notHere: 'Aqui não', tooClose: 'Perto demais!', rowTaken: 'Linha ocupada!', columnTaken: 'Coluna ocupada!', tapUndo: 'Toque em Desfazer', nothingToUndo: 'Nada para desfazer', undosUsed: 'Já usou os dois',
     runOf: (n) => `${n} certos seguidos`, noMistakes: 'sem erro', allCrossed: 'Tudo riscado', oneCrossed: 'Este está pronto',
     goOn: 'Continuar', keepGoing: 'Continuar', sameBoard: 'Mesmo tabuleiro', startAgain: 'Recomeçar', emptyBoard: 'Tabuleiro vazio',
     clears: 'Isto limpa o tabuleiro inteiro.', clearIt: 'Sim, limpar', keepPlaying: 'Continuar',
   },
 
   helpers: {
-    undo: 'Desfazer', ruleOut: 'Riscar 3', placeOne: 'Achar um', from: (name, n) => `${name}, a partir do nível ${n}`,
+    undo: 'Desfazer', undosLeft: (n) => `Erros que você ainda pode desfazer: ${n}.`, ruleOut: 'Riscar 3', placeOne: 'Achar um', from: (name, n) => `${name}, a partir do nível ${n}`,
     lessons: { ruleOut: 'Novo! “Riscar 3” risca três casas erradas para você. Experimente.', placeOne: 'Novo! “Achar um” mostra uma casa certa. Experimente.', hint: 'Novo! “Dica” mostra o próximo passo e diz por quê. Experimente.' },
     clear: (n) => (n === 1 ? 'Apagar' : 'Apagar todas'), cross: (n) => (n === 1 ? 'Riscar' : 'Riscar todas'),
     wrongCrosses: (n) => (n === 1 ? 'Esta cruz está no lugar errado.' : `Estas ${n} cruzes estão no lugar errado.`),

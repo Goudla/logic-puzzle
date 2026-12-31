@@ -10,10 +10,8 @@ import type { PlayBoard } from './level-path';
 export type Snapshot = {
   readonly cells: string;
   readonly lives: number;
-  /** Lives lost on this go at the board. One that came back, free or by undo, stays lost here. */
+  /** Mistakes on this go at the board that were not taken back. Free lives after running out don't make up for them. */
   readonly lost: number;
-  /** Which go at the board this is. Starting it again is a new one. */
-  readonly go: number;
   readonly run: number; readonly bestRun: number;
   readonly score: number;
 };
@@ -21,14 +19,17 @@ export type Help = 'hint' | 'ruleOut' | 'placeOne';
 export type Status = 'playing' | 'outOfLives' | 'won';
 
 export type GameEvent =
-  | { readonly kind: 'start' | 'undo' | 'redo' | 'goOn' | 'restart' }
+  | { readonly kind: 'start' | 'undo' | 'goOn' | 'restart' }
   | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[] }
-  | { readonly kind: 'right' | 'wrong' | 'outOfLives' | 'won'; readonly cells: readonly number[]; /** A helper did it. */ readonly helped?: boolean };
+  | { readonly kind: 'wrong' | 'outOfLives'; readonly cells: readonly number[] }
+  | { readonly kind: 'right' | 'won'; readonly cells: readonly number[]; /** What the piece itself was worth. */ readonly points: number; /** A helper did it. */ readonly helped?: boolean };
 
 export type Session = Snapshot & {
   readonly board: PlayBoard;
+  /** What can be taken back, the newest last: crosses and mistakes since the last right piece. */
   readonly past: readonly Snapshot[];
-  readonly future: readonly Snapshot[];
+  /** How many more mistakes can be taken back on this go at the board. Crosses cost nothing. */
+  readonly undos: number;
   readonly helps: Readonly<Record<Help, number>>;
   /** Wrong tries, taken back or not. Undo gives the life back, but it did happen. */
   readonly slips: number;
@@ -43,14 +44,16 @@ export type Session = Snapshot & {
 };
 
 export const LIVES = 3;
+/** Mistakes that can be taken back, on every board. */
+export const UNDOS = 2;
 
 /** A right piece is worth more the longer the run, up to a limit. */
 const LONGEST = 20;
 export const pointsFor = (run: number) => 100 + 10 * Math.min(run - 1, LONGEST);
-/** For each life that was never lost, when a board is done. */
+/** For each life that was kept, when a board is done. */
 export const BONUS = 50;
-/** How many lives were never lost on this go. These are worth something at the end; one that came back only helps to go on. */
-export const neverLost = ({ lives, lost }: Pick<Snapshot, 'lives' | 'lost'>) => Math.max(0, Math.min(lives, LIVES - lost));
+/** How many lives were kept on this go. A mistake that was taken back counts as never made. Free lives after running out only help to go on. */
+export const kept = ({ lives, lost }: Pick<Snapshot, 'lives' | 'lost'>) => Math.max(0, Math.min(lives, LIVES - lost));
 
 /** Every so many right pieces in a row, the whole board celebrates. */
 export const PARTY = 10;
@@ -63,7 +66,7 @@ export type Hint =
 
 export function start(board: PlayBoard, from = 0): Session {
   const cells = board.regions.map((_, i) => (board.givens.includes(i) ? 'g' : '.')).join('');
-  return { board, cells, lives: LIVES, lost: 0, go: 0, run: from, bestRun: from, score: 0, past: [], future: [], helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
+  return { board, cells, lives: LIVES, lost: 0, run: from, bestRun: from, score: 0, past: [], undos: UNDOS, helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
 }
 
 export const isPiece = (letter: string) => letter === 'p' || letter === 'g';
@@ -93,30 +96,33 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   const run = options.helped ? s.run : s.run + 1;
   const won = piecesOf({ cells }).length === s.board.size;
   const points = options.helped ? 0 : pointsFor(run);
-  return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? BONUS * neverLost(s) : 0) }, { kind: won ? 'won' : 'right', cells: [cell], ...(options.helped ? { helped: true } : null) });
+  // A right piece is final, and so is everything before it.
+  return settled(act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? BONUS * kept(s) : 0) }, { kind: won ? 'won' : 'right', cells: [cell], points, ...(options.helped ? { helped: true } : null) }));
 }
 
-/** Steps back over one act. A wrong try gives its life back, but not the run it broke, nor what that life was worth. */
-export function undo(s: Session): Session {
+/** What the next undo would take back. A mistake needs one of the board's few. */
+export function takesBack(s: Session): 'crosses' | 'mistake' | 'noneLeft' | 'nothing' {
   const back = s.past.at(-1);
-  if (!back || s.status === 'won') return s;
-  return { ...s, ...back, lost: lostAt(back, s), run: Math.min(back.run, s.run), past: s.past.slice(0, -1), future: [snapshot(s), ...s.future], status: statusOf(s.board, back), event: { kind: 'undo' }, turn: s.turn + 1 };
+  if (!back || s.status !== 'playing') return 'nothing';
+  return back.lives === s.lives ? 'crosses' : s.undos ? 'mistake' : 'noneLeft';
 }
 
-export function redo(s: Session): Session {
-  const [next, ...future] = s.future;
-  if (!next || s.status === 'won') return s;
-  return { ...s, ...next, lost: lostAt(next, s), run: Math.min(next.run, s.run + 1), past: [...s.past, snapshot(s)], future, status: statusOf(s.board, next), event: { kind: 'redo' }, turn: s.turn + 1 };
+/** Takes back crosses, or a mistake with its life. The run that a mistake broke stays broken. */
+export function undo(s: Session): Session {
+  const takes = takesBack(s);
+  if (takes !== 'crosses' && takes !== 'mistake') return s;
+  const back = s.past.at(-1)!;
+  return { ...s, ...back, run: s.run, undos: s.undos - Number(takes === 'mistake'), past: s.past.slice(0, -1), event: { kind: 'undo' }, turn: s.turn + 1 };
 }
 
 /** Three new lives, free, on the same board. */
 export function goOn(s: Session): Session {
-  return s.status === 'outOfLives' ? { ...act(s, { lives: LIVES }, { kind: 'goOn' }), again: s.again + 1 } : s;
+  return s.status === 'outOfLives' ? { ...settled(act(s, { lives: LIVES }, { kind: 'goOn' })), again: s.again + 1 } : s;
 }
 
 export function restart(s: Session): Session {
   const fresh = start(s.board);
-  return { ...act(s, { cells: fresh.cells, lives: LIVES, lost: 0, go: s.go + 1, run: s.from, bestRun: s.from, score: 0 }, { kind: 'restart' }), again: s.again + 1 };
+  return { ...settled(act(s, { cells: fresh.cells, lives: LIVES, lost: 0, run: s.from, bestRun: s.from, score: 0 }, { kind: 'restart' })), undos: UNDOS, again: s.again + 1 };
 }
 
 /** What to look at next. The same board always gives the same hint. Teaching shows every blocked cell first. */
@@ -223,13 +229,24 @@ export function regionsLeft(s: Session): number[] {
 
 export const hardestIdea = (board: PlayBoard) => (board.level + 1) as Idea;
 
-const snapshot = ({ cells, lives, lost, go, run, bestRun, score }: Snapshot): Snapshot => ({ cells, lives, lost, go, run, bestRun, score });
-/** Stepping to another moment of the same go leaves lost what was lost. Another go has its own count. */
-const lostAt = (to: Snapshot, s: Snapshot) => (to.go === s.go ? Math.max(to.lost, s.lost) : to.lost);
+/** The part of a saved history that can still be taken back: only crosses, and tries that cost a life. */
+export function takeable(past: readonly Snapshot[], now: Snapshot): readonly Snapshot[] {
+  const all = [...past, now];
+  const pieces = (s: Snapshot) => piecesOf(s).join();
+  let from = past.length;
+  while (from > 0 && pieces(all[from - 1]) === pieces(now) && all[from - 1].lives >= all[from].lives) from--;
+  return past.slice(from);
+}
+
+/** Nothing has been done on this board yet. */
+export const untouched = (s: Pick<Session, 'cells'>) => !/[nwp]/.test(s.cells);
+
+const settled = (s: Session): Session => ({ ...s, past: [] });
+const snapshot = ({ cells, lives, lost, run, bestRun, score }: Snapshot): Snapshot => ({ cells, lives, lost, run, bestRun, score });
 const statusOf = (board: PlayBoard, at: Snapshot): Status => (piecesOf(at).length === board.size ? 'won' : at.lives <= 0 ? 'outOfLives' : 'playing');
 function act(s: Session, change: Partial<Snapshot>, event: GameEvent): Session {
   const next = { ...s, ...change };
-  return { ...next, past: [...s.past, snapshot(s)], future: [], status: statusOf(s.board, next), event, turn: s.turn + 1 };
+  return { ...next, past: [...s.past, snapshot(s)], status: statusOf(s.board, next), event, turn: s.turn + 1 };
 }
 function write(cells: string, at: readonly number[], letter: string): string {
   const out = [...cells];

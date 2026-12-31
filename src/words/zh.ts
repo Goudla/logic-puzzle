@@ -44,14 +44,14 @@ export const zh: Sentences = {
     score: '得分', daily: '每日', level: '关卡', aHardOne: '难题', hardLevel: '难关',
     livesLeft: (n) => `还剩 ${n} 次。`, livesOf: (n, all) => `还剩 ${n} 次，共 ${all} 次`,
     rules: '规则。', broken: (rules) => `现在违反了：${rules}。`, toDo: (lands) => `还没完成：${lands}`, nothing: '无',
-    notHere: '不是这里', tooClose: '太近了！', rowTaken: '这一行已经有了！', columnTaken: '这一列已经有了！', tapUndo: '点“撤销”',
+    notHere: '不是这里', tooClose: '太近了！', rowTaken: '这一行已经有了！', columnTaken: '这一列已经有了！', tapUndo: '点“撤销”', nothingToUndo: '没有可撤销的', undosUsed: '两次都用完了',
     runOf: (n) => `连对 ${n} 个`, noMistakes: '没出错', allCrossed: '全部打好叉了', oneCrossed: '这里都打好叉了',
     goOn: '继续', keepGoing: '继续', sameBoard: '接着这一盘', startAgain: '重新开始', emptyBoard: '从空盘开始',
     clears: '整个棋盘会清空。', clearIt: '好，清空', keepPlaying: '继续玩',
   },
 
   helpers: {
-    undo: '撤销', ruleOut: '打 3 个叉', placeOne: '找出一个', from: (name, n) => `${name}，第 ${n} 关开放`,
+    undo: '撤销', undosLeft: (n) => `还能撤销的失误：${n} 次。`, ruleOut: '打 3 个叉', placeOne: '找出一个', from: (name, n) => `${name}，第 ${n} 关开放`,
     lessons: { ruleOut: '新功能！“打 3 个叉”会帮你给三个错的格子打叉。试试看。', placeOne: '新功能！“找出一个”会告诉你一个正确的格子。试试看。', hint: '新功能！“提示”会告诉你下一步，还会说明原因。试试看。' },
     clear: () => '清除', cross: () => '打叉',
     wrongCrosses: (n) => (n === 1 ? '这个叉的位置不对。' : `这 ${n} 个叉的位置不对。`),

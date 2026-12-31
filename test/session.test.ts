@@ -65,11 +65,48 @@ describe('placing', () => {
     expect(game.place(s, board.solution[3]).run).toBe(1);
   });
 
-  test('taking a right one back and placing it again keeps the run', () => {
+  test('a right piece is final, and so is everything before it', () => {
+    const noted = game.note(game.start(board), [wrongCells[0]], true);
+    const s = game.place(noted, board.solution[0]);
+    expect(game.takesBack(s)).toBe('nothing');
+    expect(game.undo(s)).toBe(s);
+    const next = game.note(s, [wrongCells.find((c) => s.cells[c] === '.')!], true);
+    expect(game.undo(next)).toMatchObject({ cells: s.cells, score: s.score, undos: 2 });
+    expect(game.undo(game.undo(next)).cells).toBe(s.cells);
+    // A helper's piece is just as final.
+    expect(game.takesBack(game.placeOne(noted))).toBe('nothing');
+  });
+
+  test('every board has two mistakes to take back, and crosses cost none of them', () => {
+    const slip = (s: game.Session) => game.place(s, wrongCells.find((c) => s.cells[c] === '.')!);
     let s = game.start(board);
-    for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
-    expect(game.undo(s).run).toBe(2);
-    expect(game.redo(game.undo(s)).run).toBe(3);
+    for (let n = 0; n < 9; n++) s = game.undo(game.note(s, [n], true));
+    expect(s.undos).toBe(2);
+    s = game.undo(game.undo(slip(slip(s))));
+    expect(s).toMatchObject({ lives: 3, lost: 0, undos: 0, cells: game.start(board).cells });
+    s = slip(s);
+    expect(game.takesBack(s)).toBe('noneLeft');
+    expect(game.undo(s)).toBe(s);
+    // Crosses on top of it still go back.
+    expect(game.undo(game.note(s, [wrongCells.find((c) => s.cells[c] === '.')!], true)).cells).toBe(s.cells);
+    expect(game.restart(s)).toMatchObject({ undos: 2, past: [] });
+    // Going on with free lives brings none back, and what came before is settled.
+    const on = game.goOn(slip(slip(s)));
+    expect(on).toMatchObject({ undos: 0, past: [], lives: 3 });
+  });
+
+  test('of an older saved history only crosses and mistakes since the last right piece are left', () => {
+    const at = (s: game.Session): game.Snapshot => ({ cells: s.cells, lives: s.lives, lost: s.lost, run: s.run, bestRun: s.bestRun, score: s.score });
+    const free = (s: game.Session) => wrongCells.find((c) => s.cells[c] === '.')!;
+    const one = game.note(game.start(board), [wrongCells[0]], true);
+    const two = game.place(one, board.solution[0]);
+    const three = game.note(two, [free(two)], true);
+    const four = game.place(three, free(three));
+    expect(game.takeable([game.start(board), one, two, three].map(at), at(four))).toEqual([at(two), at(three)]);
+    expect(game.takeable([one].map(at), at(two))).toEqual([]);
+    const out = game.place(game.place(four, free(four)), wrongCells.at(-1)!);
+    expect(game.takeable([four, out].map(at), at(game.goOn(out)))).toEqual([]);
+    expect(game.takeable([four].map(at), at(game.restart(four)))).toEqual([]);
   });
 
   test('with no lives left the board waits, and going on is free', () => {
@@ -82,23 +119,23 @@ describe('placing', () => {
     expect(game.restart(s)).toMatchObject({ status: 'playing', lives: 3, cells: game.start(board).cells });
   });
 
-  test('only lives that were never lost pay at the end, and starting again is a clean go', () => {
+  test('only lives that were kept pay at the end, a mistake taken back counts as never made, and starting again is a clean go', () => {
     const tries = wrongCells.slice(0, 4);
     const done = (s: game.Session) => { let at = s; for (const c of board.solution) at = game.place(at, c); return at; };
-    const bonus = (s: game.Session) => { const end = done(s); return end.score - end.past.at(-1)!.score - game.pointsFor(end.run); };
+    const bonus = (s: game.Session) => { const end = done(s); return game.BONUS * game.kept(end); };
+    const paid = done(game.start(board));
+    expect(paid.score).toBe(board.solution.reduce((sum, _, i) => sum + game.pointsFor(i + 1), 0) + 150);
     const fresh = game.start(board);
     const slip = (s: game.Session, n = 1) => tries.slice(0, n).reduce((at, c) => game.place(at, c), s);
     expect(bonus(fresh)).toBe(150);
     expect(bonus(slip(fresh))).toBe(100);
     expect(bonus(game.goOn(slip(fresh, 3)))).toBe(0);
-    // The life comes back with an undo, and what it was worth doesn't, however often it is taken back.
-    expect([game.undo(slip(fresh)).lives, bonus(game.undo(slip(fresh)))]).toEqual([3, 100]);
-    expect(bonus(game.undo(game.redo(game.undo(slip(fresh)))))).toBe(100);
-    expect(bonus(game.undo(slip(game.undo(slip(fresh)))))).toBe(50);
+    expect([game.undo(slip(fresh)).lives, bonus(game.undo(slip(fresh)))]).toEqual([3, 150]);
+    expect(bonus(game.undo(slip(game.undo(slip(fresh)))))).toBe(150);
+    expect(bonus(game.undo(slip(fresh, 2)))).toBe(100);
+    // After running out, a mistake on the free ones can be taken back, and still nothing is paid.
+    expect(bonus(game.undo(slip(game.goOn(slip(fresh, 3)), 4)))).toBe(0);
     expect(bonus(game.restart(slip(fresh, 2)))).toBe(150);
-    // Taking the new start back brings the old go back, with what it had lost.
-    expect(bonus(game.undo(game.restart(slip(fresh))))).toBe(100);
-    expect(bonus(game.undo(game.undo(game.restart(slip(fresh)))))).toBe(100);
     expect(bonus(slip(game.restart(slip(fresh, 2))))).toBe(100);
   });
 
@@ -145,19 +182,19 @@ describe('helpers', () => {
   });
 });
 
-test('undoing every act returns the start, and redoing returns the end', () => {
+test('whatever is played, undo gives back exactly what it took and never touches a right piece', () => {
   const random = randomFrom(5);
   let s = game.start(board);
-  for (let n = 0; n < 120 && s.status !== 'won'; n++) {
+  for (let n = 0; n < 400 && s.status !== 'won'; n++) {
     const cell = Math.floor(random() * board.size ** 2);
     const roll = random();
-    s = s.status === 'outOfLives' ? game.goOn(s) : roll < 0.55 ? game.note(s, [cell], s.cells[cell] === '.') : roll < 0.7 && !board.solution.includes(cell) ? game.place(s, cell) : roll < 0.75 ? game.restart(s) : game.ruleOutAFew(s, 1);
+    if (s.status === 'outOfLives') { s = game.goOn(s); continue; }
+    const next = roll < 0.5 ? game.note(s, [cell], s.cells[cell] === '.') : roll < 0.7 ? game.place(s, cell) : roll < 0.72 ? game.restart(s) : roll < 0.8 ? game.ruleOutAFew(s, 1) : game.undo(s);
+    if (next !== s && roll < 0.8 && next.status === 'playing' && ['crosses', 'mistake'].includes(game.takesBack(next))) expect(game.undo(next)).toMatchObject({ cells: s.cells, lives: s.lives, lost: s.lost, score: s.score });
+    if (roll >= 0.8) expect(game.piecesOf(next)).toEqual(game.piecesOf(s));
+    expect(next.undos).toBeGreaterThanOrEqual(0);
+    s = next;
   }
-  const end = s;
-  while (s.past.length) s = game.undo(s);
-  expect(s.cells).toBe(game.start(board).cells);
-  while (s.future.length) s = game.redo(s);
-  expect(s).toMatchObject({ cells: end.cells, lives: end.lives, score: end.score, status: end.status });
 });
 
 test('a session survives being saved as text', () => {

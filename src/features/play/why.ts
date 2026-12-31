@@ -11,10 +11,10 @@ export const places = ({ board: { size } }: Session, cells: readonly number[], {
 export const lineOf = (rule: Rule) => (rule === 'touch' ? 2 : rule === 'region' ? 1 : 0);
 
 /** Names the rule when the board shows which one it was. Otherwise it only says no, so it gives nothing away. */
-export function whyNot(session: Session, { regionTaken }: Words, { playing }: Sentences): News {
+export function whyNot(session: Session, { regionTaken }: Words, { playing }: Sentences, /** Undo is there and has one left for this. */ canUndo: boolean): News {
   const rule = clashes(session)[0]?.by[0];
   const title = !rule ? playing.notHere : { touch: playing.tooClose, region: regionTaken, row: playing.rowTaken, column: playing.columnTaken }[rule];
-  return { title, more: playing.tapUndo, sad: true };
+  return { title, more: canUndo ? playing.tapUndo : undefined, sad: true };
 }
 
 /** The same for someone who can't see which rules light up. */

@@ -44,14 +44,14 @@ export const nl: Sentences = {
     score: 'Score', daily: 'Dagelijks', level: 'Level', aHardOne: 'een moeilijke', hardLevel: 'Moeilijk level',
     livesLeft: (n) => `Levens: ${n}.`, livesOf: (n, all) => `Levens: ${n} van ${all}`,
     rules: 'De regels.', broken: (rules) => `Klopt nu niet: ${rules}.`, toDo: (lands) => `Nog te doen: ${lands}`, nothing: 'niets',
-    notHere: 'Niet hier', tooClose: 'Te dichtbij!', rowTaken: 'Rij is bezet!', columnTaken: 'Kolom is bezet!', tapUndo: 'Tik op Herstel',
+    notHere: 'Niet hier', tooClose: 'Te dichtbij!', rowTaken: 'Rij is bezet!', columnTaken: 'Kolom is bezet!', tapUndo: 'Tik op Herstel', nothingToUndo: 'Niets te herstellen', undosUsed: 'Allebei al gebruikt',
     runOf: (n) => `${n} goed na elkaar`, noMistakes: 'zonder fout', allCrossed: 'Alles weggestreept', oneCrossed: 'Deze is klaar',
     goOn: 'Verder', keepGoing: 'Verder', sameBoard: 'Zelfde bord', startAgain: 'Opnieuw', emptyBoard: 'Leeg bord',
     clears: 'Dit maakt het hele bord leeg.', clearIt: 'Ja, leegmaken', keepPlaying: 'Verder spelen',
   },
 
   helpers: {
-    undo: 'Herstel', ruleOut: 'Streep 3', placeOne: 'Toon één', from: (name, n) => `${name}, vanaf level ${n}`,
+    undo: 'Herstel', undosLeft: (n) => `Fouten die je nog kunt herstellen: ${n}.`, ruleOut: 'Streep 3', placeOne: 'Toon één', from: (name, n) => `${name}, vanaf level ${n}`,
     lessons: { ruleOut: 'Nieuw! ‘Streep 3’ streept drie foute vakjes voor je weg. Probeer maar.', placeOne: 'Nieuw! ‘Toon één’ laat je één goed vakje zien. Probeer maar.', hint: 'Nieuw! ‘Tip’ laat de volgende stap zien en zegt waarom. Probeer maar.' },
     clear: (n) => (n === 1 ? 'Wis het kruisje' : 'Wis de kruisjes'), cross: () => 'Streep weg',
     wrongCrosses: (n) => (n === 1 ? 'Dit kruisje staat op de verkeerde plek.' : `Deze ${n} kruisjes staan op de verkeerde plek.`),

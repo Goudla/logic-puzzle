@@ -21,7 +21,7 @@ export type Result = z.infer<typeof Result>;
 
 const HOURS = 24;
 export const LASTS = HOURS * 3_600_000;
-/** What each life that was never lost is worth, and what each step of growth adds to a win. */
+/** What each life that was kept is worth, and what each step of growth adds to a win. */
 export const EACH = 2;
 /** Opens after this level, a little after the daily, so that one new thing comes at a time. */
 export const CONTEST_FROM = 13;

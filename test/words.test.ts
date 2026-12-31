@@ -67,6 +67,7 @@ test('a helper goes by the same name on its button and wherever it is spoken of'
     expect(lessons.hint, id).toContain(sentences[id].hint);
     expect(themed[id].lesson.steps.fresh, id).toContain(sentences[id].hint);
     expect(themed[id].undoIt, id).toContain(undo);
+    expect(themed[id].undoNew, id).toContain(undo);
     expect(sentences[id].playing.tapUndo, id).toContain(undo);
     expect(themed[id].howSpoken, id).toContain(themed[id].place);
   }

@@ -44,14 +44,14 @@ export const it: Sentences = {
     score: 'Punti', daily: 'Schema', level: 'Livello', aHardOne: 'difficile', hardLevel: 'Livello difficile',
     livesLeft: (n) => `Vite: ${n}.`, livesOf: (n, all) => `Vite: ${n} su ${all}`,
     rules: 'Le regole.', broken: (rules) => `Ora non è rispettato: ${rules}.`, toDo: (lands) => `Mancano: ${lands}`, nothing: 'nessuna',
-    notHere: 'Qui no', tooClose: 'Troppo vicino!', rowTaken: 'Riga occupata!', columnTaken: 'Colonna occupata!', tapUndo: 'Tocca Annulla',
+    notHere: 'Qui no', tooClose: 'Troppo vicino!', rowTaken: 'Riga occupata!', columnTaken: 'Colonna occupata!', tapUndo: 'Tocca Annulla', nothingToUndo: 'Niente da annullare', undosUsed: 'Già usato due volte',
     runOf: (n) => `${n} giusti di fila`, noMistakes: 'senza errori', allCrossed: 'Tutto barrato', oneCrossed: 'Questo è a posto',
     goOn: 'Continua', keepGoing: 'Continua', sameBoard: 'Stesso schema', startAgain: 'Ricomincia', emptyBoard: 'Schema vuoto',
     clears: 'Questo svuota tutto lo schema.', clearIt: 'Sì, svuota', keepPlaying: 'Continua',
   },
 
   helpers: {
-    undo: 'Annulla', ruleOut: 'Barra 3', placeOne: 'Trova uno', from: (name, n) => `${name}, dal livello ${n}`,
+    undo: 'Annulla', undosLeft: (n) => `Errori che puoi ancora annullare: ${n}.`, ruleOut: 'Barra 3', placeOne: 'Trova uno', from: (name, n) => `${name}, dal livello ${n}`,
     lessons: { ruleOut: 'Nuovo! «Barra 3» barra per te tre caselle sbagliate. Provalo.', placeOne: 'Nuovo! «Trova uno» ti mostra una casella giusta. Provalo.', hint: 'Nuovo! «Indizio» mostra il prossimo passo e dice perché. Provalo.' },
     clear: (n) => (n === 1 ? 'Cancellala' : 'Cancellale'), cross: (n) => (n === 1 ? 'Barrala' : 'Barrale'),
     wrongCrosses: (n) => (n === 1 ? 'Questa croce è nel posto sbagliato.' : `Queste ${n} croci sono nel posto sbagliato.`),

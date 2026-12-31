@@ -44,14 +44,14 @@ export const ja: Sentences = {
     score: 'スコア', daily: '毎日', level: 'レベル', aHardOne: 'むずかしい問題', hardLevel: 'むずかしい',
     livesLeft: (n) => `のこり${n}。`, livesOf: (n, all) => `のこり ${n} / ${all}`,
     rules: 'ルール。', broken: (rules) => `まもれていないルール：${rules}。`, toDo: (lands) => `のこり：${lands}`, nothing: 'なし',
-    notHere: 'ここじゃない', tooClose: '近すぎる！', rowTaken: '同じ行だよ！', columnTaken: '同じ列だよ！', tapUndo: '「もどす」をタップ',
+    notHere: 'ここじゃない', tooClose: '近すぎる！', rowTaken: '同じ行だよ！', columnTaken: '同じ列だよ！', tapUndo: '「もどす」をタップ', nothingToUndo: 'もどすものがないよ', undosUsed: 'もう2回使ったよ',
     runOf: (n) => `${n}回つづけて正解`, noMistakes: 'ミスなし', allCrossed: 'ぜんぶバツがついた', oneCrossed: 'ここはかんぺき',
     goOn: 'すすむ', keepGoing: 'つづける', sameBoard: '同じ盤面で', startAgain: 'やりなおす', emptyBoard: '空の盤面で',
     clears: '盤面がぜんぶ空になります。', clearIt: '空にする', keepPlaying: 'つづける',
   },
 
   helpers: {
-    undo: 'もどす', ruleOut: 'バツ3つ', placeOne: '1つ見る', from: (name, n) => `${name}、レベル ${n}から`,
+    undo: 'もどす', undosLeft: (n) => `もどせるまちがい、あと${n}回。`, ruleOut: 'バツ3つ', placeOne: '1つ見る', from: (name, n) => `${name}、レベル ${n}から`,
     lessons: { ruleOut: '新登場！「バツ3つ」は、ちがうマス3つにバツをつけてくれるよ。ためしてみて。', placeOne: '新登場！「1つ見る」は、正しいマスを1つ教えてくれるよ。ためしてみて。', hint: '新登場！「ヒント」は、次の一手とその理由を教えてくれるよ。ためしてみて。' },
     clear: () => 'けす', cross: () => 'バツをつける',
     wrongCrosses: (n) => (n === 1 ? 'このバツは場所がちがうよ。' : `この${n}つのバツは場所がちがうよ。`),
