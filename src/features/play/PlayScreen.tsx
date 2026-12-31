@@ -106,12 +106,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const paid = useBonus(session, still);
   // The taps that placed the last piece don't hurry its own celebration away.
   const seen = useAfter(won, motion.guard);
-  // Flames are made ready two pieces before they burn, and stay till they are cold.
-  const long = (session?.run ?? 0) >= 5;
-  const cold = useAfter(!long, motion.warm.cool);
-  const [lit, setLit] = useState(false);
-  if (long && !lit) setLit(true); else if (!long && cold && lit) setLit(false);
-  const burns = long || lit;
+  // Made ready a piece or two before they are needed, and there till they are cold. A cool board has nothing to draw.
+  const [warms, burns] = [useLit((session?.run ?? 0) >= 2), useLit((session?.run ?? 0) >= 5)];
   const [hurried, setHurried] = useState(false);
   useEffect(() => { if (!won) setHurried(false); }, [won]);
   const finished = admired || hurried;
@@ -162,7 +158,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const middle = (
     <View style={{ alignSelf: 'center' }}>
       <View style={{ padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.framed ? colours.tray : 'transparent' }}>
-        {!still && <View style={{ position: 'absolute', left: tray, top: tray }}><Warmth session={session} width={width} /></View>}
+        {!still && warms && <View style={{ position: 'absolute', left: tray, top: tray }}><Warmth session={session} width={width} /></View>}
         <View ref={spots.put('board')} collapsable={false}><Board board={board} cells={session.cells} width={width} event={session.event} pointer={pointer}
           upset={upset} glad={glad} party={isParty(session)}
           patterns={settings.patterns} still={still} tells won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} onTouch={touch} /></View>
@@ -179,7 +175,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
         : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label={w.playing.keepGoing} about={roomy ? w.playing.sameBoard : undefined} onPress={goOn} style={[{ flex: 1.2 }, !roomy && { paddingVertical: 2 }]} /><Button quiet label={w.playing.startAgain} about={roomy ? w.playing.emptyBoard : undefined} onPress={restart} style={[{ flex: 1 }, !roomy && { paddingVertical: 2 }]} /></View>
         : hint ? <Button big label={hintButton(hint, words, w)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words, w)); }} />
         // Once the board is done they are only a picture, till they fade.
-        : <Animated.View ref={asleep(won)} aria-hidden={won} pointerEvents={won ? 'none' : 'auto'} exiting={still ? undefined : FadeOut.duration(motion.card)}><Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson} use={use} /></Animated.View>}
+        : <Animated.View key={won ? 'done' : 'on'} ref={asleep(won)} aria-hidden={won} pointerEvents={won ? 'none' : 'auto'} exiting={still || !won ? undefined : FadeOut.duration(motion.card)}><Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson} use={use} /></Animated.View>}
       {!beside && spare > 60 && (status === 'playing' || won) && !tidy && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? words.undoIt : session.lives === 1 ? words.lastLife.body : reader ? words.howSpoken : words.how}</Words>}
     </Panel>
   );
@@ -284,6 +280,14 @@ function useNews(session: Session | null, words: Themed, w: Sentences, /** Prais
 }
 
 const first = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** On at once, and off when it has had time to cool. */
+function useLit(on: boolean): boolean {
+  const cold = useAfter(!on, motion.warm.cool);
+  const [lit, setLit] = useState(on);
+  if (on && !lit) setLit(true); else if (!on && cold && lit) setLit(false);
+  return on || lit;
+}
 
 /** Nothing in it can be reached by keyboard any more. A browser needs to be told that apart from hiding it. */
 const asleep = (now: boolean) => (view: unknown) => { if (Platform.OS === 'web' && view) (view as HTMLElement).inert = now; };

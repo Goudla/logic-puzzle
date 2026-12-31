@@ -43,6 +43,8 @@ const at = (page: Page, level: number, days = {}, run = 0) => page.addInitScript
 }, [level, days, run] as const);
 
 test('a new player finishes two levels and comes back to the third', async ({ page }) => {
+  // The longest journey there is, with every pause a player gets on the way. A slow machine needs nearly all of the usual half minute for it.
+  test.slow();
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
   await page.goto('/');
@@ -306,7 +308,7 @@ test('without movement the points and the marker still show, and nothing flies',
 });
 
 test('less movement that is switched on in the middle also holds on the next screen', async ({ page }) => {
-  await at(page, 16);
+  await at(page, 16, {}, 3);
   await page.goto('/play/16');
   await expect(page.getByTestId('warmth')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -343,6 +345,14 @@ test('a key works on its own square and on no other', async ({ page }) => {
   expect(await cell(page, 0).getAttribute('aria-label')).toBe(first);
   await expect(page.getByLabel('Score 100')).toBeVisible();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', /3/);
+});
+
+test('a hint takes the place of the helpers at once, and they come back only once', async ({ page }) => {
+  await at(page, 12);
+  await page.goto('/play/12');
+  const hint = page.getByRole('button', { name: 'Hint', exact: true });
+  await hint.click();
+  await expect(hint).toHaveCount(0, { timeout: 100 });
 });
 
 test('hints alone finish a level, by keyboard', async ({ page }) => {
