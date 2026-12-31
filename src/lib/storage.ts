@@ -20,3 +20,12 @@ export async function save(key: string, value: unknown): Promise<void> {
 }
 
 export const forget = (key: string) => AsyncStorage.removeItem(key).catch(() => undefined);
+
+/** Everything kept under keys that pass. */
+export async function forgetAll(which: (key: string) => boolean): Promise<void> {
+  try {
+    await Promise.all((await AsyncStorage.getAllKeys()).filter(which).map((key) => AsyncStorage.removeItem(key)));
+  } catch {
+    // What can't be removed is never read again.
+  }
+}

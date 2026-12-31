@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 let page: HTMLElement | null = null;
@@ -13,4 +14,15 @@ export function say(text: string) {
     document.body.append(page);
   }
   page.textContent = text;
+}
+
+/** Whether a screen reader is on. Then nothing may go by before it has been read. */
+export function useReader(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void AccessibilityInfo.isScreenReaderEnabled().then(setOn);
+    return AccessibilityInfo.addEventListener('screenReaderChanged', setOn)?.remove;
+  }, []);
+  return on;
 }

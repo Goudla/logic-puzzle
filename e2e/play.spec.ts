@@ -11,16 +11,19 @@ async function finish(page: Page, level: number) {
   for (const c of board.solution) if (!board.givens.includes(c)) await place(page, c);
 }
 
+const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
 /** Does the lesson by hand, up to a step or to the end. */
-async function learn(page: Page, until = 8) {
-  const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
+async function learn(page: Page, until = steps.length) {
   for (const [n, { step, board }] of steps.slice(0, until).entries()) {
-    await expect(page.getByLabel(`Step ${n + 1} of 8`)).toBeVisible();
+    await expect(page.getByLabel(`Step ${n + 1} of ${steps.length}`)).toBeVisible();
     if (step.kind === 'place') await place(page, step.cell);
     else if (step.kind === 'cross') for (const c of step.cells) await cell(page, c).click();
     else for (const c of board.solution) if (/empty$/.test((await cell(page, c).getAttribute('aria-label'))!)) await place(page, c);
+    // A tap on what is said goes on at once.
+    await page.waitForTimeout(450);
+    if (n < steps.length - 1) await page.mouse.click(230, 130);
   }
-  if (until < 8) await expect(page.getByLabel(`Step ${until + 1} of 8`)).toBeVisible();
+  if (until < steps.length) await expect(page.getByLabel(`Step ${until + 1} of ${steps.length}`)).toBeVisible();
 }
 
 /** Starts as a player who is on this level and has met every helper. */
@@ -34,6 +37,9 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: /^Play Level 1$/ }).click();
   await learn(page);
+  // The button lets go of a press that was still meant for the board.
+  await expect(page.getByRole('button', { name: 'Play level 1' })).toBeVisible();
+  await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Play level 1' }).click();
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   await finish(page, 1);
@@ -47,6 +53,7 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   await expect(page.getByTestId('board')).toBeHidden();
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByRole('button', { name: /^Play Level 3$/ })).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/$/);
   await page.reload();
   await expect(page.getByRole('button', { name: /^Play Level 3$/ })).toBeVisible();
   expect(problems).toEqual([]);
@@ -60,9 +67,9 @@ test('the lesson can be skipped, and a wrong try in it costs nothing', async ({ 
   await state(page, 5, 'empty');
   await cell(page, 1).click();
   await expect(page.getByText('One more tap')).toBeVisible();
-  await learn(page, 6);
+  await learn(page, 7);
   await place(page, 12);
-  await expect(page.getByText('No harm done.')).toBeVisible();
+  await expect(page.getByText('Try another square.')).toBeVisible();
   await page.getByRole('button', { name: 'Hint' }).click();
   await expect(cell(page, 12)).not.toHaveAttribute('aria-label', /no dragon here/);
   await page.getByRole('button', { name: /^(Cross|Place)/ }).click();
@@ -187,6 +194,7 @@ test("today's board opens from home, keeps time, and is the same after a reload"
   await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).last().click();
   await expect(page.getByTestId('board')).toBeVisible();
   await page.clock.runFor(61_000);
   await expect(page.getByText('1:01')).toBeVisible();
@@ -230,5 +238,84 @@ test("finishing today's board shows the time beside earlier ones, and home remem
   await expect(page.getByText('your time')).toBeVisible();
   await expect(page.getByLabel(/^Your times\. .* 2:23, .* 1:35, Today 1:01$/)).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('4 of 31 days done')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).last().click();
   await expect(page.getByRole('button', { name: /^Daily/ })).toContainText('1:01');
+});
+
+test('an old save has its things waiting, a second player starts afresh, and the first comes back', async ({ page }) => {
+  await at(page, 25);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'You, something new' }).click();
+  await page.getByRole('radio', { name: 'curious' }).click();
+  await expect(page.getByRole('radio', { name: 'curious' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByLabel('Your name, if you like').fill('Pip');
+  await page.getByRole('button', { name: 'Players' }).click();
+  await page.getByRole('button', { name: 'Add a player' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByLabel('Your name, if you like').last()).toHaveValue('');
+  await page.getByRole('button', { name: 'Back' }).last().click();
+  await expect(page.getByRole('button', { name: /^Play Level 1$/ })).toBeVisible();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Play Level 1$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Players' }).last().click();
+  await page.getByRole('button', { name: 'Pip, level 25' }).click();
+  await expect(page.getByRole('button', { name: /^Play Level 25/ })).toBeVisible();
+});
+
+test('a contest counts what is left of your lives, and says what another go costs before it does', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Contest/ }).click();
+  await page.getByRole('button', { name: 'Start my 24 hours' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 16' })).toBeVisible();
+  await finish(page, 16);
+  await expect(page.getByLabel(/times 1: 3 contest points\. 3 so far$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Next level' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(page.getByText(/worth ×1, not ×2/)).toBeVisible();
+  await page.getByRole('button', { name: 'Keep playing' }).click();
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByRole('button', { name: /^Contest (24 h|23 h \d+ min) left$/ })).toBeVisible();
+});
+
+test('a past day opens from the month, and the month counts it', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-02T09:00:00') });
+  await at(page, 12, { '2027-03-02': { seconds: 90, helps: 0 } });
+  await page.goto('/daily');
+  await expect(page.getByText('1 of 31 days done')).toBeVisible();
+  await page.getByRole('button', { name: 'Earlier month' }).click();
+  await expect(page.getByText('0 of 28 days done')).toBeVisible();
+  await page.getByRole('button', { name: /^February 9, not played$/ }).click();
+  const board = dailyBoard('2027-02-09')!;
+  await expect(page.getByTestId('board')).toBeVisible();
+  for (const c of board.solution) await place(page, c);
+  await page.clock.runFor(3000);
+  await expect(page.getByText('1 of 28', { exact: true })).toBeVisible();
+  await expect(page.getByText('days in February')).toBeVisible();
+});
+
+test('beside the board too, Skip leaves the lesson at once while a finished step is still shown', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto('/play/1');
+  await place(page, 1);
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
+});
+
+test('the way on is in sight on the smallest phone, with something new and contest points above it', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await at(page, 15);
+  await page.addInitScript(() => localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: { start: Date.now() - 1000, points: 3, times: 2, levels: 1 }, best: [] }] })));
+  await page.goto('/play/15');
+  await finish(page, 15);
+  await expect(page.getByLabel(/times 2: 6 contest points/)).toBeVisible();
+  await expect(page.getByText('New on your map!', { exact: true })).toBeVisible();
+  const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!;
+  expect(button.y + button.height).toBeLessThanOrEqual(600);
 });

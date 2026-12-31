@@ -1,23 +1,45 @@
-import { router, useIsFocused } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DAILY_FROM, levelIsHard, today } from '../../content/boards';
+import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
-import { Embers } from '../../ui/Embers';
-import { Icon } from '../../ui/Icon';
 import { Button, IconButton, Lettering, Panel, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
+import { hoursAndMinutes, useNow } from '../../ui/use-now';
+import { CONTEST_FROM, isOn, minutesLeft } from '../contest/contest';
 import { clock } from '../play/clock';
+import { Avatar } from '../players/Avatar';
+import { me, nameOf, usePlayers } from '../players/store';
+import { Week, useWeek } from '../prizes/Week';
+import { WEEK } from '../prizes/earned';
+import { giftOf } from '../prizes/earned';
+import { usePrizes } from '../prizes/use-prizes';
 import { useProgress } from '../progress';
 
+/** New things come one at a time: the week's path after this level, and the player's own page after that one. */
+const WEEK_FROM = 2;
+const ME_FROM = 3;
+
 export function HomeScreen() {
-  const { words, Scene, colours } = useTheme();
-  const { width } = useWindowDimensions();
+  const { words, Scene, colours, type } = useTheme();
+  const { width, height } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const [free, setFree] = useState({ top: 0, height: 0 });
-  const { level, streak, settings, seenRules } = useProgress();
+  const { level, settings, seenRules } = useProgress();
+  const player = usePlayers(me);
+  const { list } = usePlayers();
+  // Whose game this is matters once there are more of them.
+  const name = list.length > 1 || player.name ? nameOf(list, player.id) : '';
+  const { shown, things, deeds } = usePrizes();
+  const now = useNow();
+  const inContest = !!player.contest && isOn(player.contest, now);
+  const fresh = shown.some((p) => p.fresh);
+  const { done, left } = useWeek();
+  // After the last gift a full week is its own reward.
+  const gift = left ? `${left} ${left === 1 ? 'day' : 'days'} to a ${giftOf(deeds.weeks) ? 'gift' : 'full week'}` : 'Your week is full!';
   const hard = levelIsHard(level);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
@@ -29,42 +51,43 @@ export function HomeScreen() {
     return () => clearTimeout(timer);
   }, [poked]);
   return (
-    <Screen colour={colours.stage} behind={free.height > 0 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} />}>
-      {hard && !still && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, top: free.top }}><Embers again count={12} width={width} height={free.height} /></View>}
+    <Screen colour={colours.stage} behind={free.height > 0 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ width: 48 }} />
-        <View style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
-          {streak > 1 && <><Icon name="wins" colour={colours.onStage} /><Words kind="number" colour={colours.onStage}>{`${streak} levels in a row`}</Words></>}
+        {level > ME_FROM || list.length > 1 ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${name || 'You'}${fresh ? ', something new' : ''}`} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
+            <Avatar face={player.face} frame={player.frame} size={56} />
+            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>New</Words></View></View>}
+          </Pressable>
+        ) : <View style={{ width: 48 }} />}
+        <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
+          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${done} of ${WEEK} days done. ${gift}`} />}
+          {/* The path and the face have already said this to a screen reader. */}
+          {(level > WEEK_FROM || !!name) && <View aria-hidden><Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words></View>}
         </View>
-        <IconButton icon="settings" label="Settings" own onPress={() => router.push('/settings')} />
+        <IconButton icon="settings" label="Settings" own onPress={() => go('/settings')} />
       </View>
-      <Lettering size={56}>{words.title}</Lettering>
+      {/* A short phone gives the space to the map. */}
+      <Lettering size={height < 680 ? 42 : 56}>{words.title}</Lettering>
       <Pressable accessible={false} onPress={() => setPoked(true)} onLayout={({ nativeEvent: { layout } }) => setFree({ top: layout.y, height: layout.height })} style={{ flex: 1 }} />
       <Panel style={{ gap: 12 }}>
-        <Button big label="Play" tag={hard ? 'Hard' : undefined} about={`Level ${level}`} onPress={() => router.push(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
-        <Today open={level > DAILY_FROM} />
+        <Button big label="Play" tag={hard ? 'Hard' : undefined} about={inContest ? `Level ${level}, for your contest` : `Level ${level}`} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
+        <Extras level={level} />
       </Panel>
     </Screen>
   );
 }
 
-function Today({ open }: { open: boolean }) {
-  const date = today();
-  const done = useProgress((p) => p.days[date]);
-  const left = useTimeLeft();
+/** The daily, and beside it the contest once that has opened. */
+function Extras({ level }: { level: number }) {
+  const now = useNow();
+  const done = useProgress((p) => p.days[today(new Date(now))]);
+  const { contest, over } = usePlayers(me);
+  const [open, both] = [level > DAILY_FROM, level > CONTEST_FROM];
+  const on = contest && isOn(contest, now) ? contest : null;
   return (
-    <Button big quiet off={!open} icon={open ? undefined : 'lock'} label="Daily" about={!open ? `Opens after level ${DAILY_FROM}` : done ? `Your time ${clock(done.seconds)}` : `${left} left today`}
-      onPress={() => router.push(done ? '/daily' : `/daily/${date}`)} />
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <Button big quiet off={!open} icon={open ? undefined : 'lock'} label="Daily" about={!open ? `Opens after level ${DAILY_FROM}` : done ? `Done in ${clock(done.seconds)}` : 'A new one today'} onPress={() => go('/daily')} style={{ flex: 1 }} />
+      {both && <Button big quiet label="Contest" about={(contest && !on) || over !== null ? 'Time’s up!' : on ? `${hoursAndMinutes(minutesLeft(on, now))} left` : '24 hours'} onPress={() => go('/contest')} style={{ flex: 1 }} />}
+    </View>
   );
-}
-
-/** Until midnight on the player's own clock, to the minute. */
-function useTimeLeft(): string {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 20_000);
-    return () => clearInterval(timer);
-  }, []);
-  const minutes = Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()) / 60_000);
-  return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`;
 }

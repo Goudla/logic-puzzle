@@ -19,7 +19,7 @@ export function hintWords(theme: Need, hint: Hint): string {
   const [first, second] = units;
   switch (idea) {
     case 1: return `This ${piece.one} blocks its row, its column, its ${region.one} and every square it touches.`;
-    case 2: return `There is only one square left in ${name(first)}, so the ${piece.one} goes there.`;
+    case 2: return first.cells.length === 1 ? `${capital(name(first))} has just one square, so its ${piece.one} goes there.` : `There is only one square left in ${name(first)}, so the ${piece.one} goes there.`;
     case 3: return `The ${piece.one} of ${name(first)} has to be in ${name(second)}, so the rest of ${name(second)} is out.`;
     case 4: return `Whichever square ${name(first)} uses, it blocks ${ruleOut.length === 1 ? 'this one' : 'these'}.`;
     case 5: {

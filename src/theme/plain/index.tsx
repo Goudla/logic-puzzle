@@ -25,6 +25,13 @@ function Counter({ mood, size }: { mood: Mood; size: number }) {
   );
 }
 
+/** As few prizes as a theme can have. The rest are simply not offered. */
+const prizes: Theme['prizes'] = {
+  faces: (['calm', 'happy', 'wrong', 'asleep'] as const).map((mood, i) => ({ name: ['calm', 'glad', 'startled', 'asleep'][i], Draw: ({ size }) => <Counter mood={mood} size={size} /> })),
+  frames: [INK, '#22509c', '#a8321f'].map((ink, i) => ({ name: ['black ring', 'blue ring', 'red ring'][i], Draw: ({ size }) => <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden><Circle cx={50} cy={50} r={46} fill="none" stroke={ink} strokeWidth={7} /></Svg> })),
+  things: [],
+};
+
 const fills = [['blue', '#a9c8ea'], ['yellow', '#f3dd8c'], ['green', '#b4d8a8'], ['pink', '#f0b9c4'], ['grey', '#cbcfd6'], ['orange', '#f3bd8b'], ['purple', '#c9b8e6'], ['teal', '#9fd6d0'], ['brown', '#d3bba4'], ['white', '#f4f1ea']] as const;
 const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'waves', 'squares', 'chevrons'] as const;
 
@@ -41,7 +48,7 @@ export const plain: Theme = {
     region: { one: 'area', One: 'Area', many: 'areas' },
     needs: { title: 'A counter needs', rules: ['its own row and column', 'its own area', 'no neighbours, corners too'] },
     wrong: 'Not there',
-    life: 'life',
+    life: 'life', lives: 'lives',
     outOfLives: { title: 'No lives left', body: 'Three new ones are free.' },
     praise: ['Tidy', 'Very tidy', 'Spotless'],
     lastLife: { title: 'Last life!', body: 'Take your time.' },
@@ -62,6 +69,7 @@ export const plain: Theme = {
   Piece: Counter,
   Hero: Counter,
   sounds: { note, clear, undo, right, wrong, outOfLives, won },
+  prizes,
   voice: {},
   music: [],
   fonts: {},

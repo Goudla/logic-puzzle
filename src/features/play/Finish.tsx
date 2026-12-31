@@ -3,16 +3,22 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { levelIsHard, today } from '../../content/boards';
+import type { Kind } from '../../content/prizes';
 import { type Session } from '../../engine/session';
-import { type Mood, useTheme } from '../../theme';
+import { say } from '../../lib/say';
+import { type Drawn, type Mood, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
+import { Life } from '../../ui/Icon';
 import { Button, IconButton, Panel, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
+import { daysIn, doneIn, monthOf } from '../daily/month';
+import { me, usePlayers } from '../players/store';
+import { drawnAs, sentence } from '../prizes/use-prizes';
 import { useProgress } from '../progress';
 import { Confetti } from './Confetti';
 import { clock, dateOf } from './clock';
 import { endingOf, flawless, trueThing } from './ending';
-import type { Slot } from './store';
+import { type Slot, usePlay } from './store';
 
 /** The whole screen, for a moment: the character dances, one true thing is said, and one button leads on. */
 export function Finish({ session, seconds, slot, still, next, home }: { session: Session; seconds: number; slot: Slot; still: boolean; next(): void; home(): void }) {
@@ -21,18 +27,24 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const [free, setFree] = useState({ top: 0, height: 0 });
   const { width, height, fontScale } = useWindowDimensions();
   const { streak, days } = useProgress();
+  const theme = useTheme();
+  const { prizes, contest, ended } = usePlay((p) => p.gains);
+  const won = prizes.flatMap((p) => { const drawn = drawnAs(theme, p); return drawn ? [{ ...drawn, kind: p.kind }] : []; });
+  useEffect(() => {
+    say([contest && contestPoints(contest.lives * contest.times), ended !== null && timesUp(ended), ...won.map((p) => `${newOne[p.kind]} ${p.name}`)].filter(Boolean).join('. '));
+  }, [prizes, contest, ended]);
   const day = slot.kind === 'day';
   const ending = endingOf(session);
   const mood = useComeback(ending === 'again' && !still);
   const best = Math.min(...Object.values(days).map((d) => d.seconds));
-  // Only where it might not fit: a list that scrolls is cut off at its own edge, short of the home bar.
-  const tight = height < 620 || fontScale > 1.2;
+  const tight = height < 700 || fontScale > 1.2;
   const facts: [string | number, string][] = day
-    ? [[clock(seconds), 'your time'], [clock(best), 'your best']]
-    : [[session.score, 'points'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
+    ? [[clock(seconds), 'your time'], [clock(best), 'your best'], [`${doneIn(monthOf(slot.date), days)} of ${daysIn(monthOf(slot.date)).length}`, `days in ${dateOf(slot.date, { month: 'long' })}`]]
+    : [[session.score, 'score'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
   const onward = <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />;
+  const gains = <>{contest && <Points {...contest} ink={ink} />}{ended !== null && <Words colour={ink} style={{ textAlign: 'center', marginTop: 6 }}>{timesUp(ended)}</Words>}{!!won.length && <Won all={won} ink={ink} />}</>;
   const page = (
     <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 14 }}>
       {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label="Home" onPress={home} /></View>}
@@ -41,30 +53,65 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
         {flawless(session) && <Crowd count={Math.min(session.board.size, 6)} still={still} />}
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Words kind="number" colour={ink}>{day ? 'Daily done!' : `Level ${slot.n} done!`}</Words>
-          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
-          <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6, rowGap: 6, marginTop: 8 }}>
-            {facts.map(([value, name]) => <View key={name} style={{ alignItems: 'center', minWidth: 104 }}><Words kind="title" as="text" colour={ink}>{value}</Words><Words kind="small" colour={ink}>{name}</Words></View>)}
+          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: tight ? 34 : 40, lineHeight: tight ? 40 : 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
+          {/* Where there is little room, what the level was worth says enough. */}
+          {!(tight && contest) && <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>}
+          {/* What is new comes first where the rest has to be scrolled to. */}
+          {tight && gains}
+          <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 }}>
+            {facts.map(([value, name]) => <View key={name} style={{ flex: 1, maxWidth: 120, alignItems: 'center' }}><Words kind="title" as="text" maxScale={1.15} oneLine colour={ink}>{value}</Words><Words kind="small" maxScale={1.4} colour={ink} style={{ textAlign: 'center' }}>{name}</Words></View>)}
           </View>
-          {day && <Days date={slot.date} seconds={seconds} ink={ink} />}
+          {!tight && gains}
+          {day && !won.length && <Days date={slot.date} seconds={seconds} ink={ink} />}
         </View>
-        {!tight && onward}
       </Panel>
     </View>
   );
   return (
     <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} testID="finish" style={{ position: 'absolute', inset: 0, backgroundColor: colours.stage }}>
       {/* As wide as the screen and up behind the clock, whatever this stands in. */}
-      {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0)} still={still} /></View>}
+      {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0) - (flawless(session) ? HEAD * 0.4 : 0)} still={still} /></View>}
       {!still && ending !== 'hard' && <Confetti count={ending === 'slipped' ? 12 : undefined} />}
       {!still && ending === 'hard' && <Embers count={34} width={width} height={height} />}
-      {tight ? (
-        <>
-          <ScrollView contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }}>{page}</ScrollView>
-          <View style={{ padding: 16, paddingTop: 8, backgroundColor: shape.panel }}>{onward}</View>
-        </>
-      ) : page}
+      {/* However little room there is, the way on stays in sight. */}
+      <ScrollView alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }}>{page}</ScrollView>
+      <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 14 }}>
+        {shape.panel && <View style={{ position: 'absolute', top: 0, bottom: -400, left: -width, right: -width, backgroundColor: shape.panel }} />}
+        {onward}
+      </View>
     </Animated.View>
+  );
+}
+
+const contestPoints = (n: number) => `${n} contest ${n === 1 ? 'point' : 'points'}`;
+/** The day ran out while this level was being played. */
+const timesUp = (n: number) => `Time’s up! Your contest ended with ${n} ${n === 1 ? 'point' : 'points'}.`;
+
+/** What the level was worth in the contest, worked out in front of you. */
+function Points({ lives, times, ink }: { lives: number; times: number; ink: string }) {
+  const { colours, life, words } = useTheme();
+  const player = usePlayers(me);
+  const total = player.contest?.points ?? 0;
+  const best = !!player.best.length && total > Math.max(...player.best.map((b) => b.points));
+  return (
+    <View accessible accessibilityLabel={`${lives} ${lives === 1 ? words.life : words.lives} left, times ${times}: ${contestPoints(lives * times)}. ${best ? `${total}, your best yet` : `${total} so far`}`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
+      <View style={{ flexDirection: 'row' }}>{Array.from({ length: lives }, (_, i) => <Life key={i} path={life} full colour={colours.life} edge={ink} size={24} />)}</View>
+      <Words kind="number" colour={ink}>{`× ${times} = ${lives * times}`}</Words>
+      <Words colour={ink}>{lives * times === 1 ? 'contest point' : 'contest points'}</Words>
+      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{best ? `${total} points so far. Your best contest yet!` : `${total} points so far`}</Words>
+    </View>
+  );
+}
+
+const newOne: Readonly<Record<Kind, string>> = { face: 'A new face!', frame: 'A new frame!', thing: 'New on your map!' };
+/** Something just earned. */
+function Won({ all, ink }: { all: readonly (Drawn & { readonly kind: Kind })[]; ink: string }) {
+  const { colours, shape } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink }}>
+      {all.slice(0, 3).map(({ name, Draw }) => <Draw key={name} size={all.length > 1 ? 52 : 64} />)}
+      <View style={{ flexShrink: 1 }}><Words kind="number" colour={ink}>{all.length > 1 ? 'New things!' : newOne[all[0].kind]}</Words><Words colour={ink}>{sentence(all.map((p) => p.name).join(', '))}</Words></View>
+    </View>
   );
 }
 

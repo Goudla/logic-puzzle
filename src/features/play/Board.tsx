@@ -1,8 +1,8 @@
-import { type ReactNode, memo, useEffect, useState } from 'react';
+import { type ReactNode, memo, useEffect, useId, useState } from 'react';
 import { type AccessibilityActionEvent, Platform, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, ReduceMotion, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { G, Mask, Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
@@ -71,6 +71,9 @@ const Pressed = ({ index, size, cell, theme }: { index: number; size: number; ce
   return <View pointerEvents="none" testID="pressed" style={{ position: 'absolute', left: colOf(size, index) * cell + gap / 2, top: rowOf(size, index) * cell + gap / 2, width: cell - gap, height: cell - gap, borderRadius: (cell - gap) * round, backgroundColor: theme.colours.tray, opacity: 0.2 }} />;
 };
 
+/** The inked line round a land, so that the dimming takes all of it or none. On a square 100 wide. */
+const RIM = 9;
+
 /** A hint turns the lights down on everything it isn't about, and shows in place what it would add. */
 function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; regions: readonly number[]; size: number; width: number; theme: Theme }) {
   const cell = width / size;
@@ -82,6 +85,8 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
   const dark = Array.from({ length: size * size }, (_, i) => i).filter((i) => !pointer.lit.includes(i));
   // A phone cuts off what is drawn outside the picture, and a ring runs round its square.
   const room = 6;
+  const whole = [...new Set(regions)].filter((r) => regions.every((at, i) => at !== r || pointer.lit.includes(i)));
+  const name = `lit${useId().replaceAll(/\W/g, '')}`;
   /** A line round one square, `inside` its edge. It follows the board's own borders if they aren't straight. */
   const ring = (i: number, inside: number, key: string, stroke: string, wide: number, dash?: readonly number[]) => {
     const by = cut ? (cell - inside * 2) / 100 : 1;
@@ -93,10 +98,20 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
   return (
     <View pointerEvents="none" style={{ position: 'absolute', width, height: width }}>
       {/* The dimming is one solid shape on a layer of its own, made see-through as a whole. See-through paint can end up on itself twice. */}
-      <View style={{ position: 'absolute', opacity: dim[1] }}>
-        <Svg width={width} height={width}>
+      <View style={{ position: 'absolute', left: -room, top: -room, opacity: dim[1] }}>
+        <Svg width={width + room * 2} height={width + room * 2} viewBox={`${-room} ${-room} ${width + room * 2} ${width + room * 2}`}>
           {cut
-            ? <Path d={cut(size, (i) => !pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill={dim[0]} />
+            ? (
+              <>
+                <Mask id={name} maskUnits="userSpaceOnUse" x={-room} y={-room} width={width + room * 2} height={width + room * 2}>
+                  <Rect x={-room} y={-room} width={width + room * 2} height={width + room * 2} fill="white" />
+                  {!!pointer.lit.length && <Path d={cut(size, (i) => pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill="black" stroke="black" strokeWidth={2} />}
+                  {/* A land that is lit as a whole keeps its own dark line. */}
+                  {whole.length > 0 && <Path d={cut(size, (i) => whole.includes(regions[i]))} transform={`scale(${cell / 100})`} fill="black" stroke="black" strokeWidth={RIM} />}
+                </Mask>
+                <G mask={`url(#${name})`}><Path d={cut(size, () => true)} transform={`scale(${cell / 100})`} fill={dim[0]} stroke={dim[0]} strokeWidth={RIM} /></G>
+              </>
+            )
             : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={dim[0]} />)}
         </Svg>
       </View>
@@ -139,7 +154,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
-      {theme.board.busy && letter === 'n' && <View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} />}
+      {theme.board.busy && (letter === 'n' || isPiece(letter)) && <View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} />}
       {letter === 'n' && (
         <Animated.View entering={arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.6} theme={theme} /></Animated.View>
       )}

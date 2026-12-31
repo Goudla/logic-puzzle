@@ -14,6 +14,14 @@ const pictureOf = (mood: Mood, look: Look): Picture => {
   return look === 'front' ? 'calm' : look;
 };
 
+/** One picture from the sheet that never moves, for a player's face. */
+export function portrait(sheet: number, picture: Picture): FunctionComponent<{ size: number }> {
+  const i = ORDER.indexOf(picture);
+  return function Portrait({ size }) {
+    return <View aria-hidden style={{ width: size, height: size, overflow: 'hidden' }}><Image source={sheet} transition={0} style={{ position: 'absolute', left: -(i % COLUMNS) * size, top: -Math.floor(i / COLUMNS) * size, width: size * COLUMNS, height: size * ROWS }} /></View>;
+  };
+}
+
 /**
  * A character's head from one sheet of ready pictures, slid about under a window. A new look moves one view,
  * so a board of ten stays light. `fills` is how much of a picture's width the head takes up.

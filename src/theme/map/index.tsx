@@ -8,6 +8,7 @@ import type { RegionStyle, Theme } from '../types';
 import { mapScene } from './Scene';
 import { map as asMap, marker } from './lands';
 import { around } from './outline';
+import { PLACES, facesOf, framesOf, thingsOf } from './prizes';
 import headsLarge from './pictures/heads-large.webp';
 import heads from './pictures/heads.webp';
 import jump from './pictures/jump.webp';
@@ -47,6 +48,9 @@ const regions: readonly RegionStyle[] = [
   { name: 'rocks', fill: '#ad7f53' },
 ];
 
+const inks = { ink: INK, paper: PAPER, flame: '#f0522f', gold: '#f2b457', sea: '#3f7fae', leaf: '#9da344', stone: '#ad7f53' };
+const things = thingsOf(inks);
+
 /** The printed map: lands with hand-cut borders in a deep sea, navy outlines, chunky lettering. */
 export const map: Theme = {
   id: 'map',
@@ -58,8 +62,8 @@ export const map: Theme = {
     region: { one: 'land', One: 'Land', many: 'lands' },
     needs: { title: 'A dragon needs', rules: ['its own row and column', 'its own land', 'no neighbours, corners too'] },
     wrong: 'No dragon there',
-    life: 'flame',
-    outOfLives: { title: 'No flames left', body: 'Tap Keep going for three new ones. They are free.' },
+    life: 'flame', lives: 'flames',
+    outOfLives: { title: 'No flames left', body: 'Three new ones are free, whichever you pick.' },
     praise: ['Toasty', 'On fire', 'Roarsome'],
     lastLife: { title: 'Last flame!', body: 'Take your time.' },
     tidy: { one: 'Well crossed!', all: 'All clear!' },
@@ -82,7 +86,8 @@ export const map: Theme = {
   board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
   Marker: marker(regions),
-  Scene: mapScene(Body, { size: 0.42, up: 0.5 }),
+  Scene: mapScene(Body, { size: 0.42, up: 0.5, things: things.map((thing, i) => ({ ...thing, ...PLACES[i] })) }),
+  prizes: { faces: facesOf(headsLarge), frames: framesOf(inks), things },
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },
   type: { title: { fontFamily: 'LondrinaSolid_900Black' }, body: { fontFamily: 'AtkinsonHyperlegibleNext_500Medium' }, number: { fontFamily: 'AtkinsonHyperlegibleNext_700Bold' } },
   Piece: Head,

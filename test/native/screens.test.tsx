@@ -1,14 +1,15 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { DeviceEventEmitter, Platform } from 'react-native';
+import { AccessibilityInfo, DeviceEventEmitter, Platform } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
+import { usePlayers } from '../../src/features/players/store';
 import { useProgress } from '../../src/features/progress';
 import { themes } from '../../src/theme';
 import { touch } from './finger';
 
-afterEach(() => AsyncStorage.clear());
+afterEach(async () => { await AsyncStorage.clear(); usePlayers.setState({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [], over: null }] }); });
 
 /** A player who is past the lesson. */
 const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 3, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
@@ -16,7 +17,7 @@ const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level:
 test('a new player is taught first, and two taps land the first piece', async () => {
   await renderRouter('./src/app', { initialUrl: '/play/1' });
   const cell = (await screen.findByTestId('board')).props.style.width / 4;
-  expect(screen.getByLabelText('Step 1 of 8')).toBeTruthy();
+  expect(screen.getByLabelText('Step 1 of 9')).toBeTruthy();
   const first = [{ x: cell * 1.5, y: cell / 2 }];
   await touch(first);
   await touch(first);
@@ -60,4 +61,88 @@ test('a back swipe that starts as a drag across the board is let go once', async
   expect(screen.queryByTestId('board')).toBeTruthy();
   await back();
   expect(screen.queryByTestId('board')).toBeNull();
+});
+
+/** A player far enough on for everything to be open. */
+const far = (over = {}) => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 20, score: 0, streak: 0, bestStreak: 0, days: {}, played: ['2027-01-04', '2027-01-06'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false }, ...over }));
+
+test('new things on the home screen come one at a time', async () => {
+  const seen: [number, boolean[]][] = [];
+  for (const level of [1, 3, 4, 11, 14]) {
+    await far({ level });
+    const view = await renderRouter('./src/app', { initialUrl: '/' });
+    await screen.findByRole('button', { name: /^Play/ });
+    seen.push([level, [!!screen.queryByLabelText(/days? to a gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
+    await view.unmount();
+  }
+  expect(seen).toEqual([[1, [false, false, false, false]], [3, [true, false, false, false]], [4, [true, true, false, false]], [11, [true, true, true, false]], [14, [true, true, true, true]]]);
+});
+
+test('a face that was earned can be worn, and one that was not says how to get it', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/me' });
+  const [, , , fourth] = themes.map.prizes.faces;
+  await fireEvent.press(await screen.findByRole('radio', { name: `${fourth.name}, new` }));
+  expect(usePlayers.getState().list[0].face).toBe(3);
+  expect(screen.getByLabelText(/not yet\. Win 30 levels: 19 of 30$/)).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Your name, if you like'), 'Pip');
+  expect(usePlayers.getState().list[0].name).toBe('Pip');
+});
+
+test('a second player is added, dressed and sent home to a fresh start', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/players' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add a player' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add' }));
+  expect(await screen.findByLabelText('Your name, if you like')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: /^Play Level 1/ })).toBeTruthy();
+  expect(useProgress.getState().level).toBe(1);
+});
+
+test('a contest starts on a press and says what the table holds', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/contest' });
+  expect(await screen.findByText(/Nobody else is in it/)).toBeTruthy();
+  expect(usePlayers.getState().list[0].contest).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Start my 24 hours' }));
+  expect(usePlayers.getState().list[0].contest).toMatchObject({ points: 0, times: 1 });
+  expect(await screen.findByRole('header', { name: /^Level 20/ })).toBeTruthy();
+});
+
+test('a player is deleted only behind a sum, and their name goes with them', async () => {
+  await far();
+  usePlayers.setState({ now: '2', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [], over: null }, { id: '2', name: 'Pip', face: 1, frame: 0, contest: null, best: [], over: null }] });
+  await AsyncStorage.setItem('players.v1', JSON.stringify({ now: '2', list: usePlayers.getState().list }));
+  await renderRouter('./src/app', { initialUrl: '/players' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Delete Pip' }));
+  const button = () => screen.getByRole('button', { name: 'Delete' });
+  expect(button().props.accessibilityState.disabled).toBe(true);
+  const sum = screen.getByLabelText(/^\d+ times \d+$/);
+  const [a, b] = sum.props.accessibilityLabel.split(' times ').map(Number);
+  await fireEvent.changeText(sum, String(a * b));
+  await fireEvent.press(button());
+  expect(usePlayers.getState()).toMatchObject({ now: '1', list: [{ id: '1' }] });
+});
+
+test('what was new belongs to the player who looked, also after changing players from there', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/me' });
+  await screen.findByLabelText('Your name, if you like');
+  expect(useProgress.getState().seen).toContain('face3');
+  const { playAsNew } = require('../../src/features/progress') as typeof import('../../src/features/progress');
+  await act(async () => playAsNew());
+  expect(useProgress.getState().seen).toEqual([]);
+  expect(screen.getByLabelText('Your name, if you like').props.value).toBe('');
+});
+
+test('with a screen reader on, a finished step of the lesson waits for a button', async () => {
+  const on = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+  await renderRouter('./src/app', { initialUrl: '/learn' });
+  await fireEvent(await screen.findByTestId('cell-1'), 'accessibilityAction', { nativeEvent: { actionName: 'place' } });
+  await act(async () => { jest.advanceTimersByTime(9000); });
+  expect(screen.getByLabelText('Step 1 of 9')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next step' }));
+  expect(screen.getByLabelText('Step 2 of 9')).toBeTruthy();
+  on.mockRestore();
 });

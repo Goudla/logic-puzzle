@@ -1,17 +1,20 @@
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
 import { type Hint, type Session, clashes, isParty, tidied } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
-import { say } from '../../lib/say';
+import { askForMusic } from '../../lib/music';
+import { say, useReader } from '../../lib/say';
 import { type Theme, onTurn, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
 import { Button, Panel, Popup, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useAfter } from '../../ui/use-after';
+import { isOn } from '../contest/contest';
+import { me, usePlayers } from '../players/store';
 import { useProgress } from '../progress';
 import { SettingRows } from '../settings/SettingRows';
 import { Bar, Says } from './Above';
@@ -25,7 +28,8 @@ import { type Helper, newHelper } from './helpers';
 import { hintButton, hintWords } from './hint-words';
 import { pointerOf } from './pointing';
 import { brokenRules, lineOf, places, whyNot } from './why';
-import { type Slot, keyOf, usePlay } from './store';
+import { useForgivingBack } from './use-back';
+import { type Slot, isNext, keyOf, usePlay } from './store';
 
 export function PlayScreen({ slot }: { slot: Slot }) {
   const theme = useTheme();
@@ -38,6 +42,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, tall, { margin: theme.board.framed ? 4 : 7, below: edge + reading });
   const { session: kept, slot: keptSlot, hint, seconds, open, tick, tap, place, note, undo, ruleOut, placeOne, askHint, takeHint, closeHint, goOn, restart } = usePlay();
   const { settings, met, meet } = useProgress();
+  const { contest } = usePlayers(me);
   // The clock stops and the board falls quiet while another screen covers this one.
   const front = useIsFocused();
   const still = useReducedMotion() || settings.lessMovement;
@@ -51,7 +56,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const won = session?.status === 'won';
 
   // The size is settled when a board opens, so turning the phone never swaps the board.
-  useEffect(() => { void open(slot, largestBoard(width, screen.fontScale)); }, [slotKey]);
+  useEffect(() => { askForMusic(); void open(slot, largestBoard(width, screen.fontScale)); }, [slotKey]);
 
   useEffect(() => {
     const timer = setInterval(() => { if (AppState.currentState === 'active' && !panel && front) tick(); }, 1000);
@@ -81,15 +86,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   }, [front, won, settings, theme.voice]);
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
-  // On Android a swipe in from the side goes back, and a finger crossing out a row can start there. The first one just after a touch is let go.
-  const [touched, forgiven] = [useRef(0), useRef(0)];
-  const touch = useCallback(() => { touched.current = Date.now(); }, []);
-  useEffect(() => BackHandler.addEventListener('hardwareBackPress', () => {
-    const now = Date.now();
-    if (now - touched.current > 700 || now - forgiven.current < 3000) return false;
-    forgiven.current = now;
-    return true;
-  }).remove, []);
+  const touch = useForgivingBack();
+  const reader = useReader();
 
   const admired = useAfter(won, still ? 600 : motion.admire);
   const [hurried, setHurried] = useState(false);
@@ -98,13 +96,17 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   // Once the finish screen has faded in, nothing is left under it to tab to or read out.
   const covered = useAfter(won && finished, still ? 0 : motion.finish);
   const news = useNews(session, words);
-  const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${useProgress.getState().level}`) : router.dismissTo('/')), [slot]);
+  const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${useProgress.getState().level}`) : router.dismissTo('/daily')), [slot]);
   const ready = useAfter(!!hint, motion.guard);
   if (!session) return <Screen colour={colours.table}>{null}</Screen>;
 
   const { board, status } = session;
+  // In a contest another go costs something, and it says so before the button is pressed.
+  const price = isNext(slot) && contest && isOn(contest, Date.now()) && contest.times > 1 ? `Your next contest win is worth ×${contest.times - 1}, not ×${contest.times}.` : '';
   const lesson = status !== 'playing' || hint ? undefined : newHelper(level, met);
   const hard = isHard(board.level);
+  // Large words leave no place for a second line on a button.
+  const roomy = screen.fontScale <= 1.2;
   const wrong = session.event.kind === 'wrong';
   const back = () => router.dismissTo('/');
   const use = (helper: Helper) => {
@@ -123,7 +125,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const above = (
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} news={news} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={() => use('undo')} room={larger} />
-      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{words.outOfLives.body}</Says>
+      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? `Three new ones are free. Either way, your next contest win is ×${contest!.times - 1}, not ×${contest!.times}.` : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(theme, hint)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
     </View>
@@ -142,10 +144,10 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const below = (
     <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
       {won ? null
-        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /></View>
+        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" about={roomy ? 'Same board' : undefined} onPress={goOn} style={[{ flex: 1.2 }, !roomy && { paddingVertical: 2 }]} /><Button quiet label="Start again" about={roomy ? 'Empty board' : undefined} onPress={restart} style={[{ flex: 1 }, !roomy && { paddingVertical: 2 }]} /></View>
         : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words)); }} />
         : <Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
-      {!beside && spare > 60 && status === 'playing' && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? `Tap Undo to get your ${words.life} back.` : session.lives === 1 ? words.lastLife.body : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
+      {!beside && spare > 60 && status === 'playing' && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? `Tap Undo to get your ${words.life} back.` : session.lives === 1 ? words.lastLife.body : reader ? `Double tap crosses out. The action Place a ${words.piece.one} puts one there.` : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
     </Panel>
   );
   const bar = <Bar lives={session.lives} hard={hard} back={back} settings={() => setPanel(true)} facts={slot.kind === 'level' ? [['Level', slot.n], ['Score', session.score]] : [['Daily', clock(seconds)], ['Score', session.score]]} />;
@@ -164,7 +166,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       {won && finished && <Finish session={session} seconds={seconds} slot={slot} still={still} next={next} home={back} />}
       {panel && (
         <Popup title="Settings" close={closePanel} foot={<>
-          {clearing && <Words live>This clears the whole board.</Words>}
+          {clearing && <Words live>{`This clears the whole board. ${price}`.trim()}</Words>}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {clearing
               ? <Button quiet label="Yes, clear it" onPress={() => { restart(); closePanel(); }} style={{ flex: 1 }} />
