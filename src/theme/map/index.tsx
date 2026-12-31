@@ -19,7 +19,7 @@ const [INK, PAPER] = ['#14283f', '#e3f0e6'];
 const SEA = '#1c4e7a';
 
 // The small one is a stand-in. Changing the character means new pictures and nothing else.
-const Head = fromSheet({ small: heads, large: headsLarge, fills: 0.84 });
+const Head = fromSheet({ small: heads, large: headsLarge, fills: 0.84, sharp: 144 });
 const Body = fromPoses({ sit, jump, glad: jump, shade: false });
 
 // Chosen by search, near the inks of the printed map, so that no two look alike with any of the three kinds of colour blindness.

@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
 import { Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,7 +30,7 @@ function useSpoken(text: ReactNode) {
 export function Screen({ children, scroll = false, wide = false, colour, behind }: { /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
 
 export function Button({ label, about, tag, onPress, quiet = false, big = false, off = false, icon, style }: { label: string; /** A second, smaller line. */ about?: string; tag?: string; onPress(): void; quiet?: boolean; big?: boolean; off?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {

@@ -123,7 +123,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   );
   const below = (
     <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
-      {won ? <Pressable accessibilityLabel="Go on" onPress={() => setHurried(true)} style={{ flex: 1 }} />
+      {won ? null
         : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" onPress={goOn} style={{ flex: 1.2 }} /><Button quiet label="Start again" onPress={restart} style={{ flex: 1 }} /></View>
         : coached && shown ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -148,6 +148,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       ) : (
         <>{bar}<View style={{ flex: theme.shape.panel ? 0.3 : 0.45 }} />{above}<View style={{ height: gap * 0.6 }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 34 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.2 : 1 }} /></>
       )}
+      {won && !finished && <Pressable accessibilityRole="button" accessibilityLabel="Go on" onPress={() => setHurried(true)} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
       {won && finished && <Finish session={session} seconds={seconds} slot={slot} placed={placed} still={still} next={next} home={back} />}
       {panel && (
         <Popup title="Settings" close={closePanel}>
@@ -198,6 +199,7 @@ function useCheer(session: Session | null, words: Theme['words']): string | null
       : justTidied(session) ? 'Neatly crossed out' : null;
     setSaid(text);
     if (event.kind === 'right' && !text) say(`${words.piece.One} placed`);
+    if (event.kind === 'wrong') say(`Lives left: ${session.lives}`);
     if (!text) return;
     const timer = setTimeout(() => setSaid(null), event.kind === 'wrong' ? motion.notice : motion.cheer);
     return () => clearTimeout(timer);

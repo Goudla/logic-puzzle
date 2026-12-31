@@ -28,6 +28,7 @@ export function Finish({ session, seconds, slot, placed, still, next, home }: { 
     : [[session.score, 'points'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'wins in a row'] as [number, string]] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
+  const onward = <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />;
   const page = (
     <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 14 }}>
       {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label="Home" onPress={home} /></View>}
@@ -40,9 +41,9 @@ export function Finish({ session, seconds, slot, placed, still, next, home }: { 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26, rowGap: 6, marginTop: 8 }}>
             {facts.map(([value, name]) => <View key={name} style={{ alignItems: 'center' }}><Words kind="title" as="text" colour={ink}>{value}</Words><Words kind="small" colour={ink}>{name}</Words></View>)}
           </View>
-          {day && <Line placed={placed} seconds={seconds} ink={ink} ground={shape.panel ?? colours.stage} />}
+          {day && <Line placed={placed} seconds={seconds} ink={ink} />}
         </View>
-        <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />
+        {!tight && onward}
       </Panel>
     </View>
   );
@@ -51,18 +52,23 @@ export function Finish({ session, seconds, slot, placed, still, next, home }: { 
       {/* As wide as the screen and up behind the clock, whatever this stands in. */}
       {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood="happy" width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0)} still={still} /></View>}
       {!still && <Confetti />}
-      {tight ? <ScrollView contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }}>{page}</ScrollView> : page}
+      {tight ? (
+        <>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, overflow: 'hidden' }}>{page}</ScrollView>
+          <View style={{ padding: 16, paddingTop: 8, backgroundColor: shape.panel }}>{onward}</View>
+        </>
+      ) : page}
     </Animated.View>
   );
 }
 
 /** When each piece went down, from left to right. */
-function Line({ placed, seconds, ink, ground }: { placed: readonly number[]; seconds: number; ink: string; ground: string }) {
+function Line({ placed, seconds, ink }: { placed: readonly number[]; seconds: number; ink: string }) {
   const { colours, words } = useTheme();
   return (
     <View accessible accessibilityLabel={`${words.piece.many} placed at ${placed.map(clock).join(', ')}`} style={{ alignSelf: 'stretch', marginTop: 12, marginHorizontal: 12, paddingTop: 24 }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 11, height: 4, borderRadius: 2, backgroundColor: ink, opacity: 0.35 }} />
-      {placed.map((at, i) => <View key={i} style={{ position: 'absolute', left: `${(100 * at) / Math.max(1, seconds)}%`, top: 4, marginLeft: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: colours.action, borderWidth: 3, borderColor: ground }} />)}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 11, height: 4, borderRadius: 2, backgroundColor: ink }} />
+      {placed.map((at, i) => <View key={i} style={{ position: 'absolute', left: `${(100 * at) / Math.max(1, seconds)}%`, top: 4, marginLeft: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: colours.action, borderWidth: 2.5, borderColor: ink }} />)}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><Words kind="small" colour={ink}>0:00</Words><Words kind="small" colour={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{`when you placed each ${words.piece.one}`}</Words><Words kind="small" colour={ink}>{clock(seconds)}</Words></View>
     </View>
   );

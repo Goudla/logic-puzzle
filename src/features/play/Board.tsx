@@ -93,6 +93,7 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
             : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} />)}
         </Svg>
       </View>
+      {pointer.place !== undefined && busy && <View style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, borderRadius: side * round, backgroundColor: theme.regions[regions[pointer.place]].fill }} />}
       <Svg width={width + room * 2} height={width + room * 2} viewBox={`${-room} ${-room} ${width + room * 2} ${width + room * 2}`} style={{ position: 'absolute', left: -room, top: -room }}>
         {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `l${i}`, colours.tray, 6))}
         {pointer.look.map((i) => ring(i, cut ? 0 : 1.5, `m${i}`, colours.point, 3))}
@@ -117,7 +118,8 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   const state = isPiece(letter) ? theme.words.piece.one : letter === 'w' ? `crossed out, no ${theme.words.piece.one} here` : letter === 'n' ? 'crossed out' : 'empty';
   const label = `Row ${row + 1}, column ${col + 1}, ${region.name}, ${state}${asked === 'out' ? ', marked to cross out' : asked === 'fix' ? ', in the wrong place' : asked ? `, the ${theme.words.piece.one} goes here` : ''}`;
   // Without a finger there is nothing to tell two taps from a double tap, so placing has its own key and its own action.
-  const toggle = () => { if (letter === '.' || letter === 'n') onNote([index], letter === '.'); };
+  // Where a hint has just said that a piece goes, that is what a screen reader's double tap does.
+  const toggle = () => { if (asked === 'place') onPlace(index); else if (letter === '.' || letter === 'n') onNote([index], letter === '.'); };
   const arriving = still ? undefined : ZoomIn.springify().damping(just ? motion.land.livelyDamping : motion.land.damping).stiffness(motion.land.stiffness).reduceMotion(ReduceMotion.System);
   const leaving = still ? undefined : ZoomOut.duration(motion.leave).reduceMotion(ReduceMotion.System);
   const act = ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'place' ? onPlace(index) : toggle());
@@ -125,7 +127,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   return (
     <View
       testID={`cell-${index}`} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: locked }}
-      accessibilityActions={[{ name: 'activate', label: letter === 'n' ? 'Clear' : 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act} onAccessibilityTap={toggle}
+      accessibilityActions={[{ name: 'activate', label: asked === 'place' ? `Place a ${theme.words.piece.one}` : letter === 'n' ? 'Clear' : 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act} onAccessibilityTap={toggle}
       {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
