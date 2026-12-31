@@ -44,11 +44,19 @@ export const motion = {
   card: 200,
   finish: 260,
   /** When the last piece is home, each life that is left pays its points, one after another. */
-  bonus: { wait: 300, step: 330, roll: 220, stay: 480 },
+  bonus: { wait: 520, step: 330, roll: 220, stay: 480, /** Its flame drops into the score. */ fly: 260 },
+  /** Before that the key's markers light up in turn, like lamps along a coast. */
+  lamps: { wait: 40, step: 45, up: 110, down: 420 },
   /** The board celebrates this long before the whole screen does. */
-  admire: 3000,
+  admire: 3300,
   /** A glum face before the dance, after another go. */
   comeback: 900,
+  /** The finish comes in parts, from the picture down to the way on, and is all there within 1.4 seconds. The times are from when it opens. */
+  parts: { title: 220, truth: 340, facts: 440, each: 110, count: 280, gains: 760, sum: 90, on: 880, rise: 240, /** A tap brings in the rest. */ hurry: 90 },
+  /** Something earned pops in, and slips to where it is kept when the player goes on. */
+  earned: { pop: 300, slip: 520, away: 160 },
+  /** A place in the contest that was won climbs past the others, once. */
+  climb: { wait: 420, each: 240, most: 900 },
   /** Pieces that come to look over the edge. */
   crowd: { wait: 350, step: 110, rise: 260, bob: 420 },
   /** Squares falling once behind the dance. */

@@ -53,16 +53,16 @@ export function useStories(session: Session | null, { still, sound, vibration }:
   return { stories: stories as readonly Story[], waiting, uncounted, end };
 }
 
-/** How many of the lives that were kept have paid their points so far, at the end. All of them, unless a board has just been won here. */
-export function useBonus(session: Session | null, still: boolean): number {
+/** How many of the lives that were kept have paid their points so far, at the end. All of them, unless a board has just been won here. `together` is for where they are counted one by one on the next screen. */
+export function useBonus(session: Session | null, still: boolean, together = false): number {
   const left = session?.status === 'won' && session.event.kind === 'won' && !still ? kept(session) : 0;
   const [paid, setPaid] = useState(0);
   useEffect(() => {
     setPaid(0);
     if (!left) return;
-    const timers = Array.from({ length: left }, (_, i) => setTimeout(() => setPaid(i + 1), COUNTED + motion.bonus.wait + i * motion.bonus.step));
+    const timers = together ? [setTimeout(() => setPaid(left), COUNTED)] : Array.from({ length: left }, (_, i) => setTimeout(() => setPaid(i + 1), COUNTED + motion.bonus.wait + i * motion.bonus.step));
     return () => timers.forEach(clearTimeout);
-  }, [left]);
+  }, [left, together]);
   return left ? Math.min(paid, left) : Infinity;
 }
 

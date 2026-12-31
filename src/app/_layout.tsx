@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { usePlayers } from '../features/players/store';
+import { Slipping } from '../features/prizes/Slipping';
 import { useProgress } from '../features/progress';
 import { useMusic } from '../lib/music';
 import { undoSwap } from '../lib/storage';
@@ -44,6 +45,7 @@ function Screens() {
     <Stack screenOptions={{ headerShown: false, title: words.app, contentStyle: { backgroundColor: colours.page }, animation: settings.lessMovement ? 'fade' : 'default' }}>
       {boards.map((name) => <Stack.Screen key={name} name={name} options={{ gestureEnabled: false, contentStyle: { backgroundColor: colours.table } }} />)}
     </Stack>
+    <Slipping />
     </>
   );
 }

@@ -21,7 +21,7 @@ const SIDE = 5 * SWATCH + 4 * BETWEEN;
 export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, waiting, uncounted, places, still, news, broken = [], undo, room = 0 }: { /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
+export function Key({ session, waiting, uncounted, places, still, news, lamps, broken = [], undo, room = 0 }: { /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
@@ -48,7 +48,7 @@ export function Key({ session, waiting, uncounted, places, still, news, broken =
       </View>
       <View style={{ alignSelf: 'stretch', width: shape.edge ? 2 : 1, marginVertical: 7, borderRadius: 1, backgroundColor: colours.line }} />
       <View style={{ width: SIDE, alignSelf: 'stretch', justifyContent: 'center' }}>
-        <Regions session={session} waiting={waiting} uncounted={uncounted} places={places} still={still} away={!!news?.sad} columns={Math.ceil(size / 2)} />
+        <Regions session={session} waiting={waiting} uncounted={uncounted} places={places} still={still} lamps={lamps} away={!!news?.sad} columns={Math.ceil(size / 2)} />
         {news?.sad && <Said key={news.title + news.more} news={news} still={still} undo={undo} />}
       </View>
     </View>
@@ -61,7 +61,7 @@ const Title = ({ children, colour }: { children: ReactNode; colour?: string }) =
 const useAway = (away: boolean) => useAnimatedStyle(() => ({ opacity: withDelay(away ? 0 : motion.leave / 2, withTiming(away ? 0 : 1, { duration: motion.leave })) }), [away]);
 
 /** They go out before a word comes in, and come back after it has gone, so the two never mix. */
-function Regions({ session, waiting, uncounted, places, still, away, columns }: { session: Session; waiting: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
+function Regions({ session, waiting, uncounted, places, still, lamps, away, columns }: { lamps: boolean; session: Session; waiting: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
   const { words } = useTheme();
   const { playing } = useWords().w;
   const left = regionsLeft(session);
@@ -73,7 +73,7 @@ function Regions({ session, waiting, uncounted, places, still, away, columns }: 
       <Animated.View style={giving}><Title>{words.regionsDone(found, session.board.size)}</Title></Animated.View>
       <View style={{ width: columns * SWATCH + (columns - 1) * BETWEEN, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: BETWEEN }}>
         {Array.from({ length: session.board.size }, (_, r) => (
-          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} coming={waiting.includes(r)} still={still} put={places.put(`mark-${r}`)} />
+          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} coming={waiting.includes(r)} still={still} lamp={lamps && !still ? r : -1} put={places.put(`mark-${r}`)} />
         ))}
       </View>
     </Animated.View>
@@ -96,7 +96,7 @@ const { story } = motion;
 const NEAR = story.ember + story.flight * 0.5;
 
 /** One region's place in the key. While its ember comes near it leans in with a bright edge, so the eye knows where to look. When the ember is home it lights up, swells, and has someone asleep in it. */
-const Mark = memo(function Mark({ region, found, coming, still, put }: { region: number; found: boolean; /** Its ember is on the way. */ coming: boolean; still: boolean; put: ReturnType<Places['put']> }) {
+const Mark = memo(function Mark({ region, found, coming, still, lamp, put }: { /** Its turn to light up at the end, counted from nought. -1 while there is none. */ lamp: number; region: number; found: boolean; /** Its ember is on the way. */ coming: boolean; still: boolean; put: ReturnType<Places['put']> }) {
   const { regions, colours, Marker, Found } = useTheme();
   const [size, bright, asleep] = [useSharedValue(1), useSharedValue(0), useSharedValue(1)];
   const [light, was] = [useSharedValue(0), useRef(found)];
@@ -114,6 +114,13 @@ const Mark = memo(function Mark({ region, found, coming, still, put }: { region:
     light.value = withSequence(withTiming(0.9, { duration: 0 }), withTiming(0, { duration: 140 }));
     asleep.value = withSequence(withTiming(0.5, { duration: 0 }), withTiming(1, { duration: 240, easing: Easing.out(Easing.back(2)) }));
   }, [found, coming, still, light, was, size, bright, asleep]);
+  useEffect(() => {
+    if (lamp < 0) return;
+    const { wait, step, up, down } = motion.lamps;
+    const at = wait + lamp * step;
+    size.value = withDelay(at, withSequence(withTiming(1.3, { duration: up, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: down, easing: Easing.out(Easing.back(1.6)) })));
+    bright.value = withDelay(at, withSequence(withTiming(1, { duration: up }), withTiming(0.0, { duration: down })));
+  }, [lamp, size, bright]);
   const swelling = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
   // While it is large it lies over its neighbours.
   const lifting = useAnimatedStyle(() => ({ zIndex: size.value > 1.01 ? 1 : 0 }));

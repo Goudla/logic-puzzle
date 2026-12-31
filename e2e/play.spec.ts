@@ -614,8 +614,8 @@ test('the way on is in sight on the smallest phone, with something new and conte
   await finish(page, 15);
   await expect(page.getByLabel(/1 log on the fire: 8 contest points/)).toBeVisible();
   await expect(page.getByText('New on your map!', { exact: true })).toBeVisible();
-  const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!;
-  expect(button.y + button.height).toBeLessThanOrEqual(600);
+  // It rises into its place.
+  await expect.poll(async () => { const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!; return button.y + button.height; }).toBeLessThanOrEqual(600);
 });
 
 /** Does the sum that stands before anything a child shouldn't do alone. */
@@ -728,4 +728,45 @@ for (const [id, w] of Object.entries(spoken)) test(`nothing is cut off or out of
   await expect(page.getByRole('button', { name: w.playing.keepGoing }).first()).toBeVisible();
   await fits('out of lives');
   await inSight(w.playing.startAgain);
+});
+
+test('the finish comes in parts, a tap brings in the rest, and what was earned goes home with the player', async ({ page }) => {
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toLocaleDateString('sv');
+  await at(page, 16);
+  await page.goto('/');
+  await page.evaluate((played) => localStorage.setItem('progress.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('progress.v1')!), level: 16, played })), [1, 2, 3, 4, 5, 6].map(day));
+  await page.reload();
+  await page.getByRole('button', { name: /^Play Level 16/ }).click();
+  await finish(page, 16);
+  await expect(page.getByTestId('finish')).toBeVisible({ timeout: 8000 });
+  // Whatever is still on its way: a tap on an empty place, and all of it counts to its end at once.
+  const size = page.viewportSize()!;
+  await page.mouse.click(size.width / 2, size.height * 0.3);
+  await expect(page.getByLabel('900 score')).toHaveText(/^900/, { timeout: 400 });
+  await expect(page.getByTestId('finish').getByText('Treasure chest')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('slipping')).toHaveCount(1);
+  // It is asleep to every finger, and gone when it is home.
+  await expect(page.getByTestId('slipping')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('[data-testid^="thing-"]').last()).toBeVisible();
+});
+
+test('with less movement the whole finish is there at once, and nothing slips or climbs', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = Date.now();
+  await at(page, 16);
+  await page.addInitScript((start) => { if (!localStorage.getItem('players.v1')) localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: 'Pip', face: 0, frame: 0, contest: { start: start - 1000, points: 3, grown: 1, levels: 1 }, best: [{ start: start - 9e8, points: 5 }] }] })); }, now);
+  await page.goto('/contest');
+  await expect(page.getByLabel(/^2\. Pip, 3 points, now$/)).toBeVisible();
+  await page.getByRole('button', { name: /^Play level 16/ }).click();
+  await finish(page, 16);
+  await expect(page.getByTestId('finish')).toBeVisible();
+  await expect(page.getByLabel('900 score')).toHaveText(/^900/, { timeout: 100 });
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('slipping')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Contest/ }).click();
+  const row = page.getByLabel(/^1\. Pip, 11 points, now$/);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveText(/^1/, { timeout: 100 });
 });

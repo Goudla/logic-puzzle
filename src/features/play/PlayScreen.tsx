@@ -47,7 +47,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const edge = theme.shape.panel ? 26 : 0;
   const reading = readingRoom(screen.fontScale);
   const { board: width, tray, beside } = layout(screen.width - insets.left - insets.right, tall, { margin: theme.board.framed ? 4 : 7, below: edge + reading });
-  const { session: kept, slot: keptSlot, hint, seconds, open, tick, tap, place, note, undo, ruleOut, placeOne, askHint, takeHint, closeHint, goOn, restart } = usePlay();
+  const { session: kept, slot: keptSlot, hint, seconds, open, tick, tap, place, note, undo, ruleOut, placeOne, askHint, takeHint, closeHint, goOn, restart, gains } = usePlay();
   const { settings, met, meet, level: reached } = useProgress();
   const { contest } = usePlayers(me);
   // The clock stops and the board falls quiet while another screen covers this one.
@@ -119,7 +119,9 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const admired = useAfter(won, still ? 600 : motion.admire);
   // What belongs to playing stays until the last piece is home, so that nothing else moves meanwhile.
   const home = useAfter(won, still ? 0 : COUNTED + motion.story.praise);
-  const paid = useBonus(session, still);
+  // In a contest the lives are counted one by one on the next screen, for the contest.
+  const together = !!gains.contest;
+  const paid = useBonus(session, still, together);
   // The taps that placed the last piece don't hurry its own celebration away.
   const seen = useAfter(won, motion.guard);
   // Made ready a piece or two before they are needed, and there till they are cold. A cool board has nothing to draw.
@@ -183,7 +185,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const helpers = heights.helpers + Math.min(16, spare * 0.15);
   const above = (
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
-      <Key session={session} waiting={waiting} uncounted={uncounted} places={spots} still={still} news={news} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={slip ? () => use('undo') : undefined} room={larger} />
+      <Key session={session} waiting={waiting} uncounted={uncounted} places={spots} still={still} news={news} lamps={won && home} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={slip ? () => use('undo') : undefined} room={larger} />
       {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? words.outOfLives.contest : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(hint, words, w)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson)}>{lesson === 'undo' ? words.undoNew : w.helpers.lessons[lesson]}</Says> : null}
@@ -214,7 +216,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       {!beside && spare > 60 && (status === 'playing' || won) && !tidy && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{slip ? words.undoIt : session.lives === 1 ? words.lastLife.body : reader ? words.howSpoken : words.how}</Words>}
     </Panel>
   );
-  const bar = <Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} still={still} score={session.score} paid={paid} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} />;
+  const bar = <Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} still={still} score={session.score} paid={paid} together={together} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} />;
 
   return (
     <Screen wide={beside} colour={colours.table}>

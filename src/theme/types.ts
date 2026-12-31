@@ -1,5 +1,5 @@
-import type { ComponentType } from 'react';
-import type { TextStyle } from 'react-native';
+import type { ComponentRef, ComponentType, Ref } from 'react';
+import type { TextStyle, View } from 'react-native';
 import type { Language } from '../words';
 import type { GroundProps } from './ground';
 
@@ -58,7 +58,7 @@ export type Theme = {
   /** The piece on the board. Has to read at 34 points. */
   readonly Piece: ComponentType<{ mood: PieceMood; size: number; still?: boolean }>;
   /** The character at large size, on the home and finish screens. */
-  readonly Hero: ComponentType<{ mood: Mood; size: number; still?: boolean }>;
+  readonly Hero: ComponentType<HeroProps>;
   /** Things to earn, in the order of `content/prizes.ts`. A frame goes round a face and leaves its middle free. The things find their own places in the `Scene`. */
   readonly prizes: { readonly faces: readonly Drawn[]; readonly frames: readonly Drawn[]; readonly things: readonly Drawn[] };
   readonly sounds: Partial<Record<Moment, number>>;
@@ -82,7 +82,8 @@ export type Theme = {
 };
 
 /** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */
-export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean; /** The things a player has earned, by number. */ readonly things?: readonly number[] };
+export type SceneProps = { readonly mood: Mood; /** How a board ended, for a character that takes each ending in its own way. */ readonly ending?: Ending; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean; /** The things a player has earned, by number. */ readonly things?: readonly number[]; /** Those of them that are still on their way. Their places stay empty. */ readonly coming?: readonly number[]; /** Told where each of them stands, so that a new one can come to its place. */ put?(n: number): Ref<ComponentRef<typeof View>> };
+export type HeroProps = { readonly mood: Mood; readonly size: number; readonly still?: boolean; readonly ending?: Ending };
 /** `id` is for the code. What it is called is in the theme's words. */
 export type Drawn = { readonly id: string; readonly Draw: ComponentType<{ size: number }> };
 
