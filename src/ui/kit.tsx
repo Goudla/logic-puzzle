@@ -1,12 +1,15 @@
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, createContext, useContext, useEffect } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type StyleProp, Text, type TextStyle, View, type ViewStyle, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { say } from '../lib/say';
 import { type Theme, asName, useTheme } from '../theme';
 import { useWords } from '../words';
 import { Icon, type IconName } from './Icon';
+import { useLessMotion } from './less-motion';
+import { motion } from './motion';
 
 type Kind = 'title' | 'heading' | 'body' | 'small' | 'number';
 const sizes: Record<Kind, TextStyle> = { title: { fontSize: 34, lineHeight: 40 }, heading: { fontSize: 22, lineHeight: 28 }, body: { fontSize: 17, lineHeight: 24 }, small: { fontSize: 15, lineHeight: 20 }, number: { fontSize: 20, lineHeight: 26 } };
@@ -48,16 +51,27 @@ export function Button({ label, about, tag, onPress, quiet = false, big = false,
   return (
     <Pressable accessibilityRole="button" accessibilityLanguage={useWords().locale} accessibilityState={{ disabled: off }} disabled={off} onPress={onPress}
       style={({ pressed }) => [{ minHeight: big ? 72 : 56, borderRadius: big ? 26 : 20, opacity: off ? 0.75 : 1, paddingHorizontal: 12, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: quiet ? colours.key : colours.action, borderWidth: shape.edge || (quiet ? 2 : 0), borderColor: colours.ink }, raised(shape, colours.ink, pressed), style]}>
+      {({ pressed }) => (<>
       {/* A lock stands at the side, so the words stay in the middle. */}
       {icon && <View style={icon === 'lock' ? { position: 'absolute', left: 18, top: 0, bottom: 0, justifyContent: 'center' } : undefined}><Icon name={icon} colour={ink} /></View>}
-      <View style={{ alignItems: 'center', flexShrink: 1 }}>
+      <Give pressed={pressed} style={{ alignItems: 'center', flexShrink: 1 }}>
         <Text maxFontSizeMultiplier={big ? (TALL.test(label) ? 1.1 : 1.3) : 1.5} style={[type.title, { fontSize: big ? (TALL.test(label) ? 24 : 27) : 20, lineHeight: big ? 32 : 26, color: ink, textAlign: 'center' }]}>{label}</Text>
         {about && <Words kind="small" colour={ink} style={{ textAlign: 'center' }}>{about}</Words>}
-      </View>
+      </Give>
       {/* Stuck on the edge, clear of the words however long they are. */}
       {tag && <View style={{ position: 'absolute', right: 16, bottom: '100%', marginBottom: -15, borderRadius: 12, borderWidth: shape.edge ? 2.5 : 0, borderColor: colours.ink }}><Tag light={!quiet}>{tag}</Tag></View>}
+      </>)}
     </Pressable>
   );
+}
+
+/** What is on a button gives under the finger and springs back when it is let go. */
+export function Give({ pressed, children, style }: { pressed: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const still = useLessMotion();
+  const size = useSharedValue(1);
+  useEffect(() => { size.value = still ? 1 : pressed ? withTiming(0.9, { duration: 60 }) : withSpring(1, motion.give); }, [pressed, still, size]);
+  const giving = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  return <Animated.View style={[style, giving]}>{children}</Animated.View>;
 }
 
 /** A button with a lift goes down when it is pressed. A flat one gives a little. */
@@ -111,7 +125,7 @@ export function IconButton({ icon, label, onPress, own = false, off = false }: {
   const drawn = own && shape.edge > 0;
   return (
     <Pressable accessibilityRole="button" accessibilityLanguage={useWords().locale} accessibilityLabel={label} disabled={off} onPress={onPress} style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, drawn ? { borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.key, opacity: off ? 0.35 : pressed ? 0.8 : 1 } : { opacity: off ? 0.35 : pressed ? 0.6 : 1 }]}>
-      <Icon name={icon} size={26} colour={colours.ink} />
+      {({ pressed }) => <Give pressed={pressed}><Icon name={icon} size={26} colour={colours.ink} /></Give>}
     </Pressable>
   );
 }

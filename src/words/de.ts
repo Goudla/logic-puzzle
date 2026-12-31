@@ -44,7 +44,7 @@ export const de: Sentences = {
     score: 'Punkte', daily: 'Täglich', level: 'Level', aHardOne: 'ein schweres', hardLevel: 'Schweres Level',
     livesLeft: (n) => `Leben: ${n}.`, livesOf: (n, all) => `Leben: ${n} von ${all}`,
     rules: 'Die Regeln.', broken: (rules) => `Gerade verletzt: ${rules}.`, toDo: (lands) => `Es fehlen: ${lands}`, nothing: 'keine',
-    notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück', nothingToUndo: 'Nichts zum Zurücknehmen', undosUsed: 'Beide sind schon benutzt',
+    notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück', halfway: 'Halbzeit!', nothingToUndo: 'Nichts zum Zurücknehmen', undosUsed: 'Beide sind schon benutzt',
     runOf: (n) => `${n} richtig in Folge`, noMistakes: 'ohne Fehler', allCrossed: 'Alles durchgestrichen', oneCrossed: 'Hier ist alles klar',
     goOn: 'Weiter', keepGoing: 'Weiter', sameBoard: 'Gleiche Karte', startAgain: 'Von vorn', emptyBoard: 'Leere Karte',
     clears: 'Die ganze Karte wird leer.', clearIt: 'Ja, leeren', keepPlaying: 'Weiterspielen',

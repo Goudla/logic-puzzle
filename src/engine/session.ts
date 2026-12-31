@@ -20,7 +20,7 @@ export type Status = 'playing' | 'outOfLives' | 'won';
 
 export type GameEvent =
   | { readonly kind: 'start' | 'undo' | 'goOn' | 'restart' }
-  | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[] }
+  | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[]; /** A helper did it. */ readonly helped?: boolean }
   | { readonly kind: 'wrong' | 'outOfLives'; readonly cells: readonly number[] }
   | { readonly kind: 'right' | 'won'; readonly cells: readonly number[]; /** What the piece itself was worth. */ readonly points: number; /** A helper did it. */ readonly helped?: boolean };
 
@@ -161,7 +161,7 @@ export function ruleOutAFew(s: Session, howMany = 3): Session {
     found.push(...step.ruleOut.filter((c) => s.cells[c] === '.'));
   }
   const next = note(s, found.slice(0, howMany), true);
-  return next === s ? s : { ...next, helps: { ...s.helps, ruleOut: s.helps.ruleOut + 1 } };
+  return next === s || next.event.kind !== 'note' ? s : { ...next, event: { ...next.event, helped: true }, helps: { ...s.helps, ruleOut: s.helps.ruleOut + 1 } };
 }
 
 /** Places one right piece, the one the next reasons lead to. */
@@ -199,10 +199,11 @@ export function blockedNow(s: Session): number[] {
   return [...seen].filter((c) => s.cells[c] === '.');
 }
 
+export type Clash = { readonly with: number; readonly by: readonly Rule[] };
 export type Rule = 'touch' | 'region' | 'row' | 'column';
 
 /** Why the last wrong try can't be right, as far as the board shows it: every piece it clashes with, and by which rules. A piece that touches it comes first. */
-export function clashes(s: Session): readonly { readonly with: number; readonly by: readonly Rule[] }[] {
+export function clashes(s: Session): readonly Clash[] {
   if (s.event.kind !== 'wrong' && s.event.kind !== 'outOfLives') return [];
   const [cell] = s.event.cells;
   const { size, regions } = s.board;
@@ -220,6 +221,18 @@ export function starved(s: Session, cell: number): Unit | null {
   const pieces = [...piecesOf(s), cell];
   return units.find((u) => !u.cells.some((c) => pieces.includes(c)) && u.cells.every((c) => pieces.some((p) => sees[p].has(c)))) ?? null;
 }
+
+/** The crosses round pieces that have every square they block crossed out, and how far each is from its piece. */
+export function rippleOf(s: Session, pieces: readonly number[]): ReadonlyMap<number, number> {
+  const { sees } = new Reasoner(s.board);
+  const { size } = s.board;
+  const far = new Map<number, number>();
+  for (const p of pieces) for (const c of sees[p]) if (isNoted(s.cells[c])) far.set(c, Math.min(far.get(c) ?? size, Math.max(Math.abs(rowOf(size, c) - rowOf(size, p)), Math.abs(colOf(size, c) - colOf(size, p)))));
+  return far;
+}
+
+/** The player's own piece is the one that makes it half of them. */
+export const isHalfway = ({ event, board, cells }: Session) => event.kind === 'right' && !event.helped && piecesOf({ cells }).length === Math.ceil(board.size / 2);
 
 /** Regions that still need a piece, for the row of regions under the rules. */
 export function regionsLeft(s: Session): number[] {

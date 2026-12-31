@@ -1,6 +1,7 @@
 import { AtkinsonHyperlegibleNext_500Medium } from '@expo-google-fonts/atkinson-hyperlegible-next/500Medium';
 import { AtkinsonHyperlegibleNext_700Bold } from '@expo-google-fonts/atkinson-hyperlegible-next/700Bold';
 import { LondrinaSolid_900Black } from '@expo-google-fonts/londrina-solid/900Black';
+import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { fromPoses } from '../body';
 import { extra, fromSheet } from '../pictures';
@@ -12,6 +13,7 @@ import { around } from './outline';
 import { PLACES, facesOf, framesOf, thingsOf } from './prizes';
 import headsLarge from './pictures/heads-large.webp';
 import heads from './pictures/heads.webp';
+import crab from './pictures/placeholder-crab.webp';
 import jump from './pictures/jump.webp';
 import picture from './pictures/map.webp';
 import posesLarge from './pictures/placeholder-heads-large.webp';
@@ -59,6 +61,8 @@ const SEA = '#1c4e7a';
 const Head = fromSheet({ small: heads, large: headsLarge, more: { small: poses, large: posesLarge }, fills: 1, sharp: 144 });
 /** Asleep and glad. Its fins may leave the marker, so that the face is as large as it can be. */
 const Asleep = extra(poses, 'tiny');
+/** Two pictures side by side: in the air with its brush up, and drawing. */
+const Crab = ({ size, busy }: { size: number; busy: boolean }) => <View aria-hidden style={{ width: size, height: size, overflow: 'hidden' }}><Image source={crab} transition={0} style={{ width: size * 2, height: size, marginLeft: busy ? -size : 0 }} /></View>;
 const Body = fromPoses({ sit, jump, glad: jump, shade: false });
 
 // Chosen by search, near the inks of the printed map, so that no two look alike with any of the three kinds of colour blindness.
@@ -101,12 +105,14 @@ export const map: Look = {
   type: { title: { fontFamily: 'LondrinaSolid_900Black' }, body: { fontFamily: 'AtkinsonHyperlegibleNext_500Medium' }, number: { fontFamily: 'AtkinsonHyperlegibleNext_700Bold' }, name: { fontFamily: 'LondrinaSolid_900Black' } },
   Piece: Head,
   Hero: Body,
+  Helper: Crab,
   life: 'M12.6 2C13.4 6 18.5 8.6 18.5 14.4A6.5 6.9 0 0 1 5.5 14.4C5.5 11.6 7 10 8 8.2C8.6 9.6 9.3 10.2 10.2 10.6C9.9 7.4 10.6 4.4 12.6 2Z',
+  smoke: 'M11 22C7.5 18.6 15.6 16.6 12 12.6C8.8 9 15.8 7.6 13.2 2.4',
   sounds: plain.sounds,
   voice: { land: [land1, land2, land3], look: [look1, look2], wrong: [wrong1, wrong2], won: [won1] },
   tune: [found1, found2, found3, found4, found5, found6, found7, found8, found9, found10],
   music: [{ source: harbour, lasts: 76.8 }, { source: openWater, lasts: 76 }, { source: highGround, lasts: 71.04 }],
   fonts: { LondrinaSolid_900Black, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_700Bold },
-  pictures: [heads, headsLarge, poses, posesLarge, sit, jump, picture],
+  pictures: [heads, headsLarge, poses, posesLarge, crab, sit, jump, picture],
   statusBar: 'light',
 };

@@ -44,7 +44,7 @@ export const pt: Sentences = {
     score: 'Pontos', daily: 'Do dia', level: 'Nível', aHardOne: 'um difícil', hardLevel: 'Nível difícil',
     livesLeft: (n) => `Vidas: ${n}.`, livesOf: (n, all) => `Vidas: ${n} de ${all}`,
     rules: 'As regras.', broken: (rules) => `Fora da regra agora: ${rules}.`, toDo: (lands) => `Faltam: ${lands}`, nothing: 'nenhuma',
-    notHere: 'Aqui não', tooClose: 'Perto demais!', rowTaken: 'Linha ocupada!', columnTaken: 'Coluna ocupada!', tapUndo: 'Toque em Desfazer', nothingToUndo: 'Nada para desfazer', undosUsed: 'Já usou os dois',
+    notHere: 'Aqui não', tooClose: 'Perto demais!', rowTaken: 'Linha ocupada!', columnTaken: 'Coluna ocupada!', tapUndo: 'Toque em Desfazer', halfway: 'Metade feita!', nothingToUndo: 'Nada para desfazer', undosUsed: 'Já usou os dois',
     runOf: (n) => `${n} certos seguidos`, noMistakes: 'sem erro', allCrossed: 'Tudo riscado', oneCrossed: 'Este está pronto',
     goOn: 'Continuar', keepGoing: 'Continuar', sameBoard: 'Mesmo tabuleiro', startAgain: 'Recomeçar', emptyBoard: 'Tabuleiro vazio',
     clears: 'Isto limpa o tabuleiro inteiro.', clearIt: 'Sim, limpar', keepPlaying: 'Continuar',

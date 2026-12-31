@@ -248,6 +248,43 @@ test('every success flies to the key, and the count is right whatever happens on
   await expect(count(4)).toBeVisible();
 });
 
+test('small moments: a map that unrolls, a helper that hops, a line to what a mistake broke, and none of them in the way', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  const board = levelBoard(16, 8);
+  const todo = board.solution.filter((c) => !board.givens.includes(c));
+  // The first tap comes while the map still unrolls. It counts, and the rest of the map is there at once.
+  await expect(page.getByTestId('unrolling')).toBeVisible();
+  await place(page, todo[0]);
+  await expect(cell(page, todo[0])).not.toHaveAttribute('aria-label', /(empty|crossed out)$/);
+  await expect(page.getByTestId('unrolling')).toHaveCount(0, { timeout: 1000 });
+  // The game has its three crosses at once, and the helper is gone soon after.
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await expect(page.locator('[aria-label$="crossed out"]')).toHaveCount(3);
+  await expect(page.getByTestId('helper')).toBeVisible();
+  await expect(page.getByTestId('helper')).toHaveCount(0, { timeout: 3000 });
+  const clash = board.regions.map((_, i) => i).find((i) => !board.solution.includes(i) && Math.floor(i / board.size) === Math.floor(todo[0] / board.size))!;
+  await place(page, clash);
+  await expect(page.getByTestId('clash')).toBeVisible();
+  await expect(page.getByTestId('clash')).toHaveCount(0, { timeout: 6000 });
+});
+
+test('with less movement nothing unrolls, hops or curls, and the line to a mistake is simply there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await at(page, 16);
+  await page.goto('/play/16');
+  const board = levelBoard(16, 8);
+  const todo = board.solution.filter((c) => !board.givens.includes(c));
+  await expect(page.getByTestId('board')).toBeVisible();
+  await expect(page.getByTestId('unrolling')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await expect(page.getByTestId('helper')).toHaveCount(0);
+  await place(page, todo[0]);
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i) && Math.floor(i / board.size) === Math.floor(todo[0] / board.size))!);
+  await expect(page.getByTestId('clash')).toBeVisible();
+  await expect(page.getByTestId('smoke')).toHaveCount(0);
+});
+
 test('three quick ones all fly at once, and each stays till it is home', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');

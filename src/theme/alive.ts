@@ -46,6 +46,19 @@ function next() {
   }, 700 + Math.random() * 1500);
 }
 
+/** Everyone who is there does the same at once, or only one of them does. */
+function perform(act: readonly (readonly [Look, number])[], who: readonly Listener[]) {
+  let at = 0;
+  for (const [look, ms] of act) {
+    setTimeout(() => who.forEach((one) => { if (waiting.has(one)) one(look); }), at);
+    at += ms;
+  }
+}
+/** All of them look up together. */
+export const lookUp = () => perform([['up1', 60], ['up', 950], ['up1', 60], ['front', 0]], [...waiting]);
+/** One of them looks down to its right, twice, as if there were something there. */
+export const lookForHelp = () => perform([['lookRight', 260], ['front', 90], ['down', 620], ['front', 420], ['lookRight', 260], ['front', 90], ['down', 620], ['front', 0]], [...waiting].slice(0, 1));
+
 /** Where a character is looking just now. Still ones look ahead. */
 export function useLook(still: boolean): Look {
   const [look, setLook] = useState<Look>('front');

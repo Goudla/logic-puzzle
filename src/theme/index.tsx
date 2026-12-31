@@ -5,7 +5,7 @@ import { map } from './map';
 import { plain } from './plain';
 import type { Look, Theme } from './types';
 
-export { onTurn } from './alive';
+export { lookForHelp, lookUp, onTurn } from './alive';
 export type { Drawn, Ending, Look, Mood, Moment, PieceMood, Theme, Unit, Utterance, Words } from './types';
 
 /** Add a look here. `EXPO_PUBLIC_THEME` picks one for a build. */
