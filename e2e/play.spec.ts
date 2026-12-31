@@ -299,7 +299,7 @@ for (const movement of ['with', 'without'] as const) test(`big praise goes away 
   const board = levelBoard(16, 8);
   const todo = board.solution.filter((c) => !board.givens.includes(c));
   await place(page, todo[0]);
-  await expect(page.getByText('Blazing!')).toBeVisible({ timeout: 3000 });
+  await expect(page.getByText('Blazing!', { exact: true })).toBeVisible({ timeout: 3000 });
   await place(page, todo[1]);
   await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 5500 });
 });
