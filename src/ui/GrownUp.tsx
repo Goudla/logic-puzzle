@@ -20,23 +20,27 @@ export function GrownUp({ title, about, warn, label, go, close }: { title: strin
   // With large words or on a short phone only the buttons stay fixed, or the keyboard would push them away.
   const tight = fontScale > 1.2 || height < 700;
   const right = Number(answer) === a * b;
-  const typed = (text: string) => {
-    const wrong = text.length >= String(a * b).length && Number(text) !== a * b;
-    setAnswer(wrong ? '' : text);
-    if (wrong) {
-      const [c, d] = sum();
-      setSum([c, d]);
-      say(`${w.sum.wrong} ${w.sum.label(c, d)}`);
-    }
-    if (text) setMissed(wrong);
+  const miss = () => {
+    const [c, d] = sum();
+    setSum([c, d]);
+    setAnswer('');
+    setMissed(true);
+    say(`${w.sum.wrong} ${w.sum.label(c, d)}`);
   };
+  const typed = (text: string) => {
+    if (Number(text) === a * b) say(label);
+    else if (text.length >= String(a * b).length) return miss();
+    setAnswer(text);
+    if (text) setMissed(false);
+  };
+  const answered = () => (right ? go() : miss());
   const ask = (
     <>
       {warn && <Words style={type.number}>{warn}</Words>}
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 8 }}>
-        <Words style={{ width: '100%' }}>{missed ? w.sum.wrong : w.sum.ask}</Words>
+        <Words style={{ width: '100%', minHeight: tight ? 48 * Math.min(fontScale, 1.6) : undefined }}>{missed ? w.sum.wrong : w.sum.ask}</Words>
         <Words kind="number">{`${a} × ${b} =`}</Words>
-        <TextInput value={answer} onChangeText={typed} onSubmitEditing={() => { if (right) go(); }} accessibilityLabel={w.sum.label(a, b)} inputMode="numeric" keyboardType="number-pad" maxLength={3} maxFontSizeMultiplier={1.5}
+        <TextInput value={answer} onChangeText={typed} onSubmitEditing={() => { if (answer) answered(); }} accessibilityLabel={w.sum.label(a, b)} inputMode="numeric" keyboardType="number-pad" maxLength={3} maxFontSizeMultiplier={1.5}
           style={[type.number, { fontSize: 20, width: 100, minHeight: 50, textAlign: 'center', color: colours.ink, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink, borderRadius: 16 }]} />
       </View>
     </>
@@ -45,7 +49,7 @@ export function GrownUp({ title, about, warn, label, go, close }: { title: strin
     <Popup title={title} close={close} foot={<>
       {!tight && ask}
       {/* The safe way out is the strong one until the sum is right. */}
-      <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet={!right} off={!right} label={label} onPress={go} style={{ flex: 1.2 }} /><Button quiet={right} label={w.cancel} onPress={close} style={{ flex: 1 }} /></View>
+      <View style={{ flexDirection: 'row', gap: 10 }}><Button quiet={!right} off={answer.length < 2} label={label} onPress={answered} style={{ flex: 1.2 }} /><Button quiet={right} label={w.cancel} onPress={close} style={{ flex: 1 }} /></View>
     </>}>
       {about && <Words>{about}</Words>}
       {tight && ask}

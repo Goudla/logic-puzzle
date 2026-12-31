@@ -209,6 +209,11 @@ test('a wrong sum says so and brings another, and the right one makes the way on
   await fireEvent.changeText(box(), '999');
   expect(screen.getByText('Not quite. Here is another one.')).toBeTruthy();
   expect(box().props.value).toBe('');
+  // One that is too short to be told apart while typing is answered on a press.
+  await fireEvent.changeText(box(), '11');
+  expect(screen.queryByText('Not quite. Here is another one.')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+  expect(screen.getByText('Not quite. Here is another one.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState.disabled).toBe(true);
   await sum();
   expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState.disabled).toBe(false);

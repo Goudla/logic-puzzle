@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { go } from '../../lib/go';
 import { askForMusic } from '../../lib/music';
 import { type Words as Themed, useTheme } from '../../theme';
@@ -41,12 +41,16 @@ export function SettingRows({ leave }: { /** Before the lesson opens over the bo
 
 /** A row that leads to another screen. */
 export function Way({ label, now, open, icon }: { label: string; /** Where someone may not be able to read the words. */ icon?: IconName; /** What it is set to. */ now?: string; open(): void }) {
+  const { fontScale } = useWindowDimensions();
   const { colours } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={now ? `${label}, ${now}` : label} onPress={open} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
       {icon && <View style={{ flexShrink: 0 }}><Icon name={icon} size={26} colour={colours.ink} /></View>}
-      <Words style={{ flex: 1 }}>{label}</Words>
-      {now && <Words colour={colours.quiet} style={{ flexShrink: 1, textAlign: 'right' }}>{now}</Words>}
+      {/* Large words stand one under the other. */}
+      <View style={{ flex: 1, flexDirection: fontScale > 1.3 ? 'column' : 'row', columnGap: 12 }}>
+        <Words style={{ flexGrow: 1, flexShrink: 1 }}>{label}</Words>
+        {now && <Words colour={colours.quiet}>{now}</Words>}
+      </View>
       <View style={{ width: 54, alignItems: 'center' }}><Icon name="next" size={24} colour={colours.ink} /></View>
     </Pressable>
   );

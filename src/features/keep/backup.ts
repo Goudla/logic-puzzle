@@ -35,7 +35,7 @@ export function look(text: string): Found {
   const all = Object.fromEntries(Object.entries(file.data.all).filter(([key]) => ours(key)));
   // Someone who never made a second player has no list.
   const list = all[PLAYERS] === undefined ? [{ id: '1', name: '' }] : Players.safeParse(all[PLAYERS]).data?.list;
-  if (!list || !sane(all) || list.length > MOST_PLAYERS || new Set(list.map((p) => p.id)).size < list.length || !list.every((p) => /^\d{1,6}$/.test(p.id))) return { kind: 'wrong' };
+  if (!list || !sane(all) || list.length > MOST_PLAYERS || new Set(list.map((p) => p.id)).size < list.length || !list.every((p) => /^[1-9]\d{0,5}$/.test(p.id))) return { kind: 'wrong' };
   const players = list.map(({ id, name }) => {
     const kept = all[placeFor(id, PROGRESS)];
     const game = Progress.safeParse(kept).data;
