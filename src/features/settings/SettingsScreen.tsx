@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
 import { Button, Header, Screen, Words } from '../../ui/kit';
 import { useProgress } from '../progress';
@@ -11,9 +12,8 @@ export function SettingsScreen() {
   const reset = useProgress((p) => p.reset);
   const [asking, setAsking] = useState(false);
   return (
-    <Screen scroll>
-      <Header title="Settings" back={() => router.dismissTo('/')} />
-      <Way label="Players" go={() => router.push('/players')} />
+    <Screen scroll top={<Header title="Settings" back={() => router.dismissTo('/')} />}>
+      <Way label="Players" go={() => go('/players')} />
       <SettingRows />
       <Words kind="small" colour={colours.quiet} style={{ marginVertical: 20 }}>No ads, no accounts, nothing collected. Everything stays on this device.</Words>
       {asking

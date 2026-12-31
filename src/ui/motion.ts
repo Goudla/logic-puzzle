@@ -29,7 +29,7 @@ export const motion = {
   /** A finger that shows what to do, and the wait before it shows it again. */
   show: { tap: 170, slide: 230, wait: 1100 },
   /** After a step of the lesson is done, before the next one. */
-  step: 750,
+  step: 1200,
   /** The least time between two hums of a piece that looks around. */
   quiet: 14_000,
   /** The last life beats, slowly. */

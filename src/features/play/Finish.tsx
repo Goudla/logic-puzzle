@@ -11,6 +11,7 @@ import { Life } from '../../ui/Icon';
 import { Button, IconButton, Panel, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { daysIn, doneIn, monthOf } from '../daily/month';
+import { me, usePlayers } from '../players/store';
 import { drawnAs, sentence } from '../prizes/use-prizes';
 import { useProgress } from '../progress';
 import { Confetti } from './Confetti';
@@ -36,7 +37,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const tight = height < 620 || fontScale > 1.2;
   const facts: [string | number, string][] = day
     ? [[clock(seconds), 'your time'], [clock(best), 'your best'], [`${doneIn(monthOf(slot.date), days)} of ${daysIn(monthOf(slot.date)).length}`, `days in ${dateOf(slot.date, { month: 'long' })}`]]
-    : [[session.score, 'points'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
+    : [[session.score, 'score'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
   const onward = <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />;
@@ -64,7 +65,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   return (
     <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} testID="finish" style={{ position: 'absolute', inset: 0, backgroundColor: colours.stage }}>
       {/* As wide as the screen and up behind the clock, whatever this stands in. */}
-      {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0)} still={still} /></View>}
+      {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0) - (flawless(session) ? HEAD * 0.4 : 0)} still={still} /></View>}
       {!still && ending !== 'hard' && <Confetti count={ending === 'slipped' ? 12 : undefined} />}
       {!still && ending === 'hard' && <Embers count={34} width={width} height={height} />}
       {tight ? (
@@ -80,11 +81,13 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
 /** What the level was worth in the contest, worked out in front of you. */
 function Points({ lives, times, ink }: { lives: number; times: number; ink: string }) {
   const { colours, life, words } = useTheme();
+  const total = usePlayers((p) => me(p).contest?.points ?? 0);
   return (
-    <View accessible accessibilityLabel={`${lives} ${words.life} left, times ${times}: ${lives * times} contest points`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
+    <View accessible accessibilityLabel={`${lives} ${lives === 1 ? words.life : words.lives} left, times ${times}: ${lives * times} contest points. ${total} so far`} style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 6 }}>
       <View style={{ flexDirection: 'row' }}>{Array.from({ length: lives }, (_, i) => <Life key={i} path={life} full colour={colours.life} edge={ink} size={24} />)}</View>
       <Words kind="number" colour={ink}>{`× ${times} = ${lives * times}`}</Words>
       <Words colour={ink}>contest points</Words>
+      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{`${total} so far`}</Words>
     </View>
   );
 }

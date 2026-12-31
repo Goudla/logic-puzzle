@@ -72,7 +72,7 @@ test('new things on the home screen come one at a time', async () => {
     await far({ level });
     const view = await renderRouter('./src/app', { initialUrl: '/' });
     await screen.findByRole('button', { name: /^Play/ });
-    seen.push([level, [!!screen.queryByLabelText(/to your next gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
+    seen.push([level, [!!screen.queryByLabelText(/days to your next gift/), !!screen.queryByRole('button', { name: /^You/ }), !screen.getByRole('button', { name: /^Daily/ }).props.accessibilityState.disabled, !!screen.queryByRole('button', { name: /^Contest/ })]]);
     await view.unmount();
   }
   expect(seen).toEqual([[1, [false, false, false, false]], [3, [true, false, false, false]], [4, [true, true, false, false]], [11, [true, true, true, false]], [14, [true, true, true, true]]]);
@@ -82,9 +82,9 @@ test('a face that was earned can be worn, and one that was not says how to get i
   await far();
   await renderRouter('./src/app', { initialUrl: '/me' });
   const [, , , fourth] = themes.map.prizes.faces;
-  await fireEvent.press(await screen.findByRole('radio', { name: fourth.name }));
+  await fireEvent.press(await screen.findByRole('radio', { name: `${fourth.name}, new` }));
   expect(usePlayers.getState().list[0].face).toBe(3);
-  expect(screen.getByLabelText(/19 of 30 levels$/)).toBeTruthy();
+  expect(screen.getByLabelText(/not yet\. Win 30 levels: 19 of 30$/)).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Your name, if you like'), 'Pip');
   expect(usePlayers.getState().list[0].name).toBe('Pip');
 });
@@ -93,9 +93,10 @@ test('a second player is added, dressed and sent home to a fresh start', async (
   await far();
   await renderRouter('./src/app', { initialUrl: '/players' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Add a player' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add' }));
   expect(await screen.findByLabelText('Your name, if you like')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-  expect(await screen.findByRole('button', { name: /^Play/ })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Play Level 1/ })).toBeTruthy();
   expect(useProgress.getState().level).toBe(1);
 });
 
@@ -107,4 +108,30 @@ test('a contest starts on a press and says what the table holds', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Start my 24 hours' }));
   expect(usePlayers.getState().list[0].contest).toMatchObject({ points: 0, times: 1 });
   expect(await screen.findByRole('header', { name: /^Level 20/ })).toBeTruthy();
+});
+
+test('a player is deleted only behind a sum, and their name goes with them', async () => {
+  await far();
+  usePlayers.setState({ now: '2', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [] }, { id: '2', name: 'Pip', face: 1, frame: 0, contest: null, best: [] }] });
+  await AsyncStorage.setItem('players.v1', JSON.stringify({ now: '2', list: usePlayers.getState().list }));
+  await renderRouter('./src/app', { initialUrl: '/players' });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Delete Pip' }));
+  const button = () => screen.getByRole('button', { name: 'Delete' });
+  expect(button().props.accessibilityState.disabled).toBe(true);
+  const sum = screen.getByLabelText(/^\d+ times \d+$/);
+  const [a, b] = sum.props.accessibilityLabel.split(' times ').map(Number);
+  await fireEvent.changeText(sum, String(a * b));
+  await fireEvent.press(button());
+  expect(usePlayers.getState()).toMatchObject({ now: '1', list: [{ id: '1' }] });
+});
+
+test('what was new belongs to the player who looked, also after changing players from there', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/me' });
+  await screen.findByLabelText('Your name, if you like');
+  expect(useProgress.getState().seen).toContain('face3');
+  const { playAsNew } = require('../../src/features/progress') as typeof import('../../src/features/progress');
+  await act(async () => playAsNew());
+  expect(useProgress.getState().seen).toEqual([]);
+  expect(screen.getByLabelText('Your name, if you like').props.value).toBe('');
 });

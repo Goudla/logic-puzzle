@@ -1,7 +1,17 @@
 import type { Goal } from '../../content/prizes';
 import type { Deeds } from './earned';
 
-const units: Readonly<Record<keyof Deeds, string>> = { levels: 'levels', weeks: 'full weeks', dailies: 'dailies', run: 'right in a row', contest: 'contest points' };
+const what: Readonly<Record<keyof Deeds, (n: number) => string>> = {
+  levels: (n) => `Win ${n} levels`,
+  weeks: (n) => (n === 1 ? 'Fill 1 week' : `Fill ${n} weeks`),
+  dailies: (n) => `Do ${n} dailies`,
+  run: (n) => `Get ${n} right in a row`,
+  contest: (n) => `Get ${n} points in one contest`,
+};
 
-/** How far a player is, and what it takes: "3 of 8 levels". */
-export const goalWords = (goal: Goal, deeds: Deeds): string => (Object.keys(goal) as (keyof Deeds)[]).map((k) => `${Math.min(deeds[k], goal[k]!)} of ${goal[k]} ${units[k]}`).join(', ');
+/** What to do for something, and how far along a player is. */
+export function goalOf(goal: Goal, deeds: Deeds): { todo: string; have: number; need: number } {
+  const [k] = Object.keys(goal) as (keyof Deeds)[];
+  if (!k) return { todo: '', have: 0, need: 0 };
+  return { todo: what[k](goal[k]!), have: Math.min(deeds[k], goal[k]!), need: goal[k]! };
+}

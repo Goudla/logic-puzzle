@@ -61,8 +61,8 @@ export const PLACES: readonly { readonly x: number; readonly y: number; readonly
   { x: 0.245, y: 0.79, wide: 0.105 },
   { x: 0.76, y: 0.335, wide: 0.13 },
   { x: 0.2, y: 0.635, wide: 0.105 },
-  { x: 0.82, y: 0.735, wide: 0.125 },
+  { x: 0.835, y: 0.765, wide: 0.115 },
   { x: 0.8, y: 0.6, wide: 0.13 },
   { x: 0.23, y: 0.4, wide: 0.13 },
-  { x: 0.69, y: 0.8, wide: 0.15 },
+  { x: 0.7, y: 0.815, wide: 0.14 },
 ];

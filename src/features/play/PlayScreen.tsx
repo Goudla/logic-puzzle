@@ -1,6 +1,6 @@
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
@@ -28,6 +28,7 @@ import { type Helper, newHelper } from './helpers';
 import { hintButton, hintWords } from './hint-words';
 import { pointerOf } from './pointing';
 import { brokenRules, lineOf, places, whyNot } from './why';
+import { useForgivingBack } from './use-back';
 import { type Slot, isNext, keyOf, usePlay } from './store';
 
 export function PlayScreen({ slot }: { slot: Slot }) {
@@ -85,15 +86,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   }, [front, won, settings, theme.voice]);
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
-  // On Android a swipe in from the side goes back, and a finger crossing out a row can start there. The first one just after a touch is let go.
-  const [touched, forgiven] = [useRef(0), useRef(0)];
-  const touch = useCallback(() => { touched.current = Date.now(); }, []);
-  useEffect(() => BackHandler.addEventListener('hardwareBackPress', () => {
-    const now = Date.now();
-    if (now - touched.current > 700 || now - forgiven.current < 3000) return false;
-    forgiven.current = now;
-    return true;
-  }).remove, []);
+  const touch = useForgivingBack();
 
   const admired = useAfter(won, still ? 600 : motion.admire);
   const [hurried, setHurried] = useState(false);
@@ -102,13 +95,13 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   // Once the finish screen has faded in, nothing is left under it to tab to or read out.
   const covered = useAfter(won && finished, still ? 0 : motion.finish);
   const news = useNews(session, words);
-  const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${useProgress.getState().level}`) : router.dismissTo('/')), [slot]);
+  const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${useProgress.getState().level}`) : router.dismissTo('/daily')), [slot]);
   const ready = useAfter(!!hint, motion.guard);
   if (!session) return <Screen colour={colours.table}>{null}</Screen>;
 
   const { board, status } = session;
   // In a contest another go costs something, and it says so before the button is pressed.
-  const price = isNext(slot) && contest && isOn(contest, Date.now()) && contest.times > 1 ? `Contest ${words.lives} drop from ×${contest.times} to ×${contest.times - 1} if you carry on.` : '';
+  const price = isNext(slot) && contest && isOn(contest, Date.now()) && contest.times > 1 ? `Your next contest win is worth ×${contest.times - 1}, not ×${contest.times}.` : '';
   const lesson = status !== 'playing' || hint ? undefined : newHelper(level, met);
   const hard = isHard(board.level);
   const wrong = session.event.kind === 'wrong';
@@ -129,7 +122,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const above = (
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} news={news} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={() => use('undo')} room={larger} />
-      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price || words.outOfLives.body}</Says>
+      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? `Either way, your next contest win is worth ×${contest!.times - 1}, not ×${contest!.times}.` : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(theme, hint)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
     </View>

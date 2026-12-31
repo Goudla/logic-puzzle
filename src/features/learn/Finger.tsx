@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
 
 const SIZE = 34;
+const RING = 50;
 
 /** A fingertip that shows on the board what to do: two quick taps, one tap, or a slide over a row of squares. */
 export function Finger({ path, twice, cell, size, still }: { /** Points, and does not move. */ still: boolean; /** The squares it goes over. One is a tap. */ path: readonly number[]; twice: boolean; cell: number; /** Squares in a row. */ size: number }) {
@@ -26,12 +28,19 @@ export function Finger({ path, twice, cell, size, still }: { /** Points, and doe
     } else press.value = withRepeat(withDelay(wait, withSequence(...Array.from({ length: twice ? 2 : 1 }, () => [withTiming(1, quick), withTiming(0, quick)]).flat())), -1);
   }, [line, twice, cell, size, still, x, y, press]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - SIZE / 2 }, { translateY: y.value - SIZE / 2 }, { scale: 1.18 - press.value * 0.22 }] }));
+  const ring = useAnimatedStyle(() => ({ opacity: press.value, transform: [{ translateX: x.value - RING / 2 }, { translateY: y.value - RING / 2 }, { scale: 0.7 + press.value * 0.3 }] }));
   return (
+    <>
+    {/* One ring for a tap, and two for a tap that comes twice. */}
+    <Animated.View pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 3.5, borderColor: colours.point, alignItems: 'center', justifyContent: 'center' }, ring]}>
+      {twice && <View style={{ width: RING * 0.66, height: RING * 0.66, borderRadius: RING, borderWidth: 3.5, borderColor: colours.point }} />}
+    </Animated.View>
     <Animated.View testID="finger" pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, transformOrigin: '50% 50%' }, style]}>
-      <Svg width={SIZE * 1.5} height={SIZE * 2.1} viewBox="0 0 51 71" style={{ position: 'absolute', left: SIZE * 0.14, top: SIZE * 0.34 }}>
-        <Path d="M3.5 13A9.5 9.5 0 0 1 21 5.6L47 45.5A14 14 0 0 1 24 62Z" fill={colours.key} stroke={colours.ink} strokeWidth={3} strokeLinejoin="round" />
-        <Path d="M7.6 11.8A5.4 5.4 0 0 1 17.4 7.8L21 13.4A5.8 5.8 0 0 1 11.2 19Z" fill={colours.action} stroke={colours.ink} strokeWidth={2} strokeLinejoin="round" />
+      <Svg width={SIZE * 1.9} height={SIZE * 2.2} viewBox="0 0 60 70" style={{ position: 'absolute', left: SIZE * -0.1, top: SIZE * 0.3 }}>
+        <Path d="M12 36V11A7 7 0 0 1 26 11V29C27 25 36 25 37 30C39 27 46 28 47 33C49 31 56 32 56 38V49C56 60 48 67 38 67H32C24 67 19 63 15 57L5 43C2 37 8 32 12 36Z" fill={colours.key} stroke={colours.ink} strokeWidth={3.4} strokeLinejoin="round" />
+        <Path d="M12 36L15 41M37 30V38M47 33V39M26 29V38" fill="none" stroke={colours.ink} strokeWidth={2.8} strokeLinecap="round" />
       </Svg>
     </Animated.View>
+    </>
   );
 }

@@ -21,8 +21,8 @@ export function mapScene(Hero: Theme['Hero'], { size, up, things: all }: { /** W
     return (
       <View style={{ position: 'absolute', left: 0, top: 0, width, height: top + height + 60, overflow: 'hidden' }}>
         {sides.map((side) => <Image key={side} source={picture} transition={0} style={{ position: 'absolute', width: wide, height: wide * SHAPE, left: left + side * (wide - 1), top: middle - wide * SHAPE * LAND.y, transform: [{ scaleX: side ? -1 : 1 }] }} />)}
-        {things.map((n) => all[n]).filter(Boolean).map(({ name, Draw, x, y, wide: w }) => <View key={name} testID={`thing-${name}`} aria-hidden style={{ position: 'absolute', left: left + wide * (x - w / 2), // Where the name of the game reaches down over the map, they come down with it.
-          top: Math.max(top + 2, middle + wide * SHAPE * (y - LAND.y) - (wide * w) / 2) }}><Draw size={wide * w} /></View>)}
+        {things.map((n) => all[n]).filter(Boolean).map(({ name, Draw, x, y, wide: w }) => <View key={name} testID={`thing-${name}`} aria-hidden style={{ position: 'absolute', left: left + wide * (x - w / 2), // On a short phone they keep clear of the name above and the buttons below.
+          top: Math.max(top + 2, Math.min(top + height - wide * w - 14, middle + wide * SHAPE * (y - LAND.y) - (wide * w) / 2)) }}><Draw size={wide * w} /></View>)}
         <View style={{ position: 'absolute', left: (width - hero) / 2, top: middle - hero * up }}><Hero mood={mood} size={hero} still={still} /></View>
       </View>
     );

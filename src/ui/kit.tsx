@@ -27,10 +27,10 @@ function useSpoken(text: ReactNode) {
   }, [text]);
 }
 
-export function Screen({ children, scroll = false, wide = false, colour, behind }: { /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
+export function Screen({ children, scroll = false, wide = false, colour, behind, top }: { /** Stays in sight above what scrolls. */ top?: ReactNode; /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{scroll ? <ScrollView contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={inside}>{children}</ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}</SafeAreaView>;
 }
 
 export function Button({ label, about, tag, onPress, quiet = false, big = false, off = false, icon, style }: { label: string; /** A second, smaller line. */ about?: string; tag?: string; onPress(): void; quiet?: boolean; big?: boolean; off?: boolean; icon?: IconName; style?: StyleProp<ViewStyle> }) {
@@ -91,19 +91,19 @@ export function Tag({ children, light = false }: { children: string; light?: boo
   return <View style={{ borderRadius: 10, paddingHorizontal: 9, backgroundColor: light ? colours.key : colours.ink }}><Words kind="small" maxScale={1.15} colour={light ? colours.ink : colours.key}>{children}</Words></View>;
 }
 
-export function IconButton({ icon, label, onPress, own = false }: { icon: IconName; label: string; onPress(): void; /** Stands on the page by itself, so a look with outlined buttons draws one. */ own?: boolean }) {
+export function IconButton({ icon, label, onPress, own = false, off = false }: { /** Nothing there now, but it keeps its place. */ off?: boolean; icon: IconName; label: string; onPress(): void; /** Stands on the page by itself, so a look with outlined buttons draws one. */ own?: boolean }) {
   const { colours, shape } = useTheme();
   const drawn = own && shape.edge > 0;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, drawn ? { borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.key, opacity: pressed ? 0.8 : 1 } : { opacity: pressed ? 0.6 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={off} onPress={onPress} style={({ pressed }) => [{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }, drawn ? { borderRadius: 24, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.key, opacity: off ? 0.35 : pressed ? 0.8 : 1 } : { opacity: off ? 0.35 : pressed ? 0.6 : 1 }]}>
       <Icon name={icon} size={26} colour={colours.ink} />
     </Pressable>
   );
 }
 
 /** The top of every screen that isn't the board or home. */
-export function Header({ title, back, children }: { title: string; back(): void; /** What stands at the other end. */ children?: ReactNode }) {
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><IconButton own icon="back" label="Back" onPress={back} /><Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
+export function Header({ title, back, children, before }: { title: string; back(): void; /** What stands at the other end. */ children?: ReactNode; /** A small picture before the words. */ before?: ReactNode }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 }}><IconButton own icon="back" label="Back" onPress={back} />{before}<Words kind="heading" style={{ flex: 1 }}>{title}</Words>{children}</View>;
 }
 
 /** A sheet of its own on a page. */
@@ -120,7 +120,7 @@ export function Popup({ children, close, title, foot }: { /** Stays in sight bel
       <View style={{ flex: 1, justifyContent: 'center', padding: 20 }}>
         <Pressable accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', inset: 0, backgroundColor: colours.ink, opacity: 0.6 }} />
         <View style={{ backgroundColor: shape.panel ?? colours.page, borderWidth: shape.edge, borderColor: colours.ink, borderRadius: 28, padding: 22, width: '100%', maxWidth: 460, maxHeight: '100%', alignSelf: 'center' }}>
-          <ScrollView persistentScrollbar contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
+          <ScrollView persistentScrollbar keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 16, paddingBottom: shape.lift }} alwaysBounceVertical={false}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 }}><Words kind="title">{title}</Words><IconButton icon="close" label="Close" onPress={close} /></View>
           {children}
           </ScrollView>

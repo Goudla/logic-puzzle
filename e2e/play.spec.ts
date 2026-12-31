@@ -188,6 +188,7 @@ test("today's board opens from home, keeps time, and is the same after a reload"
   await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).last().click();
   await expect(page.getByTestId('board')).toBeVisible();
   await page.clock.runFor(61_000);
   await expect(page.getByText('1:01')).toBeVisible();
@@ -231,18 +232,21 @@ test("finishing today's board shows the time beside earlier ones, and home remem
   await expect(page.getByText('your time')).toBeVisible();
   await expect(page.getByLabel(/^Your times\. .* 2:23, .* 1:35, Today 1:01$/)).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByText('4 of 31 days done')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).last().click();
   await expect(page.getByRole('button', { name: /^Daily/ })).toContainText('1:01');
 });
 
 test('an old save has its things waiting, a second player starts afresh, and the first comes back', async ({ page }) => {
   await at(page, 25);
   await page.goto('/');
-  await page.getByRole('button', { name: 'You, with something new' }).click();
+  await page.getByRole('button', { name: 'You, something new' }).click();
   await page.getByRole('radio', { name: 'curious' }).click();
   await expect(page.getByRole('radio', { name: 'curious' })).toHaveAttribute('aria-checked', 'true');
   await page.getByLabel('Your name, if you like').fill('Pip');
   await page.getByRole('button', { name: 'Players' }).click();
   await page.getByRole('button', { name: 'Add a player' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Player 2' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).last().click();
   await expect(page.getByRole('button', { name: /^Play Level 1$/ })).toBeVisible();
@@ -262,12 +266,12 @@ test('a contest counts what is left of your lives, and says what another go cost
   await page.getByRole('button', { name: 'Start my 24 hours' }).click();
   await expect(page.getByRole('heading', { name: 'Level 16' })).toBeVisible();
   await finish(page, 16);
-  await expect(page.getByLabel(/times 1: 3 contest points$/)).toBeVisible();
+  await expect(page.getByLabel(/times 1: 3 contest points\. 3 so far$/)).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByText(/drop from ×2 to ×1/)).toBeVisible();
+  await expect(page.getByText(/worth ×1, not ×2/)).toBeVisible();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByRole('button', { name: /^Contest 3 points$/ })).toBeVisible();

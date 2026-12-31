@@ -96,7 +96,7 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
       <View style={{ position: 'absolute', opacity: dim[1] }}>
         <Svg width={width} height={width}>
           {cut
-            ? <Path d={cut(size, (i) => !pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill={dim[0]} />
+            ? <Path d={cut(size, () => true) + (pointer.lit.length ? cut(size, (i) => pointer.lit.includes(i)) : '')} fillRule="evenodd" transform={`scale(${cell / 100})`} fill={dim[0]} />
             : dark.map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={dim[0]} />)}
         </Svg>
       </View>

@@ -20,7 +20,7 @@ const WIDE = 18 * 2 + STEP * WEEK;
 /** The week as a path on a map. Each day played is one stop on. A missed day changes nothing. */
 export function Week({ width, line, label }: { width: number; /** What the path is drawn in. */ line: string; label: string }) {
   const { colours } = useTheme();
-  const { done } = useWeek();
+  const { done, now } = useWeek();
   const stops = Array.from({ length: WEEK }, (_, i) => at(i));
   const [gx] = at(WEEK);
   return (
@@ -29,7 +29,9 @@ export function Week({ width, line, label }: { width: number; /** What the path 
         <Path d={`M${stops.map(([x, y]) => `${x} ${y}`).join('L')}L${gx - 8} 20`} fill="none" stroke={line} strokeWidth={3.5} strokeDasharray="1 7" strokeLinecap="round" />
         {stops.map(([x, y], i) => (
           <G key={i} stroke={colours.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-            <Circle cx={x} cy={y} r={i === done ? 9.5 : 8.5} fill={i < done ? colours.action : colours.key} />
+            {/* Today's stop, while it is still to be done. */}
+            {i === done && !now && <Circle cx={x} cy={y} r={11.5} fill={colours.action} />}
+            <Circle cx={x} cy={y} r={i === done && !now ? 6 : 8.5} fill={i < done ? colours.action : colours.key} />
             {i < done && <Path d={`M${x - 3.6} ${y + 0.4}L${x - 0.8} ${y + 3.2}L${x + 4} ${y - 3}`} fill="none" />}
           </G>
         ))}
