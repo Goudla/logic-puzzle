@@ -17,7 +17,9 @@ export const motion = {
   ripple: { step: 45, swell: 110, back: 170 },
   /** The one who crosses out for the player jumps from square to square, draws, and is gone. */
   hops: { jump: 230, draw: 110, leave: 160 },
-  /** A fresh board unrolls. */
+  /** One screen fades into the next, and back. A browser changes them at once. */
+  screens: 220,
+  /** A fresh board unrolls, once its screen has faded in. */
   unroll: { wait: 60, open: 620, hurry: 110 },
   /** Half-way, every piece looks up. After such a long quiet, one of them looks to where help is. */
   half: 1150,

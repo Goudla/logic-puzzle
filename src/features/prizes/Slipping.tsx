@@ -49,7 +49,7 @@ function One({ id, Draw, from, to }: Slip) {
   const [goal, setGoal] = useState<Box | null | undefined>(undefined);
   const { colours } = useTheme();
   const [part, ring] = [useSharedValue(0), useSharedValue(0)];
-  // A new screen may still be sliding in. Only a place that stays put for a moment is the right one.
+  // A new screen may still be settling. Only a place that stays put for a moment is the right one.
   useEffect(() => {
     let [gone, tries] = [false, 0];
     let last: Box | null = null;

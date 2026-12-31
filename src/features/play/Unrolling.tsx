@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
@@ -15,7 +15,7 @@ export function Unrolling({ width, fresh, hurry }: { width: number; /** Only a b
   const { colours } = useTheme();
   const [rolled] = useState(fresh);
   const { open, hurry: quick } = motion.unroll;
-  const [wait] = useState(() => motion.unroll.wait + goesFirst());
+  const [wait] = useState(() => motion.unroll.wait + Math.max(Platform.OS === 'web' ? 0 : motion.screens, goesFirst()));
   const [part, thick] = [useSharedValue(0), useSharedValue(1)];
   const slow = useAfter(rolled, wait + open + 160);
   const soon = useAfter(rolled && hurry, quick);

@@ -14,7 +14,7 @@ module.exports = {
   withDelay: (_, to) => to,
   withRepeat: same,
   withSequence: same,
-  Easing: { quad: same, in: same, out: same, inOut: same, linear: same, back: () => same },
+  Easing: { quad: same, cubic: same, bezier: () => same, in: same, out: same, inOut: same, linear: same, back: () => same },
   cancelAnimation: () => undefined,
   ReduceMotion: { System: 'system', Never: 'never' },
   FadeIn: step,

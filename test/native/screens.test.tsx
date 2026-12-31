@@ -1,18 +1,23 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, DeviceEventEmitter, Linking, Platform, Share } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
 import { usePlayers } from '../../src/features/players/store';
 import { useProgress } from '../../src/features/progress';
-import { themes } from '../../src/theme';
+import { Unrolling } from '../../src/features/play/Unrolling';
+import { ThemeProvider, themes } from '../../src/theme';
+import { motion } from '../../src/ui/motion';
 import { touch } from './finger';
 
 afterEach(async () => { await AsyncStorage.clear(); usePlayers.setState({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [], over: null }] }); });
 
 /** A player who is past the lesson. */
 const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 3, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
+
+/** A player far enough on for everything to be open. */
+const far = (over = {}) => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 20, score: 0, streak: 0, bestStreak: 0, days: {}, played: ['2027-01-04', '2027-01-06'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false }, ...over }));
 
 test('a new player is taught first, and two taps land the first piece', async () => {
   await renderRouter('./src/app', { initialUrl: '/play/1' });
@@ -48,6 +53,26 @@ test.each(['/play/3', '/learn', `/daily/${today()}`])('a swipe across the screen
   expect(front.props.gestureEnabled).toBe(false);
 });
 
+test('no screen slides in from the side', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/' });
+  const { router } = require('expo-router') as typeof import('expo-router');
+  for (const page of ['/play/3', '/learn', `/daily/${today()}`, '/daily', '/me', '/settings', '/about'] as const) await act(async () => router.push(page));
+  const all = screen.container.queryAll((part) => part.props.stackAnimation !== undefined);
+  expect(all.length).toBeGreaterThan(1);
+  for (const one of all) expect(one.props).toMatchObject({ stackAnimation: 'fade', transitionDuration: 220 });
+});
+
+test('a board starts to unroll when its screen has faded in, not under it', async () => {
+  await render(<ThemeProvider language="en"><Unrolling width={300} fresh hurry={false} /></ThemeProvider>);
+  const there = () => screen.queryByTestId('unrolling', { includeHiddenElements: true });
+  const after = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+  await after(motion.screens + motion.unroll.open + 160);
+  expect(there()).toBeTruthy();
+  await after(motion.unroll.wait);
+  expect(there()).toBeNull();
+});
+
 test('a back swipe that starts as a drag across the board is let go once', async () => {
   if (Platform.OS !== 'android') return;
   await taught();
@@ -63,8 +88,6 @@ test('a back swipe that starts as a drag across the board is let go once', async
   expect(screen.queryByTestId('board')).toBeNull();
 });
 
-/** A player far enough on for everything to be open. */
-const far = (over = {}) => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 20, score: 0, streak: 0, bestStreak: 0, days: {}, played: ['2027-01-04', '2027-01-06'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false }, ...over }));
 
 test('new things on the home screen come one at a time', async () => {
   const seen: [number, boolean[]][] = [];
