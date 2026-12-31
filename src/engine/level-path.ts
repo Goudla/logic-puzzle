@@ -1,5 +1,5 @@
 import type { Board } from './board';
-import { GENERATOR_VERSION, type Level, generate, gradeOf } from './generate';
+import { GENERATOR_VERSION, type Level, effortOf, generate, gradeOf } from './generate';
 
 /** Everything a board needs to be played. `solution` holds the cell of the piece in each row. */
 export type PlayBoard = Board & {
@@ -10,7 +10,12 @@ export type PlayBoard = Board & {
   readonly generator: number;
 };
 
-export type Wanted = { readonly size: number; readonly levels: readonly Level[]; readonly given: boolean };
+export type Wanted = {
+  readonly size: number;
+  readonly levels: readonly Level[];
+  /** The most effort a board may take from nothing. One that takes more starts with a piece in place. */
+  readonly alone: number;
+};
 
 /** Boards this size and smaller keep cells at 44 points on a phone 370 points wide. */
 export const PHONE_SIZE = 8;
@@ -20,15 +25,21 @@ const EARLY: readonly number[] = [6, 7, 6, 7, 7, 6, 7, 6, 7, 8];
 const MIDDLE: readonly number[] = [7, 8, 7, 8, 8, 6, 8, 7, 8, 8];
 const LATE: readonly number[] = [7, 8, 9, 8, 9, 7, 9, 8, 10, 9];
 
+/** While a player learns the rules every board starts with a piece. After that they are trusted with a little more on every level, so only the hardest still do, and in the end none. */
+const LEARNING = 4;
+const TRUST = 1.5;
+const trusted = (n: number) => (n <= LEARNING ? 0 : n * TRUST);
+
 /** What level `n` of the path should be like. An easier one follows each hard one. */
 export function wantedFor(n: number): Wanted {
   const at = (n - 1) % 10;
-  if (n <= 10) return { size: FIRST[at], levels: n <= 4 ? [1] : [1, 2], given: true };
+  const alone = trusted(n);
+  if (n <= 10) return { size: FIRST[at], levels: n <= LEARNING ? [1] : [1, 2], alone };
   const size = (n <= 30 ? EARLY : n <= 80 ? MIDDLE : LATE)[at];
-  if (n >= 40 && at === 9) return { size, levels: [5], given: false };
-  if (n >= 15 && (at === 4 || at === 9)) return { size, levels: [4], given: false };
-  if (at === 0 || at === 5) return { size, levels: [1, 2], given: false };
-  return { size, levels: n <= 20 ? [2] : [2, 3], given: false };
+  if (n >= 40 && at === 9) return { size, levels: [5], alone };
+  if (n >= 15 && (at === 4 || at === 9)) return { size, levels: [4], alone };
+  if (at === 0 || at === 5) return { size, levels: [1, 2], alone };
+  return { size, levels: n <= 20 ? [2] : [2, 3], alone };
 }
 
 export const isHard = (level: Level) => level >= 4;
@@ -39,10 +50,12 @@ export function findBoard(wanted: Wanted, firstSeed: number, refuse: (b: PlayBoa
     const made = generate(wanted.size, seed);
     if (!made) continue;
     let board: PlayBoard = { size: made.size, regions: made.regions, givens: [], solution: made.solution, level: made.grade.level, seed, generator: GENERATOR_VERSION };
-    if (wanted.given) {
+    const effort = effortOf(made.grade);
+    if (effort > wanted.alone) {
       const givens = [made.solution[seed % made.size]];
       const grade = gradeOf({ ...board, givens });
-      if (!grade) continue;
+      // A piece in place that saves next to nothing is no help.
+      if (!grade || effortOf(grade) > effort * 0.67) continue;
       board = { ...board, givens, level: grade.level };
     }
     if (wanted.levels.includes(board.level) && !refuse(board)) return board;

@@ -23,7 +23,7 @@ for (let n = 1; n <= LEVELS; n++) {
 }
 
 /** Monday to Sunday: bigger and harder towards the weekend, always small enough for a phone. */
-const WEEK: Wanted[] = [[6, 2], [7, 2], [7, 3], [6, 3], [8, 3], [8, 4], [7, 4]].map(([size, level]) => ({ size, levels: [level as Wanted['levels'][number]], given: false }));
+const WEEK: Wanted[] = [[6, 2], [7, 2], [7, 3], [6, 3], [8, 3], [8, 4], [7, 4]].map(([size, level]) => ({ size, levels: [level as Wanted['levels'][number]], alone: Infinity }));
 const daily: string[] = [];
 for (let day = 0; day < DAYS; day++) daily.push(keep(findBoard(WEEK[day % 7], 500_000_003 + day * 1009, refuse)));
 

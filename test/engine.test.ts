@@ -5,7 +5,7 @@ import { pack, unpack } from '../src/content/pack';
 import levels from '../src/content/path.json';
 import { isConnected } from '../src/engine/board';
 import { findSolutions } from '../src/engine/exhaustive';
-import { gradeOf, randomFrom } from '../src/engine/generate';
+import { effortOf, gradeOf, randomFrom } from '../src/engine/generate';
 import { type Idea, Reasoner, apply, solveByIdeas } from '../src/engine/ideas';
 import { type PlayBoard, isHard, makeLevel, wantedFor } from '../src/engine/level-path';
 import { shapeKey } from '../src/engine/same-board';
@@ -64,13 +64,26 @@ test('hints alone finish a board from random part-played states', () => {
   }
 });
 
-test('the path starts tiny, gives a piece in the first ten, and follows a hard one with an easier one', () => {
+test('the path starts tiny and follows a hard one with an easier one', () => {
   expect(path[0].size).toBe(4);
   expect(path.slice(1).some((b) => b.size === 4)).toBe(false);
   path.forEach((b, i) => {
-    expect(b.givens).toHaveLength(i < 10 ? 1 : 0);
     if (isHard(b.level) && path[i + 1]) expect(isHard(path[i + 1].level)).toBe(false);
   });
+});
+
+test('a piece in place comes only with boards that ask too much, less and less often, and then never', () => {
+  const helped = path.map((b) => b.givens.length > 0);
+  path.forEach((b, i) => {
+    const bare = effortOf(gradeOf({ ...b, givens: [] })!);
+    expect(helped[i], `level ${i + 1}`).toBe(bare > wantedFor(i + 1).alone);
+    if (helped[i]) expect(effortOf(gradeOf(b)!), `level ${i + 1}`).toBeLessThan(bare * 0.7);
+  });
+  const among = (from: number, to: number) => helped.slice(from - 1, to).filter(Boolean).length;
+  expect(among(1, 4)).toBe(4);
+  expect(among(1, 10)).toBeGreaterThan(among(11, 20));
+  expect(among(11, 20)).toBeGreaterThan(among(31, 40));
+  expect(among(61, 400)).toBe(0);
 });
 
 test('a phone gets a smaller twin of a level that is too wide for it', () => {
