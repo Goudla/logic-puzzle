@@ -282,7 +282,7 @@ function Hopping({ cells, size, side, theme: { Helper } }: { cells: readonly num
   }, [cells, size, side, jump, draw, leave, x, y, high, big]);
   const going = useAnimatedStyle(() => ({ opacity: Math.min(1, big.value * 1.6), transform: [{ translateX: x.value }, { translateY: y.value - high.value * side * 0.55 }, { scale: big.value }] }));
   if (over || !Helper) return null;
-  return <Animated.View testID="helper" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: side * 0.28, top: 0, width: side, height: side }, going]}><Helper size={side} busy={at.busy} /></Animated.View>;
+  return <Animated.View testID="helper" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: side * 0.45, top: 0, width: side, height: side }, going]}><Helper size={side} busy={at.busy} /></Animated.View>;
 }
 
 /** One stroke grows out of the corner where the pen comes down. */

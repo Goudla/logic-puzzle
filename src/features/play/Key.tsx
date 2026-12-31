@@ -18,11 +18,11 @@ const BETWEEN = 3;
 const SIDE = 5 * SWATCH + 4 * BETWEEN;
 
 /** Something just happened, in a few words. */
-export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
+export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** Neither praise nor a mistake. */ readonly plain?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, waiting, uncounted, places, still, news, lamps, broken = [], undo, open, room = 0 }: { /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
-  const { colours, shape, words } = useTheme();
+export function Key({ session, waiting, uncounted, places, still, news, lamps, broken = [], undo, open, run = 0, room = 0 }: { /** How many are right in a row, where nothing else says so. */ run?: number; /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
+  const { colours, life, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
   const reading = useAway(!!news && !news.sad);
@@ -50,6 +50,7 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
       <View style={{ alignSelf: 'stretch', width: shape.edge ? 2 : 1, marginVertical: 7, borderRadius: 1, backgroundColor: colours.line }} />
       <View style={{ width: SIDE, alignSelf: 'stretch', justifyContent: 'center' }}>
         <Regions session={session} waiting={waiting} uncounted={uncounted} places={places} still={still} lamps={lamps} away={!!news?.sad} columns={Math.ceil(size / 2)} />
+        {run > 1 && !news?.sad && <View testID="run" accessible accessibilityLabel={playing.runOf(run)} style={{ position: 'absolute', right: -14, top: -16, flexDirection: 'row', alignItems: 'center', paddingLeft: 3, paddingRight: 8, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Life path={life} full colour={colours.life} edge={colours.ink} size={18} /><Words kind="number" maxScale={1.15} style={{ fontSize: 15, lineHeight: 20 }}>{run}</Words></View>}
         {news?.sad && <Said key={news.title + news.more} news={news} still={still} undo={undo} />}
       </View>
     </View>
@@ -144,7 +145,7 @@ const Mark = memo(function Mark({ region, found, coming, still, lamp, put }: { /
 });
 
 /** A word on what just happened. Praise takes the place of the rules, and a mistake that of the markers, because the rule it broke has to be seen. Never on a square, and it goes away by itself. Where Undo is there, a sad one can be pressed to take the try back. */
-function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: News; still: boolean; undo?(): void }) {
+function Said({ news: { title, more, sad, hot, grand, plain }, still, undo }: { news: News; still: boolean; undo?(): void }) {
   const { colours, life } = useTheme();
   const fiery = hot || grand;
   // Praise pops in. A mistake comes quietly.
@@ -156,10 +157,10 @@ function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: N
     before.current = more;
   }, [more, still, size]);
   const popping = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
-  const ink = sad || fiery ? colours.key : colours.onAction;
+  const ink = plain ? colours.ink : sad || fiery ? colours.key : colours.onAction;
   return (
     <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave / 3).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad && undo ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
-      <Animated.View style={[{ flex: 1, borderRadius: 10, backgroundColor: sad ? colours.wrong : fiery ? colours.ink : colours.action }, popping]}>
+      <Animated.View style={[{ flex: 1, borderRadius: 10, borderWidth: plain ? 2 : 0, borderColor: colours.ink, backgroundColor: plain ? colours.key : sad ? colours.wrong : fiery ? colours.ink : colours.action }, popping]}>
         <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           {fiery && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}
           <Words kind="heading" as="text" maxScale={1.15} oneLine colour={ink} style={{ textAlign: 'center' }}>{title}</Words>

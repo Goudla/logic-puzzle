@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 import { useTheme } from '../../theme';
 import { motion } from '../../ui/motion';
 import { useAfter } from '../../ui/use-after';
+import { goesFirst } from '../prizes/Slipping';
 
 /** Room for the coast, which is drawn a little outside the board. */
 const COAST = 12;
@@ -13,7 +14,8 @@ const ROLL = 15;
 export function Unrolling({ width, fresh, hurry }: { width: number; /** Only a board that nobody has touched. */ fresh: boolean; hurry: boolean }) {
   const { colours } = useTheme();
   const [rolled] = useState(fresh);
-  const { wait, open, hurry: quick } = motion.unroll;
+  const { open, hurry: quick } = motion.unroll;
+  const [wait] = useState(() => motion.unroll.wait + goesFirst());
   const [part, thick] = [useSharedValue(0), useSharedValue(1)];
   const slow = useAfter(rolled, wait + open + 160);
   const soon = useAfter(rolled && hurry, quick);

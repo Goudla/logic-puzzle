@@ -828,9 +828,9 @@ test('a run is told as it grows, and when a mistake ends it', async ({ page }) =
   await at(page, 16, {}, 4);
   await page.goto('/play/16');
   const board = levelBoard(16, 8);
-  // The edge glows on every screen. The line in words needs room under the buttons, which a short one hasn't got.
+  // In words under the buttons, or as a number at the key where there is no room for them.
   await expect(page.getByTestId('warmth')).toHaveCount(1);
-  if (page.viewportSize()!.height > 700) await expect(page.getByText('4 right in a row')).toBeVisible();
+  await expect(page.getByText('4 right in a row').or(page.getByTestId('run'))).toBeVisible();
   await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
   await expect(page.getByText('Your run starts again.', { exact: true }).first()).toBeVisible();
   await expect(page.locator('[aria-live]').last()).toContainText('Your run starts again.');
@@ -852,4 +852,19 @@ test('taking a mistake back says that the run is not back', async ({ page }) => 
   await page.getByRole('button', { name: /^Undo/ }).click();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
   await expect(page.getByTestId('said').filter({ hasText: 'Your run starts again.' })).toBeVisible();
+});
+
+for (const [name, width, height] of [['short', 375, 667], ['turned', 740, 360]] as const) test(`on a ${name} phone too the run is counted, and a try that breaks no rule is explained`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await at(page, 16, {}, 4);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('run')).toHaveAttribute('aria-label', '4 right in a row');
+  const board = levelBoard(16, 8);
+  const alone = board.regions.map((_, i) => i).find((i) => !board.solution.includes(i) && !board.givens.some((g) => board.regions[g] === board.regions[i] || Math.floor(g / board.size) === Math.floor(i / board.size) || g % board.size === i % board.size || (Math.abs((g % board.size) - (i % board.size)) < 2 && Math.abs(Math.floor(g / board.size) - Math.floor(i / board.size)) < 2)))!;
+  await place(page, alone);
+  await expect(page.getByText(/No rule is broken yet, but then the others won’t fit\. Your run starts again\./)).toBeVisible();
+  await expect(page.getByTestId('run')).toHaveCount(0);
+  // It can be put away, and the board goes on at once either way.
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText(/^Not here/).last()).toBeVisible();
 });

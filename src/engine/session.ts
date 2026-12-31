@@ -58,7 +58,7 @@ export const kept = ({ lives, lost }: Pick<Snapshot, 'lives' | 'lost'>) => Math.
 
 /** Every so many right pieces in a row, the whole board celebrates. */
 export const PARTY = 10;
-export const isParty = ({ event, run }: Pick<Session, 'event' | 'run'>) => event.kind === 'right' && !event.helped && run % PARTY === 0;
+export const isParty = ({ event, run }: Pick<Session, 'event' | 'run'>) => (event.kind === 'right' || event.kind === 'won') && !event.helped && run % PARTY === 0;
 
 export type Hint =
   /** Something noted is wrong, so sort that out first. */

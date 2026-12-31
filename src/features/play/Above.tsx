@@ -144,16 +144,16 @@ function Beat({ children }: { children: ReactNode }) {
 }
 
 /** One thing to read, over the key. It grows upwards, so the board never moves, and scrolls when very large text needs more than there is. */
-export function Says({ title, room, children, close }: { title?: string; /** Height it may take. */ room: number; children: string; close?(): void }) {
+export function Says({ title, room, children, close, over = false }: { /** It may lie over the board, for something to be read in peace. */ over?: boolean; title?: string; /** Height it may take. */ room: number; children: string; close?(): void }) {
   const { colours, shape } = useTheme();
   const { w } = useWords();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   // Without room for a line of its own, a title is the first sentence.
-  const apart = title && room > 110;
+  const apart = title && (over || room > 110);
   const measured = (_: number, needs: number) => { if (needs > room) scroller.current?.flashScrollIndicators?.(); };
   return (
-    <Animated.View entering={FadeIn.duration(motion.card)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: heights.key, maxHeight: room, borderRadius: CORNER, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.card, paddingRight: close ? 4 : 0, flexDirection: 'row', alignItems: 'center' }}>
-      <ScrollView ref={scroller} persistentScrollbar onContentSizeChange={measured} style={{ flexGrow: 0, flexShrink: 1, flexBasis: '100%', maxHeight: room - 2 * shape.edge }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 5 }} alwaysBounceVertical={false}>
+    <Animated.View entering={FadeIn.duration(motion.card)} style={{ position: 'absolute', left: 0, right: 0, ...(over ? { top: 0, maxHeight: room * 3 } : { bottom: 0, maxHeight: room }), minHeight: heights.key, borderRadius: CORNER, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.card, paddingRight: close ? 4 : 0, flexDirection: 'row', alignItems: 'center' }}>
+      <ScrollView ref={scroller} persistentScrollbar onContentSizeChange={measured} style={{ flexGrow: 0, flexShrink: 1, flexBasis: '100%', maxHeight: room * (over ? 3 : 1) - 2 * shape.edge }} contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 5 }} alwaysBounceVertical={false}>
         {apart && <Words kind="heading" live>{title}</Words>}
         <Words live style={{ lineHeight: 23 }}>{title && !apart ? `${title.replace(/[.!。！]$/, '')}${w.stop}${children}` : children}</Words>
       </ScrollView>

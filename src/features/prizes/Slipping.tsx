@@ -9,6 +9,8 @@ type Box = { readonly x: number; readonly y: number; readonly width: number; rea
 type Slip = { readonly id: string; readonly Draw: ComponentType<{ size: number }>; readonly from: Box; readonly to: string; /** It is where it belongs, so its place may show it. */ readonly landed?: boolean };
 
 const useSlips = create<{ readonly all: readonly Slip[] }>(() => ({ all: [] }));
+/** How long something that was earned still needs to get home. What else would move meanwhile lets it go first. */
+export const goesFirst = () => (useSlips.getState().all.length ? motion.earned.slip + LOOK * 2 : 0);
 /** Where things are on their way to. */
 export const useComing = () => useSlips().all.filter((s) => !s.landed).map((s) => s.to);
 /** Sends what was just earned over to where it is kept. The next screen may come up under it meanwhile. */

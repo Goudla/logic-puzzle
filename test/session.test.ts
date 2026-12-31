@@ -42,6 +42,10 @@ describe('placing', () => {
     expect(s).toMatchObject({ run: 10, bestRun: 10, score: game.pointsFor(10) });
     expect(game.isParty(s)).toBe(true);
     expect(game.isParty(game.placeOne(s))).toBe(false);
+    // Also when it is the last one of the board.
+    let last = game.start(board, 10 - board.solution.length);
+    for (const c of board.solution) last = game.place(last, c);
+    expect([last.status, game.isParty(last)]).toEqual(['won', true]);
     expect(game.restart(s)).toMatchObject({ run: 9, again: 1 });
     s = game.restart(game.place(s, wrongCells.find((c) => s.cells[c] === '.')!));
     expect(s).toMatchObject({ run: 0, bestRun: 0 });
