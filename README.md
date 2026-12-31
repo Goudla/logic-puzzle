@@ -11,7 +11,7 @@ Code flows one way, and the linter enforces it.
 | `src/content` | the shipped levels and daily boards, made by `npm run boards` | engine |
 | `src/theme` | the look: character, colours, patterns, fonts, sounds, words | nothing else |
 | `src/ui`, `src/lib` | buttons, icons, saving, vibration | theme |
-| `src/features` | home, the lesson, play, daily, settings | all of the above |
+| `src/features` | home, the lesson, play, daily, players, prizes, contest, settings | all of the above |
 | `src/app` | routes only | features |
 
 ## Changing the look
