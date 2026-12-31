@@ -21,7 +21,7 @@ function Cut({ size, inks, rim, children }: { size: number; inks: Inks; /** The 
 export const thingsOf = (inks: Inks): readonly Drawn[] => {
   const { ink, paper, flame, gold, sea, stone } = inks;
   /** `marks` are the short strokes of shade and ground that the lands have too. */
-  const make = (name: string, rim: string, marks: string, inside: ReactNode): Drawn => ({ name, Draw: function Thing({ size }) { return <Cut size={size} inks={inks} rim={rim}>{inside}<Path d={marks} fill="none" strokeWidth={2.6} /></Cut>; } });
+  const make = (id: string, rim: string, marks: string, inside: ReactNode): Drawn => ({ id, Draw: function Thing({ size }) { return <Cut size={size} inks={inks} rim={rim}>{inside}<Path d={marks} fill="none" strokeWidth={2.6} /></Cut>; } });
   return [
     make('tent', 'M50 20L12 84H88ZM50 20V10L66 15', 'M64 48L69 57M67 60L73 70M71 72L77 81M0 91H30M66 91H99M20 97H54M62 98H86', <><Path d="M50 22V8" fill="none" /><Path d="M50 8L67 14L50 20Z" fill={gold} /><Path d="M50 22L10 84H90Z" fill={paper} /><Path d="M50 22L10 84H26ZM50 22L74 84H90Z" fill={flame} /><Path d="M50 36L36 84H64Z" fill={ink} /><Path d="M50 36L42 84H36Z" fill={gold} /></>),
     make('campfire', 'M52 80C36 80 28 70 28 57C28 36 44 34 58 10C62 28 78 36 78 57C78 72 68 80 52 80ZM16 90L84 74M16 74L84 90', 'M2 83H13M88 81H99M28 99H72M36 66L41 72M68 62L72 68', <><Path d="M52 80C36 80 28 70 28 57C28 47 35 42 38 34C42 40 46 42 50 44C48 32 52 20 60 10C64 27 78 37 78 57C78 71 68 80 52 80Z" fill={flame} /><Path d="M53 78C44 78 40 72 40 64C40 55 48 51 51 42C57 49 66 55 66 65C66 73 61 78 53 78Z" fill={gold} strokeWidth={2.5} /><Path d="M16 74L84 90M16 90L84 74" stroke={ink} strokeWidth={12} /><Path d="M16 74L84 90M16 90L84 74" stroke={stone} strokeWidth={5} /></>),
@@ -30,7 +30,7 @@ export const thingsOf = (inks: Inks): readonly Drawn[] => {
     make('whale', 'M10 60C10 44 26 36 46 38C62 40 70 50 78 46C76 38 70 34 68 26C76 26 82 30 84 36C88 30 94 28 98 30C96 40 92 48 90 56C86 74 70 84 46 84C22 84 10 76 10 60Z', 'M68 60L77 56M68 67L79 62M72 74L81 68', <><Path d="M10 60C10 44 26 36 46 38C62 40 70 50 78 46C76 38 70 34 68 26C76 26 82 30 84 36C88 30 94 28 97 30C96 40 92 48 90 56C86 74 70 84 46 84C22 84 10 76 10 60Z" fill={sea} /><Path d="M12 66C26 74 46 74 62 68C58 78 50 83 42 84C22 84 13 76 12 66Z" fill={paper} strokeWidth={3} /><Circle cx={30} cy={56} r={3.4} fill={ink} strokeWidth={0} /><Path d="M38 28C38 18 30 16 24 20M38 28C38 18 46 14 52 18" fill="none" stroke={paper} strokeWidth={9} /><Path d="M38 30C38 18 30 16 24 20M38 30C38 18 46 14 52 18" fill="none" /></>),
     make('stone tower', 'M28 90V36H22V16H78V36H72V90Z', 'M59 62L69 53M61 72L70 64M63 82L70 76M12 96H46M56 97H90', <><Path d="M28 90V38H72V90Z" fill={stone} /><Path d="M22 38V16H34V24H44V16H56V24H66V16H78V38Z" fill={paper} /><Path d="M42 90V74A8 8 0 0 1 58 74V90Z" fill={ink} /><Path d="M46 48H54V58H46ZM32 50H37M63 62H68M33 70H38M62 80H67" fill="none" strokeWidth={3} /></>),
     make('hot-air balloon', 'M50 8C70 8 82 22 82 38C82 52 68 62 60 72H40C32 62 18 52 18 38C18 22 30 8 50 8ZM40 78H60V92H40Z', 'M66 20L73 28M68 30L76 38M66 43L73 49', <><Path d="M50 8C70 8 82 22 82 38C82 52 68 62 60 72H40C32 62 18 52 18 38C18 22 30 8 50 8Z" fill={flame} /><Path d="M50 8C58 16 62 26 62 38C62 52 58 62 54 72H46C42 62 38 52 38 38C38 26 42 16 50 8Z" fill={paper} strokeWidth={3} /><Path d="M42 72V80M58 72V80" fill="none" strokeWidth={2.5} /><Path d="M40 80H60V92H40Z" fill={gold} /></>),
-    { name: 'friend', Draw: function Friend({ size }) { return <Image source={friend} transition={0} style={{ width: size, height: size }} />; } },
+    { id: 'friend', Draw: function Friend({ size }) { return <Image source={friend} transition={0} style={{ width: size, height: size }} />; } },
   ];
 };
 
@@ -39,7 +39,7 @@ const turns = (n: number) => Array.from({ length: n }, (_, i) => (360 / n) * i);
 /** Rings that leave the middle free. */
 export const framesOf = ({ ink, paper, flame, gold, sea, leaf, stone }: Inks): readonly Drawn[] => {
   const ring = (fill: string, wide = 9) => <><Circle cx={50} cy={50} r={43} fill="none" stroke={ink} strokeWidth={wide + 5} /><Circle cx={50} cy={50} r={43} fill="none" stroke={fill} strokeWidth={wide} /></>;
-  const make = (name: string, inside: ReactNode): Drawn => ({ name, Draw: function Frame({ size }) { return <Svg width={size} height={size} viewBox="-7 -7 114 114" aria-hidden>{inside}</Svg>; } });
+  const make = (id: string, inside: ReactNode): Drawn => ({ id, Draw: function Frame({ size }) { return <Svg width={size} height={size} viewBox="-7 -7 114 114" aria-hidden>{inside}</Svg>; } });
   const round = (n: number, d: string, fill: string, wide = 2.4, off = 0) => turns(n).map((a) => <Path key={a} d={d} transform={`rotate(${a + off} 50 50)`} fill={fill} stroke={ink} strokeWidth={wide} strokeLinejoin="round" strokeLinecap="round" />);
   return [
     make('plain ring', ring(paper, 5)),
@@ -54,7 +54,7 @@ export const framesOf = ({ ink, paper, flame, gold, sea, leaf, stone }: Inks): r
 };
 
 const FACES = [['ready', 'calm'], ['merry', 'happy'], ['surprised', 'wrong'], ['curious', 'left3'], ['sleepy', 'asleep'], ['dreaming', 'up'], ['glum', 'sad'], ['proud', 'right3'], ['roaring', 'happyUp'], ['shy', 'down']] as const;
-export const facesOf = (sheet: number): readonly Drawn[] => FACES.map(([name, picture]) => ({ name, Draw: portrait(sheet, picture) as FunctionComponent<{ size: number }> }));
+export const facesOf = (sheet: number): readonly Drawn[] => FACES.map(([id, picture]) => ({ id, Draw: portrait(sheet, picture) as FunctionComponent<{ size: number }> }));
 
 /** Where each thing stands on the picture of the map: its middle, as a share of the picture's width and height, and its own width. */
 export const PLACES: readonly { readonly x: number; readonly y: number; readonly wide: number }[] = [

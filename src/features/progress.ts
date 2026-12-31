@@ -1,15 +1,16 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { forgetAll, load, save } from '../lib/storage';
+import { type Language, isLanguage } from '../words';
 import { me, placeFor, usePlayers } from './players/store';
 import { type Deeds, WEEK } from './prizes/earned';
 
-const KEY = 'progress.v1';
+export const KEY = 'progress.v1';
 /** Where something of the player who is playing is kept. */
 export const own = (key: string) => placeFor(usePlayers.getState().now, key);
 const Result = z.object({ seconds: z.number().min(0), helps: z.number().int().min(0) });
-const Settings = z.object({ sound: z.boolean(), music: z.boolean().default(true), voice: z.boolean().default(true), vibration: z.boolean(), patterns: z.boolean(), noteAround: z.boolean(), lessMovement: z.boolean(), slowTaps: z.boolean().default(false) });
-const Saved = z.object({
+const Settings = z.object({ sound: z.boolean(), music: z.boolean().default(true), voice: z.boolean().default(true), vibration: z.boolean(), patterns: z.boolean(), noteAround: z.boolean(), lessMovement: z.boolean(), slowTaps: z.boolean().default(false), /** Left out while the game follows the phone. */ language: z.custom<Language>(isLanguage).optional().catch(undefined) });
+export const Saved = z.object({
   /** The level the player is on. */
   level: z.number().int().min(1),
   score: z.number().int().min(0),
@@ -30,7 +31,7 @@ const Saved = z.object({
 });
 export type Settings = z.infer<typeof Settings>;
 export type DayResult = z.infer<typeof Result>;
-type Saved = z.infer<typeof Saved>;
+export type Saved = z.infer<typeof Saved>;
 
 const fresh: Saved = { level: 1, score: 0, streak: 0, bestStreak: 0, run: 0, bestRun: 0, days: {}, played: [], seen: [], seenRules: false, met: [], settings: { sound: true, music: true, voice: true, vibration: true, patterns: true, noteAround: false, lessMovement: false, slowTaps: false } };
 
@@ -94,14 +95,14 @@ export async function playAs(id: string) {
   useProgress.setState({ ...theirs, owner: id });
 }
 
-/** Starts a new player, as loud or as quiet as the one before: that is about the room, not about the player. */
+/** Starts a new player, as loud or as quiet as the one before and in the same language: that is about the room, not about the player. */
 export function playAsNew() {
-  const { sound, music, voice, vibration } = useProgress.getState().settings;
+  const { sound, music, voice, vibration, language } = useProgress.getState().settings;
   const { add, pick } = usePlayers.getState();
   const owner = add();
   pick(owner);
   useProgress.setState({ ...fresh, owner });
-  useProgress.getState().change({ sound, music, voice, vibration });
+  useProgress.getState().change({ sound, music, voice, vibration, language });
 }
 
 /** The level each player is on. */

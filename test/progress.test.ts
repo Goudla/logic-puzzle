@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { sentences } from '../src/words';
 
 const kept = new Map<string, string>();
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async (k: string) => kept.get(k) ?? null, setItem: async (k: string, v: string) => void kept.set(k, v), removeItem: async (k: string) => void kept.delete(k), getAllKeys: async () => [...kept.keys()] } }));
@@ -48,7 +49,7 @@ test('a second player starts afresh, in the same quiet room, and the first finds
   await finish(1);
   expect(useProgress.getState().level).toBe(2);
   const { list, now } = usePlayers.getState();
-  expect([list.length, now, nameOf(list, now), me(usePlayers.getState()).face]).toEqual([2, '2', 'Player 2', 1]);
+  expect([list.length, now, nameOf(list, now, sentences.en), me(usePlayers.getState()).face]).toEqual([2, '2', 'Player 2', 1]);
   expect(await levelsOf(['1', '2'])).toEqual({ 1: before.level, 2: 2 });
   await playAs('1');
   expect(useProgress.getState()).toMatchObject({ level: before.level, played: before.played, days: before.days });
@@ -116,7 +117,7 @@ test('a day keeps the fastest go at it', () => {
 test('removing a player takes away what was kept for them and nothing else, and never the last one', async () => {
   usePlayers.getState().remove('2');
   // The one who stays keeps their number.
-  expect(nameOf(usePlayers.getState().list, '1')).toBe('Player 1');
+  expect(nameOf(usePlayers.getState().list, '1', sentences.en)).toBe('Player 1');
   await new Promise((done) => { setTimeout(done, 5); });
   expect([...kept.keys()].filter((k) => k.startsWith('player.2.'))).toEqual([]);
   expect(kept.has('progress.v1')).toBe(true);

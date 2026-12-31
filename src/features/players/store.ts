@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { forgetAll, load, save } from '../../lib/storage';
 import { Contest, Result, begin, isOn, lower, settle, win } from '../contest/contest';
+import type { Sentences } from '../../words';
 
-const KEY = 'players.v1';
+export const KEY = 'players.v1';
 const Player = z.object({
   id: z.string(),
   /** Only if they want one. It never leaves the device. */
@@ -15,7 +16,7 @@ const Player = z.object({
   /** The points of a contest that ran out, until the player has seen it or starts another. */
   over: z.number().int().nullable().default(null),
 });
-const Saved = z.object({ now: z.string(), list: z.array(Player).min(1) });
+export const Saved = z.object({ now: z.string(), list: z.array(Player).min(1) });
 export type Player = z.infer<typeof Player>;
 
 /** The first player keeps what was saved before there were players, so an old save is theirs. */
@@ -54,7 +55,8 @@ export const usePlayers = create<Players>((set, get) => {
     list: [fresh(FIRST)],
     open: async () => {
       const saved = await load(KEY, Saved);
-      if (saved) set({ ...saved, now: saved.list.some((p) => p.id === saved.now) ? saved.now : saved.list[0].id });
+      const { now, list } = saved ?? { now: FIRST, list: [fresh(FIRST)] };
+      set({ list, now: list.some((p) => p.id === now) ? now : list[0].id });
     },
     add: () => {
       const { list } = get();
@@ -88,4 +90,4 @@ export const usePlayers = create<Players>((set, get) => {
 
 export const me = ({ now, list }: Pick<Players, 'now' | 'list'>): Player => list.find((p) => p.id === now) ?? list[0];
 /** What a player is called. A number stays with its player when another one goes. */
-export const nameOf = (list: readonly Player[], id: string) => list.find((p) => p.id === id)?.name.trim() || `Player ${id}`;
+export const nameOf = (list: readonly Player[], id: string, { players }: Sentences) => list.find((p) => p.id === id)?.name.trim() || players.nameless(id);

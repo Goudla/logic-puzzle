@@ -3,17 +3,28 @@ import { Asset } from 'expo-asset';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { usePlayers } from '../features/players/store';
 import { useProgress } from '../features/progress';
 import { useMusic } from '../lib/music';
+import { undoSwap } from '../lib/storage';
 import { ThemeProvider, useTheme } from '../theme';
+import { LanguageProvider, useWords } from '../words';
 
 /** Since iOS 26 a swipe anywhere goes back, which would end a drag across the board by leaving it. Home is a button. */
 const boards = ['play/[level]', 'daily/[date]', 'learn'];
 
 export default function Layout() {
-  return <GestureHandlerRootView style={{ flex: 1 }}><ThemeProvider><Screens /></ThemeProvider></GestureHandlerRootView>;
+  const chosen = useProgress((p) => p.settings.language);
+  return <GestureHandlerRootView style={{ flex: 1 }}><LanguageProvider chosen={chosen}><Themed /></LanguageProvider></GestureHandlerRootView>;
+}
+
+function Themed() {
+  const { language, locale } = useWords();
+  // A browser picks a voice, and the shapes of some letters, by this.
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = locale; }, [locale]);
+  return <ThemeProvider language={language}><Screens /></ThemeProvider>;
 }
 
 function Screens() {
@@ -24,7 +35,7 @@ function Screens() {
   const [loaded, failed] = useFonts(fonts);
   const { ready, open, settings } = useProgress();
   // Who is playing comes first, because everything else is kept under them.
-  useEffect(() => { void usePlayers.getState().open().then(open); }, [open]);
+  useEffect(() => { void undoSwap().then(usePlayers.getState().open).then(open); }, [open]);
   useMusic(music, ready && settings.music);
   if (!ready || !drawn || !(loaded || failed)) return null;
   return (

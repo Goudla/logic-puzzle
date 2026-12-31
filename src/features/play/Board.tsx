@@ -6,6 +6,7 @@ import Svg, { G, Mask, Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
+import { useWords } from '../../words';
 import { motion } from '../../ui/motion';
 import type { Spot } from './two-taps';
 import { useBoardTouch } from './useBoardTouch';
@@ -134,11 +135,12 @@ type CellProps = {
 };
 
 const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, asked, won, party, still, locked, onNote, onPlace }: CellProps) {
+  const { w, locale } = useWords();
   const { size, regions } = board;
   const [row, col] = [rowOf(size, index), colOf(size, index)];
   const region = theme.regions[regions[index]];
-  const state = isPiece(letter) ? theme.words.piece.one : letter === 'w' ? `crossed out, no ${theme.words.piece.one} here` : letter === 'n' ? 'crossed out' : 'empty';
-  const label = `Row ${row + 1}, column ${col + 1}, ${region.name}, ${state}${asked === 'out' ? ', marked to cross out' : asked === 'fix' ? ', in the wrong place' : asked ? `, the ${theme.words.piece.one} goes here` : ''}`;
+  const state = isPiece(letter) ? theme.words.piece : letter === 'w' ? theme.words.noPiece : letter === 'n' ? w.board.crossed : w.board.empty;
+  const label = [w.board.square(row + 1, col + 1, theme.words.regions[regions[index]], state), asked === 'out' ? w.board.markedOut : asked === 'fix' ? w.board.wrongPlace : asked && theme.words.goesHere].filter(Boolean).join(', ');
   // Without a finger there is nothing to tell two taps from a double tap, so placing has its own key and its own action.
   // Where a hint has just said that a piece goes, that is what a screen reader's double tap does.
   const toggle = () => { if (asked === 'place') onPlace(index); else if (letter === '.' || letter === 'n') onNote([index], letter === '.'); };
@@ -149,8 +151,8 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   const feels = useFeeling(mood, won);
   return (
     <View
-      testID={`cell-${index}`} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: locked }}
-      accessibilityActions={[{ name: 'activate', label: asked === 'place' ? `Place a ${theme.words.piece.one}` : letter === 'n' ? 'Clear' : 'Cross out' }, { name: 'place', label: `Place a ${theme.words.piece.one}` }]} onAccessibilityAction={act} onAccessibilityTap={toggle}
+      testID={`cell-${index}`} accessible accessibilityRole="button" accessibilityLanguage={locale} accessibilityLabel={label} accessibilityState={{ disabled: locked }}
+      accessibilityActions={[{ name: 'activate', label: asked === 'place' ? theme.words.place : letter === 'n' ? w.board.clear : w.board.cross }, { name: 'place', label: theme.words.place }]} onAccessibilityAction={act} onAccessibilityTap={toggle}
       {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >

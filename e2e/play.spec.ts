@@ -1,6 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 import { dailyBoard, levelBoard } from '../src/content/boards';
 import { lesson } from '../src/content/lesson';
+import { de } from '../src/words/de';
+import { en } from '../src/words/en';
+import { es } from '../src/words/es';
+import { fr } from '../src/words/fr';
+import { it } from '../src/words/it';
+import { ja } from '../src/words/ja';
+import { ko } from '../src/words/ko';
+import { nl } from '../src/words/nl';
+import { pt } from '../src/words/pt';
+import { zh } from '../src/words/zh';
 
 const cell = (page: Page, i: number) => page.getByTestId(`cell-${i}`);
 const place = async (page: Page, i: number) => { const b = (await cell(page, i).boundingBox())!; const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]; await page.mouse.dblclick(x, y); };
@@ -272,7 +283,7 @@ test('a contest counts what is left of your lives, and says what another go cost
   await page.getByRole('button', { name: 'Start my 24 hours' }).click();
   await expect(page.getByRole('heading', { name: 'Level 16' })).toBeVisible();
   await finish(page, 16);
-  await expect(page.getByLabel(/times 1: 3 contest points\. 3 so far$/)).toBeVisible();
+  await expect(page.getByLabel(/times 1: 3 contest points\. 3 points so far$/)).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -318,4 +329,111 @@ test('the way on is in sight on the smallest phone, with something new and conte
   await expect(page.getByText('New on your map!', { exact: true })).toBeVisible();
   const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!;
   expect(button.y + button.height).toBeLessThanOrEqual(600);
+});
+
+/** Does the sum that stands before anything a child shouldn't do alone. */
+async function sum(page: Page) {
+  const box = page.getByLabel(/^\d+ times \d+$/);
+  const [a, b] = (await box.getAttribute('aria-label'))!.split(' times ').map(Number);
+  await box.fill(String(a * b));
+}
+
+test('a language stays picked after a reload, and the browser is told of it', async ({ page }) => {
+  await at(page, 25);
+  await page.goto('/settings');
+  await page.getByRole('button', { name: 'Language, English' }).click();
+  await page.getByRole('radio', { name: 'Deutsch' }).click();
+  await expect(page.getByRole('heading', { name: 'Sprache' })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /^Spielen Level 25/ })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+});
+
+test('every player goes into a file behind a sum, and comes back from it on a device with nothing', async ({ page, browser }) => {
+  await at(page, 25);
+  await page.addInitScript(() => { if (!localStorage.getItem('players.v1')) localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: 'Pip', face: 0, frame: 0 }] })); });
+  await page.goto('/keep');
+  await page.getByRole('button', { name: 'Save to a file' }).click();
+  await expect(page.getByRole('button', { name: 'Save to a file' }).last()).toBeDisabled();
+  await sum(page);
+  const saving = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save to a file' }).last().click();
+  const file = await saving;
+  await expect(page.getByText(/^If you saved it, check that the file is where you wanted it/)).toBeVisible();
+  expect(file.suggestedFilename()).toMatch(/^logic-puzzle-\d{4}-\d\d-\d\d\.json$/);
+  const path = (await file.path())!;
+
+  const other = await (await browser.newContext({ baseURL: new URL(page.url()).origin })).newPage();
+  await other.goto('/keep');
+  const load = async (what: { name: string; mimeType: string; buffer: Buffer }) => {
+    const choosing = other.waitForEvent('filechooser');
+    await other.getByRole('button', { name: 'Load a file' }).click();
+    await (await choosing).setFiles(what);
+  };
+  await load({ name: 'letter.json', mimeType: 'application/json', buffer: Buffer.from('{"hello":1}') });
+  await expect(other.getByText(/isn’t a file from this game/)).toBeVisible();
+  await load({ name: 'game.json', mimeType: 'application/json', buffer: readFileSync(path) });
+  await expect(other.getByText(/Pip, level 25/)).toBeVisible();
+  await sum(other);
+  await other.getByRole('button', { name: 'Load it' }).click();
+  await expect(other.getByText('Loaded. Everyone is back where they were.').first()).toBeVisible();
+  await other.goto('/');
+  await expect(other.getByRole('button', { name: /^Play Level 25/ })).toBeVisible();
+  await other.context().close();
+});
+
+test("a finished daily is shared behind a sum, with its time and never where anything goes", async ({ page }) => {
+  await at(page, 12);
+  await page.addInitScript(() => { Object.assign(window, { shared: [] }); Object.defineProperty(navigator, 'share', { value: async (what: unknown) => { (window as unknown as { shared: unknown[] }).shared.push(what); } }); });
+  await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
+  await page.goto('/daily/2027-03-09');
+  await expect(page.getByTestId('board')).toBeVisible();
+  for (const c of dailyBoard('2027-03-09')!.solution) await place(page, c);
+  await page.clock.runFor(4000);
+  await page.getByRole('button', { name: 'Share this result' }).click();
+  await sum(page);
+  const shared = () => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
+  expect(await shared()).toEqual([]);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await expect.poll(shared).toEqual([{ text: expect.stringMatching(/March.* in \d:\d\d/), url: expect.stringMatching(/^https:/) }]);
+  expect(JSON.stringify(await shared())).not.toMatch(/row|column [0-9]|solution/);
+});
+
+/** Every language's own words for the buttons this presses. */
+const spoken = { en, es, fr, de, it, pt, nl, ja, ko, zh };
+for (const [id, w] of Object.entries(spoken)) test(`nothing is cut off or out of reach on a small phone: ${id}`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
+  await page.addInitScript((language) => {
+    if (localStorage.getItem('progress.v1')) return;
+    localStorage.setItem('progress.v1', JSON.stringify({ level: 25, score: 0, streak: 0, bestStreak: 0, days: { '2027-03-02': { seconds: 90, helps: 0 } }, played: ['2027-03-08'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: false, vibration: false, patterns: true, noteAround: false, lessMovement: true, language } }));
+    localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: 'Pip', face: 0, frame: 0, contest: { start: Date.now() - 1000, points: 3, times: 2, levels: 1 }, best: [] }] }));
+  }, id);
+  /** Words wider than their place. One line that a phone would shrink a little is fine. */
+  const fits = async (where: string) => {
+    await page.clock.runFor(1500);
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('div')].filter((e) => {
+      if (e.clientWidth < 3 || e.closest('[aria-hidden="true"]') || ![...e.childNodes].some((n) => n.nodeType === 3)) return false;
+      const { left, right } = e.getBoundingClientRect();
+      return left < -1 || right > innerWidth + 1 || e.scrollWidth > e.clientWidth * (getComputedStyle(e).textOverflow === 'ellipsis' ? 1.15 : 1) + 1;
+    }).map((e) => e.textContent)), where).toEqual([]);
+  };
+  const inSight = async (name: string) => { const b = (await page.getByRole('button', { name }).last().boundingBox())!; expect(b.y + b.height, name).toBeLessThanOrEqual(640); };
+  for (const path of ['/', '/settings', '/language', '/keep', '/about', '/daily', '/me', '/players', '/contest']) {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('lang', new RegExp(`^${id}`));
+    await fits(path);
+  }
+  await page.goto('/');
+  await inSight(w.play);
+  await inSight(w.main.contest);
+  await page.goto('/play/25');
+  await expect(page.getByTestId('board')).toBeVisible();
+  await fits('a board');
+  await inSight(w.hint);
+  const { solution, regions } = levelBoard(25, 8);
+  for (const c of regions.keys().filter((c) => !solution.includes(c)).take(3)) { await place(page, c); await page.clock.runFor(700); }
+  await expect(page.getByRole('button', { name: w.playing.keepGoing }).first()).toBeVisible();
+  await fits('out of lives');
+  await inSight(w.playing.startAgain);
 });

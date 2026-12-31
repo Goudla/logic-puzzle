@@ -8,7 +8,8 @@ import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
 import { Button, IconButton, Lettering, Panel, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
-import { hoursAndMinutes, useNow } from '../../ui/use-now';
+import { useNow } from '../../ui/use-now';
+import { useWords } from '../../words';
 import { CONTEST_FROM, isOn, minutesLeft } from '../contest/contest';
 import { clock } from '../play/clock';
 import { Avatar } from '../players/Avatar';
@@ -31,15 +32,16 @@ export function HomeScreen() {
   const { level, settings, seenRules } = useProgress();
   const player = usePlayers(me);
   const { list } = usePlayers();
+  const { w } = useWords();
   // Whose game this is matters once there are more of them.
-  const name = list.length > 1 || player.name ? nameOf(list, player.id) : '';
+  const name = list.length > 1 || player.name ? nameOf(list, player.id, w) : '';
   const { shown, things, deeds } = usePrizes();
   const now = useNow();
   const inContest = !!player.contest && isOn(player.contest, now);
   const fresh = shown.some((p) => p.fresh);
   const { done, left } = useWeek();
   // After the last gift a full week is its own reward.
-  const gift = left ? `${left} ${left === 1 ? 'day' : 'days'} to a ${giftOf(deeds.weeks) ? 'gift' : 'full week'}` : 'Your week is full!';
+  const gift = left ? (giftOf(deeds.weeks) ? w.main.toGift(left) : w.main.toWeek(left)) : w.main.weekFull;
   const hard = levelIsHard(level);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
@@ -54,23 +56,23 @@ export function HomeScreen() {
     <Screen colour={colours.stage} behind={free.height > 0 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {level > ME_FROM || list.length > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${name || 'You'}${fresh ? ', something new' : ''}`} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
+          <Pressable accessibilityRole="button" accessibilityLabel={[name || w.main.you, fresh && w.main.somethingNew].filter(Boolean).join(', ')} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
             <Avatar face={player.face} frame={player.frame} size={56} />
-            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>New</Words></View></View>}
+            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>{w.fresh}</Words></View></View>}
           </Pressable>
         ) : <View style={{ width: 48 }} />}
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
-          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${done} of ${WEEK} days done. ${gift}`} />}
+          {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${w.main.weekDone(done, WEEK)} ${gift}`} />}
           {/* The path and the face have already said this to a screen reader. */}
           {(level > WEEK_FROM || !!name) && <View aria-hidden><Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words></View>}
         </View>
-        <IconButton icon="settings" label="Settings" own onPress={() => go('/settings')} />
+        <IconButton icon="settings" label={w.settings} own onPress={() => go('/settings')} />
       </View>
       {/* A short phone gives the space to the map. */}
       <Lettering size={height < 680 ? 42 : 56}>{words.title}</Lettering>
       <Pressable accessible={false} onPress={() => setPoked(true)} onLayout={({ nativeEvent: { layout } }) => setFree({ top: layout.y, height: layout.height })} style={{ flex: 1 }} />
       <Panel style={{ gap: 12 }}>
-        <Button big label="Play" tag={hard ? 'Hard' : undefined} about={inContest ? `Level ${level}, for your contest` : `Level ${level}`} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
+        <Button big label={w.play} tag={hard ? w.hard : undefined} about={inContest ? w.main.forContest(level) : w.level(level)} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
         <Extras level={level} />
       </Panel>
     </Screen>
@@ -79,15 +81,17 @@ export function HomeScreen() {
 
 /** The daily, and beside it the contest once that has opened. */
 function Extras({ level }: { level: number }) {
+  const { w } = useWords();
   const now = useNow();
   const done = useProgress((p) => p.days[today(new Date(now))]);
   const { contest, over } = usePlayers(me);
   const [open, both] = [level > DAILY_FROM, level > CONTEST_FROM];
   const on = contest && isOn(contest, now) ? contest : null;
+  const time = on ? minutesLeft(on, now) : 0;
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
-      <Button big quiet off={!open} icon={open ? undefined : 'lock'} label="Daily" about={!open ? `Opens after level ${DAILY_FROM}` : done ? `Done in ${clock(done.seconds)}` : 'A new one today'} onPress={() => go('/daily')} style={{ flex: 1 }} />
-      {both && <Button big quiet label="Contest" about={(contest && !on) || over !== null ? 'Time’s up!' : on ? `${hoursAndMinutes(minutesLeft(on, now))} left` : '24 hours'} onPress={() => go('/contest')} style={{ flex: 1 }} />}
+      <Button big quiet off={!open} icon={open ? undefined : 'lock'} label={w.main.daily} about={!open ? w.main.dailyFrom(DAILY_FROM) : done ? w.main.dailyDone(clock(done.seconds)) : w.main.dailyNew} onPress={() => go('/daily')} style={{ flex: 1 }} />
+      {both && <Button big quiet label={w.main.contest} about={(contest && !on) || over !== null ? w.main.timeUp : on ? w.left(w.hours(Math.floor(time / 60), time % 60)) : w.main.contestIdle} onPress={() => go('/contest')} style={{ flex: 1 }} />}
     </View>
   );
 }

@@ -1,13 +1,18 @@
+import type { ComponentType } from 'react';
 import { type Prize, prizes } from '../../content/prizes';
-import { type Drawn, type Theme, useTheme } from '../../theme';
+import { type Theme, useTheme } from '../../theme';
 import { me, usePlayers } from '../players/store';
 import { deedsOf, useProgress } from '../progress';
 import { idOf, isEarned } from './earned';
 
-export type Shown = Prize & Drawn & { readonly id: string; readonly got: boolean; readonly fresh: boolean };
+type Named = { readonly name: string; readonly Draw: ComponentType<{ size: number }> };
+export type Shown = Prize & Named & { readonly id: string; readonly got: boolean; readonly fresh: boolean };
 
-/** How a theme draws a prize. A look may have fewer drawings than there are prizes, and then those are left out. */
-export const drawnAs = ({ prizes: all }: Theme, { kind, n }: Pick<Prize, 'kind' | 'n'>): Drawn | undefined => all[`${kind}s`][n];
+/** How a theme draws a prize, and what it calls it. A look may have fewer drawings than there are prizes, and then those are left out. */
+export function drawnAs({ prizes: all, words }: Theme, { kind, n }: Pick<Prize, 'kind' | 'n'>): Named | undefined {
+  const drawn = all[`${kind}s`][n];
+  return drawn && { name: words.prizes[`${kind}s`][n], Draw: drawn.Draw };
+}
 
 /** Everything there is to earn in this look, and what the player already has. */
 export function usePrizes() {

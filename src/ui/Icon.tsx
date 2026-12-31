@@ -17,6 +17,8 @@ const paths = {
   players: 'M9 11A3.5 3.5 0 1 0 8.99 11M3 20C3 16 5.5 14 9 14S15 16 15 20M16 4.5A3.5 3.5 0 0 1 16 11M18 14.5C20 15.5 21 17.5 21 20',
   pencil: 'M5 19L6 15L16 5L19 8L9 18ZM14 7L17 10',
   add: 'M12 5V19M5 12H19',
+  language: 'M12 3A9 9 0 1 0 12.01 3M3 12H21M12 3C8.5 7 8.5 17 12 21M12 3C15.5 7 15.5 17 12 21',
+  share: 'M12 15V3M8 7L12 3L16 7M7 11H5V21H19V11H17',
   tick: 'M5 13L10 18L19 7',
 } as const;
 export type IconName = keyof typeof paths;

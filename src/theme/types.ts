@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { TextStyle } from 'react-native';
+import type { Language } from '../words';
 import type { GroundProps } from './ground';
 
 /**
@@ -44,7 +45,8 @@ export type Theme = {
     /** Fill of the big lettering, which then gets an outline in the ink's colour. */
     readonly lettering?: string;
   };
-  readonly type: { readonly title: TextStyle; readonly body: TextStyle; readonly number: TextStyle };
+  /** `name` is for the game's own name, which stays the same in every language. */
+  readonly type: { readonly title: TextStyle; readonly body: TextStyle; readonly number: TextStyle; readonly name: TextStyle };
   /** The piece on the board. Has to read at 34 points. */
   readonly Piece: ComponentType<{ mood: PieceMood; size: number; still?: boolean }>;
   /** The character at large size, on the home and finish screens. */
@@ -67,7 +69,8 @@ export type Theme = {
 
 /** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */
 export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean; /** The things a player has earned, by number. */ readonly things?: readonly number[] };
-export type Drawn = { readonly name: string; readonly Draw: ComponentType<{ size: number }> };
+/** `id` is for the code. What it is called is in the theme's words. */
+export type Drawn = { readonly id: string; readonly Draw: ComponentType<{ size: number }> };
 
 export type PieceMood = 'calm' | 'happy' | 'wrong';
 export type Mood = PieceMood | 'sad' | 'asleep';
@@ -105,25 +108,50 @@ export type Colours = {
   readonly wrong: string;
 };
 
+/** `name` is for the theme itself. What a player reads or hears is in its words. */
 export type RegionStyle = { readonly name: string; readonly fill: string };
 
 /** How a board went. `again` took another go, `hard` was a hard board, `alone` had no help and no mistakes, `clean` no mistakes, and `slipped` one or more. */
 export type Ending = 'again' | 'hard' | 'alone' | 'clean' | 'slipped';
 
+/** A row, a column or a region, counted from nought. */
+export type Unit = { readonly kind: 'row' | 'column' | 'region'; readonly index: number };
+type Step = 'land' | 'region' | 'row' | 'column' | 'touch' | 'left' | 'drag' | 'rest' | 'fresh';
+
+/**
+ * Every sentence that names the character, the regions or the lives, whole and in one language.
+ * Whole, because no two languages bend their words the same way. The rest is in `src/words`.
+ */
 export type Words = {
   readonly app: string;
   /** The same, broken into lines for the home screen. */
   readonly title: string;
-  readonly tagline: string;
-  readonly piece: { readonly one: string; readonly many: string; readonly One: string };
-  readonly region: { readonly one: string; readonly One: string; readonly many: string };
   /** The three rules as one sentence: row and column, region, and none touching. */
   readonly needs: { readonly title: string; readonly rules: readonly [string, string, string] };
+  /** In the order of the theme's regions. */
+  readonly regions: readonly string[];
+  /** `2 of 5 lands`, over the key. */
+  readonly regionsDone: (n: number, all: number) => string;
+
+  /** What a square holds, for a screen reader. */
+  readonly piece: string;
+  readonly noPiece: string;
+  readonly goesHere: string;
+  readonly place: string;
+  readonly placeIt: string;
+  readonly placed: string;
+  readonly placedAt: (where: string) => string;
+
+  /** A wrong try: said large, and said aloud. */
+  readonly regionTaken: string;
+  readonly broken: Readonly<Record<'row' | 'column' | 'region' | 'touch', string>>;
   readonly wrong: string;
-  /** What one life is called. */
-  readonly life: string;
-  readonly lives: string;
-  readonly outOfLives: { readonly title: string; readonly body: string };
+  readonly undoIt: string;
+  readonly how: string;
+  /** The same for a screen reader, where a double tap is one press. */
+  readonly howSpoken: string;
+
+  readonly outOfLives: { readonly title: string; readonly body: string; readonly contest: (now: number, was: number) => string };
   readonly lastLife: { readonly title: string; readonly body: string };
   /** For crossing out all that one piece blocks, and all that every piece blocks. */
   readonly tidy: { readonly one: string; readonly all: string };
@@ -131,8 +159,55 @@ export type Words = {
   readonly party: string;
   /** Said on the way into a hard board. */
   readonly hard: { readonly title: string; readonly body: string };
-  /** The large words when a board is done, by how it went. */
-  readonly won: Readonly<Record<Ending, readonly string[]>>;
   /** Said now and then, for a run of right pieces. */
   readonly praise: readonly string[];
+  /** The large words when a board is done, by how it went, and one true thing about it. */
+  readonly won: Readonly<Record<Ending, readonly string[]>>;
+  readonly truths: { readonly again: string; readonly hard: string; readonly hardClean: string; readonly hardAlone: string; readonly alone: string; readonly clean: string; readonly slippedAlone: string; readonly slipped: (n: number) => string };
+
+  /** What a hint says. Short enough for an 8 year old, and it always names the place. */
+  readonly hints: {
+    readonly unit: (u: Unit) => string;
+    readonly blocks: string;
+    /** A region of one square, and the last square left in any of them. */
+    readonly only: (u: Unit) => string;
+    readonly last: (u: Unit) => string;
+    readonly inside: (inner: Unit, outer: Unit) => string;
+    readonly either: (u: Unit, blocked: number) => string;
+    readonly fill: (these: readonly Unit[], those: readonly Unit[]) => string;
+    readonly empties: (u: Unit) => string;
+  };
+
+  readonly lesson: {
+    readonly steps: Readonly<Record<Step, string>>;
+    /** For a screen reader, where a step has to be done another way. */
+    readonly spoken: Readonly<Partial<Record<Step, string>>>;
+    readonly done: Readonly<Record<Step, string>>;
+    readonly over: string;
+    readonly cramped: Readonly<Record<Unit['kind'], string>>;
+  };
+
+  readonly contest: {
+    readonly win: string;
+    readonly grows: string;
+    readonly growsSpoken: (most: number) => string;
+    readonly sum: string;
+    readonly next: (points: number) => string;
+    readonly nextSpoken: (points: number, most: number) => string;
+    readonly earned: (lives: number, times: number, points: number) => string;
+  };
+
+  /** Where its pictures, sounds and letters come from, a sentence or two each. */
+  readonly credits: readonly string[];
+  /** The switch for the character's voice. */
+  readonly noises: string;
+  /** Something to earn for `n` right pieces in a row. */
+  readonly run: (n: number) => string;
+  /** In the order of the theme's prizes. */
+  readonly prizes: { readonly faces: readonly string[]; readonly frames: readonly string[]; readonly things: readonly string[] };
+  /** What someone sends to a friend. It never says where a piece goes. */
+  readonly share: { readonly daily: (date: string, time: string, flawless: boolean) => string; readonly friend: string };
 };
+
+/** What a theme's folder holds: a theme with its words in English, and in as many more languages as it likes. */
+export type Look = Omit<Theme, 'words'> & { readonly words: { readonly en: Words } & Partial<Readonly<Record<Language, Words>>> };

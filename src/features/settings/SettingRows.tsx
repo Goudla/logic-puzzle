@@ -1,31 +1,33 @@
 import { Pressable, View } from 'react-native';
 import { go } from '../../lib/go';
 import { askForMusic } from '../../lib/music';
-import { type Theme, useTheme } from '../../theme';
-import { Icon } from '../../ui/Icon';
+import { type Words as Themed, useTheme } from '../../theme';
+import { Icon, type IconName } from '../../ui/Icon';
 import { Words } from '../../ui/kit';
+import { type Sentences, useWords } from '../../words';
 import { type Settings, useProgress } from '../progress';
 
-const rowsFor = ({ piece }: Theme['words']): readonly (readonly [keyof Settings, string, string])[] => [
-  ['music', 'Music', ''],
-  ['sound', 'Sound effects', ''],
-  ['voice', `${piece.One} noises`, ''],
-  ['vibration', 'Vibration', ''],
-  ['patterns', 'Patterns on colours', 'Helps when colours look alike.'],
-  ['noteAround', 'Cross out for me', 'Fills in the blocked squares.'],
-  ['lessMovement', 'Less movement', ''],
-  ['slowTaps', 'Slower double taps', 'More time for the second tap.'],
+const rowsFor = ({ noises }: Themed, { options: o }: Sentences): readonly (readonly [Exclude<keyof Settings, 'language'>, string, string])[] => [
+  ['music', o.music, ''],
+  ['sound', o.sound, ''],
+  ['voice', noises, ''],
+  ['vibration', o.vibration, ''],
+  ['patterns', o.patterns, o.patternsAbout],
+  ['noteAround', o.noteAround, o.noteAroundAbout],
+  ['lessMovement', o.lessMovement, ''],
+  ['slowTaps', o.slowTaps, o.slowTapsAbout],
 ];
 
 /** The switches, the same over a board as from home. */
 export function SettingRows({ leave }: { /** Before the lesson opens over the board. */ leave?(): void }) {
   const { colours, words, music, voice } = useTheme();
+  const { w } = useWords();
   const { settings, change } = useProgress();
   // A look without music has no switch for it.
-  const rows = rowsFor(words).filter(([key]) => (key === 'music' ? music.length : key === 'voice' ? Object.keys(voice).length : true));
+  const rows = rowsFor(words, w).filter(([key]) => (key === 'music' ? music.length : key === 'voice' ? Object.keys(voice).length : true));
   return (
     <View>
-      <Way label="How to play" open={() => { leave?.(); go('/learn?again=1'); }} />
+      <Way label={w.learn.title} open={() => { leave?.(); go('/learn?again=1'); }} />
       {rows.map(([key, name, about]) => (
         <Pressable key={key} accessibilityRole="switch" accessibilityLabel={about ? `${name}. ${about}` : name} aria-checked={settings[key]} onPress={() => { if (key === 'music') askForMusic(); change({ [key]: !settings[key] }); }}
           style={{ minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
@@ -38,11 +40,13 @@ export function SettingRows({ leave }: { /** Before the lesson opens over the bo
 }
 
 /** A row that leads to another screen. */
-export function Way({ label, open }: { label: string; open(): void }) {
+export function Way({ label, now, open, icon }: { label: string; /** Where someone may not be able to read the words. */ icon?: IconName; /** What it is set to. */ now?: string; open(): void }) {
   const { colours } = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={open} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={now ? `${label}, ${now}` : label} onPress={open} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
+      {icon && <View style={{ flexShrink: 0 }}><Icon name={icon} size={26} colour={colours.ink} /></View>}
       <Words style={{ flex: 1 }}>{label}</Words>
+      {now && <Words colour={colours.quiet} style={{ flexShrink: 1, textAlign: 'right' }}>{now}</Words>}
       <View style={{ width: 54, alignItems: 'center' }}><Icon name="next" size={24} colour={colours.ink} /></View>
     </Pressable>
   );
