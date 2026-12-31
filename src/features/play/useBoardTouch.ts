@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import { colOf, rowOf } from '../../engine/board';
-import { cellAt } from './outline';
+import { cellAt } from './cell-at';
 
 export type Spot = { readonly x: number; readonly y: number };
 export type Drag = { readonly cells: readonly number[]; readonly on: boolean };

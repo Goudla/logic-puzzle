@@ -13,20 +13,18 @@ export type Theme = {
   /** Ten, because the largest board has ten regions. Never two that look alike without colour. */
   readonly regions: readonly RegionStyle[];
   readonly board: {
-    /** Corner of the whole board. */
+    /** Corner of the tray under the board, if it has one. */
     readonly corner: number;
-    /** `lines` rules regions off with a line. `blobs` makes each region one rounded shape on a tray. */
-    readonly style: 'lines' | 'blobs';
-    /** Width of the line, or of the gap between shapes. */
-    readonly edge: number;
-    /** Corner of a region, for blobs. */
+    /** Space between two squares. The same everywhere. */
+    readonly gap: number;
+    /** Corner of a square, as a share of its width. */
     readonly round: number;
   };
   readonly type: { readonly title: TextStyle; readonly body: TextStyle; readonly number: TextStyle };
   /** The piece on the board. Has to read at 34 points. */
-  readonly Piece: ComponentType<{ mood: PieceMood; size: number }>;
+  readonly Piece: ComponentType<{ mood: PieceMood; size: number; still?: boolean }>;
   /** The character at large size, on the home and finish screens. */
-  readonly Hero: ComponentType<{ mood: Mood; size: number }>;
+  readonly Hero: ComponentType<{ mood: Mood; size: number; still?: boolean }>;
   readonly sounds: Partial<Record<Moment, number>>;
   /** What a life looks like, as a filled path on a 24 by 24 grid. */
   readonly life: string;
@@ -47,8 +45,9 @@ export type Colours = {
   /** The home and celebration backdrop, and what is written on it. */
   readonly stage: string;
   readonly onStage: string;
-  /** What the board sits in, and the crosses on it. */
+  /** What the board sits in, and the edges and shades on it. */
   readonly tray: string;
+  /** A cross: light, with an edge in the tray's colour so it shows on every square. */
   readonly cross: string;
   readonly life: string;
   /** The one thing to press next, and what is written on it. */
@@ -64,6 +63,8 @@ export type Pattern = 'plain' | 'dots' | 'slant' | 'back' | 'rings' | 'waves' | 
 
 export type Words = {
   readonly app: string;
+  /** The same, broken into lines for the home screen. */
+  readonly title: string;
   readonly tagline: string;
   readonly piece: { readonly one: string; readonly many: string; readonly One: string };
   readonly region: { readonly one: string; readonly many: string };
@@ -72,4 +73,6 @@ export type Words = {
   readonly life: string;
   readonly outOfLives: { readonly title: string; readonly body: string };
   readonly won: readonly string[];
+  /** Said now and then, for a run of right pieces. */
+  readonly praise: readonly string[];
 };

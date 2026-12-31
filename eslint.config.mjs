@@ -1,4 +1,5 @@
 import importPlugin from 'eslint-plugin-import';
+import hooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 /** Code flows one way: engine, content, theme and ui, features, then the routes in app. */
@@ -7,9 +8,10 @@ export default tseslint.config(
   { ignores: ['dist', 'node_modules', '.expo', 'expo-env.d.ts', 'test-results', 'playwright-report'] },
   ...tseslint.configs.recommended,
   {
-    plugins: { import: importPlugin },
+    plugins: { import: importPlugin, 'react-hooks': hooks },
     settings: { 'import/resolver': { typescript: true } },
     rules: {
+      'react-hooks/rules-of-hooks': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'import/no-restricted-paths': ['error', { zones: [
         zone('./src/engine', ['./src/app', './src/features', './src/ui', './src/theme', './src/content', './src/lib'], 'The puzzle knows nothing about the screens or the look.'),

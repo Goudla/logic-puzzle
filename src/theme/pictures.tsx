@@ -1,17 +1,33 @@
 import { Image } from 'expo-image';
-import type { ComponentType } from 'react';
+import type { FunctionComponent } from 'react';
 import { View } from 'react-native';
+import { type Look, useLook } from './alive';
+import type { Mood } from './types';
+
+/** The pictures on a sheet of heads, six to a row. Every sheet uses this order. */
+const ORDER = ['calm', 'happy', 'wrong', 'sad', 'asleep', 'lookLeft', 'left1', 'left2', 'left3', 'lookRight', 'right1', 'right2', 'right3', 'up', 'down', 'no1', 'no2', 'happyUp'] as const;
+const [COLUMNS, ROWS] = [6, 3];
+type Picture = (typeof ORDER)[number];
+
+const pictureOf = (mood: Mood, look: Look): Picture => {
+  if (look === 'shut') return 'asleep';
+  if (mood !== 'calm') return mood === 'happy' && look === 'up' ? 'happyUp' : mood;
+  return look === 'front' ? 'calm' : look;
+};
 
 /**
- * A character made of ready pictures, one for each mood. All moods stay mounted and only one shows,
- * so a change of mood never flickers while a picture loads.
+ * A character's head from one sheet of ready pictures, slid about under a window. A new look moves one view,
+ * so a board of ten stays light. `fills` is how much of a picture's width the head takes up.
  */
-export function fromPictures<M extends string>(pictures: Readonly<Record<M, number>>): ComponentType<{ mood: M; size: number }> {
-  const moods = Object.keys(pictures) as M[];
-  return function Character({ mood, size }) {
+export function fromSheet({ small, large, fills }: { small: number; large: number; fills: number }): FunctionComponent<{ mood: Mood; size: number; still?: boolean }> {
+  return function Head({ mood, size, still = false }) {
+    const i = ORDER.indexOf(pictureOf(mood, useLook(still || mood === 'wrong' || mood === 'sad' || mood === 'asleep')));
+    const w = size / fills;
     return (
       <View aria-hidden style={{ width: size, height: size }}>
-        {moods.map((m) => <Image key={m} source={pictures[m]} contentFit="contain" transition={0} style={{ position: 'absolute', width: size, height: size, opacity: m === mood ? 1 : 0 }} />)}
+        <View style={{ position: 'absolute', left: (size - w) / 2, top: (size - w) / 2, width: w, height: w, overflow: 'hidden' }}>
+          <Image source={size > 100 ? large : small} transition={0} style={{ position: 'absolute', left: -(i % COLUMNS) * w, top: -Math.floor(i / COLUMNS) * w, width: w * COLUMNS, height: w * ROWS }} />
+        </View>
       </View>
     );
   };

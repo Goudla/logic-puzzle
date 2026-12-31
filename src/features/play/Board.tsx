@@ -2,18 +2,16 @@ import { type ReactNode, memo, useEffect, useState } from 'react';
 import { type AccessibilityActionEvent, Platform, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, ReduceMotion, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
 import { patternPaths } from '../../theme/patterns';
 import { motion } from '../../ui/motion';
-import { regionBlobs } from './blobs';
-import { regionLines } from './outline';
 import { type Spot, useBoardTouch } from './useBoardTouch';
 
-/** `lit` stays bright, `look` gets a ring, `out` is about to be crossed out. */
-export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[] };
+/** `lit` stays bright, `look` gets a ring, `gone` can't be used any more, `out` is about to be crossed out and `place` to get a piece. */
+export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number };
 
 type Props = {
   readonly board: BoardShape;
@@ -44,12 +42,12 @@ export function Board({ board, cells, width, event, pointer, patterns, still, wo
     <GestureDetector gesture={gesture}>
       <View testID="board" style={{ width, height: width }} accessibilityRole="none">
         <Ground board={board} width={width} theme={theme} patterns={patterns} />
-        {pointer && <Pointing pointer={pointer} size={board.size} width={width} theme={theme} />}
-        {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} colour={theme.colours.tray} />}
+        {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={moodOf(i, cells, event, won)} still={still}
             just={'cells' in event && event.cells.includes(i)} onTap={onTap} onPlace={onPlace} locked={locked} won={won} />
         ))}
+        {pointer && <Pointing pointer={pointer} size={board.size} width={width} theme={theme} />}
       </View>
     </GestureDetector>
   );
@@ -58,59 +56,50 @@ export function Board({ board, cells, width, event, pointer, patterns, still, wo
 const moodOf = (i: number, cells: string, event: GameEvent, won: boolean): PieceMood =>
   won || (event.kind === 'right' && event.cells.includes(i)) ? 'happy' : cells[i] === 'w' ? 'wrong' : 'calm';
 
-/** Everything that stays the same for a whole board, drawn once. */
+/** Everything that stays the same for a whole board, drawn once: one rounded square for each cell, in its region's colour. */
 const Ground = memo(function Ground({ board, width, theme, patterns }: { board: BoardShape; width: number; theme: Theme; patterns: boolean }) {
   const { size, regions } = board;
   const cell = width / size;
-  const { colours, board: look } = theme;
-  const { corner, edge, style, round } = look;
-  const blobs = style === 'blobs';
-  // Lines between two cells of the same region. Between regions there is already a line or a gap.
-  const trim = blobs ? edge * 1.6 : 0;
-  const inside = regions.map((r, i) => {
-    const [x, y] = [colOf(size, i) * cell, rowOf(size, i) * cell];
-    const right = colOf(size, i) < size - 1 && regions[i + 1] === r ? `M${x + cell} ${y + trim}V${y + cell - trim}` : '';
-    return right + (rowOf(size, i) < size - 1 && regions[i + size] === r ? `M${x + trim} ${y + cell}H${x + cell - trim}` : '');
-  }).join('');
+  const { gap, round } = theme.board;
+  const side = cell - gap;
   return (
-    <Svg width={width} height={width} style={{ position: 'absolute', overflow: 'hidden', borderRadius: blobs ? 0 : corner }}>
-      {blobs
-        ? regionBlobs(board, cell, edge, Math.min(round, cell * 0.3)).map((d, r) => <Path key={r} d={d} fill={theme.regions[r].fill} />)
-        : regions.map((r, i) => <Rect key={i} x={colOf(size, i) * cell} y={rowOf(size, i) * cell} width={cell + 0.5} height={cell + 0.5} fill={theme.regions[r].fill} />)}
+    <Svg width={width} height={width} style={{ position: 'absolute' }}>
+      {regions.map((r, i) => <Rect key={i} x={colOf(size, i) * cell + gap / 2} y={rowOf(size, i) * cell + gap / 2} width={side} height={side} rx={side * round} fill={theme.regions[r].fill} />)}
       {patterns && regions.map((r, i) => {
         const { pattern, ink } = theme.regions[r];
-        return <Path key={`p${i}`} d={patternPaths[pattern]} transform={`translate(${colOf(size, i) * cell} ${rowOf(size, i) * cell}) scale(${cell / 40})`} stroke={ink} strokeOpacity={0.17} strokeWidth={pattern === 'dots' ? 4 : 1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
+        return <Path key={`p${i}`} d={patternPaths[pattern]} transform={`translate(${colOf(size, i) * cell + gap / 2 + side * 0.06} ${rowOf(size, i) * cell + gap / 2 + side * 0.06}) scale(${(side * 0.88) / 40})`} stroke={ink} strokeOpacity={0.17} strokeWidth={pattern === 'dots' ? 4 : 1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />;
       })}
-      <Path d={inside} stroke={colours.tray} strokeOpacity={0.24} strokeWidth={1.2} strokeLinecap="round" />
-      {!blobs && <Path d={regionLines(board, cell)} stroke={colours.tray} strokeWidth={edge} strokeLinecap="round" strokeLinejoin="round" fill="none" />}
-      {!blobs && <Rect x={edge / 2} y={edge / 2} width={width - edge} height={width - edge} rx={Math.max(0, corner - edge / 2)} stroke={colours.tray} strokeWidth={edge} fill="none" />}
     </Svg>
   );
 });
 
 /** The square under the finger answers at once, before it is known whether this is a tap or a drag. */
-const Pressed = ({ index, size, cell, colour }: { index: number; size: number; cell: number; colour: string }) => (
-  <View pointerEvents="none" testID="pressed" style={{ position: 'absolute', left: colOf(size, index) * cell + 4, top: rowOf(size, index) * cell + 4, width: cell - 8, height: cell - 8, borderRadius: cell * 0.22, backgroundColor: colour, opacity: 0.16 }} />
-);
+const Pressed = ({ index, size, cell, theme }: { index: number; size: number; cell: number; theme: Theme }) => {
+  const { gap, round } = theme.board;
+  return <View pointerEvents="none" testID="pressed" style={{ position: 'absolute', left: colOf(size, index) * cell + gap / 2, top: rowOf(size, index) * cell + gap / 2, width: cell - gap, height: cell - gap, borderRadius: (cell - gap) * round, backgroundColor: theme.colours.tray, opacity: 0.2 }} />;
+};
 
-/** A hint turns the lights down on everything it isn't about. */
+/** A hint turns the lights down on everything it isn't about, and shows in place what it would add. */
 function Pointing({ pointer, size, width, theme }: { pointer: Pointer; size: number; width: number; theme: Theme }) {
   const cell = width / size;
-  const { colours } = theme;
+  const { colours, Piece, board: { gap, round } } = theme;
+  const side = cell - gap;
+  const at = (i: number) => ({ x: colOf(size, i) * cell + gap / 2, y: rowOf(size, i) * cell + gap / 2 });
   const all = Array.from({ length: size * size }, (_, i) => i);
-  const box = (i: number, by: number) => ({ x: colOf(size, i) * cell + by, y: rowOf(size, i) * cell + by, width: cell - by * 2, height: cell - by * 2 });
+  const ring = (i: number, inside: number) => ({ x: at(i).x + inside, y: at(i).y + inside, width: side - inside * 2, height: side - inside * 2, rx: side * round, fill: 'none' });
   return (
-    <Svg width={width} height={width} style={{ position: 'absolute', overflow: 'hidden', borderRadius: theme.board.corner - 4 }} pointerEvents="none">
-      {all.filter((i) => !pointer.lit.includes(i)).map((i) => <Rect key={`d${i}`} {...box(i, 0)} fill={colours.tray} fillOpacity={0.55} />)}
-      {pointer.out.map((i) => (
-        <G key={`o${i}`}>
-          <Rect {...box(i, 3.5)} rx={cell * 0.18} fill="none" stroke={colours.tray} strokeWidth={2.2} strokeDasharray="4 4" />
-          <Path d="M-1 -1L1 1M1 -1L-1 1" transform={`translate(${(colOf(size, i) + 0.5) * cell} ${(rowOf(size, i) + 0.5) * cell}) scale(${cell * 0.12})`} stroke={colours.tray} strokeOpacity={0.55} strokeWidth={0.55} strokeLinecap="round" />
-        </G>
-      ))}
-      {pointer.look.map((i) => <Rect key={`l${i}`} {...box(i, 2.5)} rx={cell * 0.2} fill="none" stroke={colours.tray} strokeWidth={5.5} />)}
-      {pointer.look.map((i) => <Rect key={`m${i}`} {...box(i, 2.5)} rx={cell * 0.2} fill="none" stroke={colours.point} strokeWidth={3} />)}
-    </Svg>
+    <View pointerEvents="none" style={{ position: 'absolute', width, height: width }}>
+      <Svg width={width} height={width}>
+        {/* Bright squares first, so that the marks they had show again above the dimmed ones. */}
+        {all.filter((i) => !pointer.lit.includes(i)).map((i) => <Rect key={`d${i}`} {...at(i)} width={side} height={side} rx={side * round} fill={colours.tray} fillOpacity={0.62} />)}
+        {pointer.look.map((i) => <Rect key={`l${i}`} {...ring(i, 1.5)} stroke={colours.tray} strokeWidth={6} />)}
+        {pointer.look.map((i) => <Rect key={`m${i}`} {...ring(i, 1.5)} stroke={colours.point} strokeWidth={3} />)}
+        {pointer.out.map((i) => <Rect key={`o${i}`} {...ring(i, 2)} stroke={colours.tray} strokeWidth={2.4} strokeDasharray="5 4" />)}
+      </Svg>
+      {pointer.out.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.8 }}><Cross size={side * 0.62} theme={theme} /></View>)}
+      {pointer.gone.map((i) => <View key={i} style={{ position: 'absolute', left: at(i).x, top: at(i).y, width: side, height: side, borderRadius: side * round, backgroundColor: colours.tray, alignItems: 'center', justifyContent: 'center', opacity: 0.42 }}><Cross size={side * 0.5} theme={theme} /></View>)}
+      {pointer.place !== undefined && <View testID="shown" style={{ position: 'absolute', left: at(pointer.place).x, top: at(pointer.place).y, width: side, height: side, alignItems: 'center', justifyContent: 'center', opacity: 0.72 }}><Piece mood="calm" size={side * 0.94} still /></View>}
+    </View>
   );
 }
 
@@ -137,20 +126,24 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
       {letter === 'n' && (
-        <Animated.View entering={arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.4} colour={theme.colours.cross} /></Animated.View>
+        <Animated.View entering={arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.6} theme={theme} /></Animated.View>
       )}
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
-        <Animated.View entering={arriving} exiting={leaving} pointerEvents="none">
-          <Hop on={won && !still} order={row + col}><Piece mood={mood} size={cell * 0.94} /></Hop>
+        <Animated.View entering={just ? undefined : arriving} exiting={leaving} pointerEvents="none">
+          <Hop on={won && !still} order={row + col}><Land on={just && !still}><Piece mood={mood} size={cell * 0.94} still={still} /></Land></Hop>
         </Animated.View>
       )}
     </View>
   );
 });
 
-const Cross = ({ size, colour }: { size: number; colour: string }) => (
-  <Svg width={size} height={size} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colour} strokeWidth={3.6} strokeLinecap="round" /></Svg>
+/** Large and light, with a dark edge so it stands out on white as well as on blue. */
+const Cross = ({ size, theme: { colours } }: { size: number; theme: Theme }) => (
+  <Svg width={size} height={size} viewBox="0 0 20 20">
+    <Path d="M4 4L16 16M16 4L4 16" stroke={colours.tray} strokeOpacity={0.9} strokeWidth={6.2} strokeLinecap="round" />
+    <Path d="M4 4L16 16M16 4L4 16" stroke={colours.cross} strokeWidth={3} strokeLinecap="round" />
+  </Svg>
 );
 
 /** The piece shows its face for a moment, shakes its head, and leaves a cross that stays. */
@@ -170,12 +163,24 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
     <Animated.View pointerEvents="none" style={moving}>
       {face
         ? <Piece mood="wrong" size={size * 0.94} />
-        : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.onAction, alignItems: 'center', justifyContent: 'center' }}><Cross size={size * 0.44} colour={colours.wrong} /></View>}
+        : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.onAction, alignItems: 'center', justifyContent: 'center' }}><Svg width={size * 0.44} height={size * 0.44} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colours.wrong} strokeWidth={3.8} strokeLinecap="round" /></Svg></View>}
     </Animated.View>
   );
 }
 
-const { hop } = motion;
+const { hop, drop } = motion;
+
+/** A placed piece falls the last little way and gives when it lands, so it has weight. */
+function Land({ on, children }: { on: boolean; children: ReactNode }) {
+  const [up, give] = [useSharedValue(on ? 1 : 0), useSharedValue(0)];
+  useEffect(() => {
+    if (!on) return;
+    up.value = withTiming(0, { duration: drop.fall, easing: Easing.in(Easing.quad) });
+    give.value = withSequence(withTiming(-0.12, { duration: drop.fall }), withTiming(0.22, { duration: drop.squash }), withTiming(-0.1, { duration: drop.back }), withTiming(0.05, { duration: drop.back }), withTiming(0, { duration: drop.back }));
+  }, [on, up, give]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -26 }, { scaleX: 1 + give.value }, { scaleY: 1 - give.value }] }));
+  return <Animated.View style={[{ transformOrigin: '50% 95%' }, style]}>{children}</Animated.View>;
+}
 
 /** One after another, every piece jumps when the board is done. */
 function Hop({ on, order, children }: { on: boolean; order: number; children: ReactNode }) {
