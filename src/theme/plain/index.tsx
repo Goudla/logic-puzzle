@@ -1,4 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
+import { alone } from '../scene';
+import { pattern, squares } from '../squares';
 import type { Mood, Theme } from '../types';
 import note from './sounds/note.wav';
 import clear from './sounds/clear.wav';
@@ -26,6 +28,9 @@ function Counter({ mood, size }: { mood: Mood; size: number }) {
 const fills = [['blue', '#a9c8ea'], ['yellow', '#f3dd8c'], ['green', '#b4d8a8'], ['pink', '#f0b9c4'], ['grey', '#cbcfd6'], ['orange', '#f3bd8b'], ['purple', '#c9b8e6'], ['teal', '#9fd6d0'], ['brown', '#d3bba4'], ['white', '#f4f1ea']] as const;
 const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'waves', 'squares', 'chevrons'] as const;
 
+const regions = fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] }));
+const board = { corner: 6, gap: 2, round: 0.08, framed: true, dim: [INK, 0.55] as const };
+
 export const plain: Theme = {
   id: 'plain',
   words: {
@@ -33,20 +38,27 @@ export const plain: Theme = {
     title: 'Counters',
     tagline: 'A logic puzzle',
     piece: { one: 'counter', many: 'counters', One: 'Counter' },
-    region: { one: 'area', many: 'areas' },
+    region: { one: 'area', One: 'Area', many: 'areas' },
+    needs: { title: 'A counter needs', rules: ['its own row and column', 'its own area', 'no neighbours, corners too'] },
     wrong: 'Not there',
     life: 'life',
     outOfLives: { title: 'No lives left', body: 'Three new ones are free.' },
-    praise: ['Good', 'Very good', 'Excellent'],
+    praise: ['Tidy', 'Very tidy', 'Spotless'],
     won: ['Solved'],
   },
-  colours: { page: '#ffffff', card: '#f1f2f5', ink: INK, quiet: '#5a6170', line: '#c5c9d2', stage: '#ffffff', onStage: INK, tray: INK, cross: '#ffffff', life: '#a8321f', action: '#22509c', onAction: '#ffffff', point: '#22509c', wrong: '#a8321f' },
-  regions: fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] })),
-  board: { corner: 6, gap: 2, round: 0.08 },
+  colours: { page: '#ffffff', card: '#f1f2f5', ink: INK, quiet: '#5a6170', line: '#c5c9d2', stage: '#ffffff', onStage: INK, table: '#ffffff', onTable: INK, tray: INK, cross: '#ffffff', crossEdge: INK, life: '#a8321f', action: '#22509c', onAction: '#ffffff', key: '#f1f2f5', point: '#22509c', wrong: '#a8321f' },
+  regions,
+  board,
+  Ground: squares(regions, board),
+  Marker: pattern(regions),
+  Scene: alone(Counter),
+  shape: { edge: 0, lift: 0 },
   life: 'M12 20C5 15 3 11.5 3 8.5A4.5 4.5 0 0 1 12 7A4.5 4.5 0 0 1 21 8.5C21 11.5 19 15 12 20Z',
   type: { title: { fontWeight: '800' }, body: { fontWeight: '400' }, number: { fontWeight: '700' } },
   Piece: Counter,
   Hero: Counter,
   sounds: { note, clear, undo, right, wrong, outOfLives, won },
   fonts: {},
+  pictures: [],
+  statusBar: 'dark',
 };

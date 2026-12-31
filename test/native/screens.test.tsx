@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { screen } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
+import { DeviceEventEmitter, Platform } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
 import { usePlay } from '../../src/features/play/store';
@@ -22,4 +23,18 @@ test.each(['/play/1', `/daily/${today()}`])('a swipe across the screen never lea
   await screen.findByTestId('board');
   const [front] = screen.container.queryAll((part) => part.props.gestureEnabled !== undefined);
   expect(front.props.gestureEnabled).toBe(false);
+});
+
+test('a back swipe that starts as a drag across the board is let go once', async () => {
+  if (Platform.OS !== 'android') return;
+  await renderRouter('./src/app', { initialUrl: '/' });
+  const { router } = require('expo-router') as typeof import('expo-router');
+  await act(async () => router.push('/play/1'));
+  await screen.findByTestId('board');
+  const back = () => act(async () => DeviceEventEmitter.emit('hardwareBackPress'));
+  await touch([{ x: 5, y: 20 }]);
+  await back();
+  expect(screen.queryByTestId('board')).toBeTruthy();
+  await back();
+  expect(screen.queryByTestId('board')).toBeNull();
 });

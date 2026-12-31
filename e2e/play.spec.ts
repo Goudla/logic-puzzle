@@ -11,9 +11,9 @@ async function finish(page: Page, level: number) {
 }
 
 /** Starts as a player who is on this level and has met every helper. */
-const at = (page: Page, level: number) => page.addInitScript((n) => {
-  if (!localStorage.getItem('progress.v1')) localStorage.setItem('progress.v1', JSON.stringify({ level: n, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
-}, level);
+const at = (page: Page, level: number, days = {}) => page.addInitScript(([n, days]) => {
+  if (!localStorage.getItem('progress.v1')) localStorage.setItem('progress.v1', JSON.stringify({ level: n, score: 0, streak: 0, bestStreak: 0, days, seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
+}, [level, days] as const);
 
 test('a new player finishes two levels and comes back to the third', async ({ page }) => {
   const problems: string[] = [];
@@ -25,7 +25,7 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
   await expect(page.getByText('No help and no mistakes.')).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 2' })).toBeVisible();
-  await expect(page.getByText('New: Hint.')).toBeVisible();
+  await expect(page.getByText('New! Hint')).toBeVisible();
   await finish(page, 2);
   await expect(page.getByRole('button', { name: 'Next level' })).toBeVisible();
   await expect(page.getByTestId('board')).toBeHidden();
@@ -38,12 +38,26 @@ test('a new player finishes two levels and comes back to the third', async ({ pa
 
 test('the first level teaches itself and can be skipped', async ({ page }) => {
   await page.goto('/play/1');
-  await expect(page.getByText('Tap the marked squares')).toBeVisible();
+  await expect(page.getByText('Tap the dashed squares')).toBeVisible();
   await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByText('Tap the marked squares')).toBeHidden();
+  await expect(page.getByText('Tap the dashed squares')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Hint' })).toBeVisible();
+});
+
+test('the lesson can be played again without losing a half-played board', async ({ page }) => {
+  await at(page, 12);
+  await page.goto('/play/12');
+  await cell(page, 0).click();
+  await state(page, 0, 'crossed out');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await expect(page.getByText('Tap the dashed squares')).toBeVisible();
+  await finish(page, 1);
+  await page.getByRole('button', { name: 'Next level' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 12' })).toBeVisible();
+  await state(page, 0, 'crossed out');
 });
 
 test('marks, wrong tries, lives and undo', async ({ page }) => {
@@ -99,10 +113,26 @@ test('a finger can tap, roll a little and tap twice', async ({ page }) => {
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
 });
 
+test('a mistake that was taken back is not forgotten, and words by the board never lie over the markers', async ({ page }) => {
+  await at(page, 12);
+  await page.goto('/play/12');
+  const board = levelBoard(12, 8);
+  const marks = page.getByTestId('marks');
+  await expect(marks).toHaveCSS('opacity', '1');
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await expect(marks).toHaveCSS('opacity', '0');
+  await page.getByText('Tap Undo', { exact: true }).click();
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+  await expect(marks).toHaveCSS('opacity', '1');
+  await finish(page, 12);
+  await expect(page.getByText('You did it all without help.')).toBeVisible();
+});
+
 test('a half-played board is still there after closing', async ({ page }) => {
   await at(page, 12);
   await page.goto('/play/12');
-  await page.getByRole('button', { name: 'Place one' }).click();
+  await page.getByRole('button', { name: 'Find one' }).click();
   const before = await page.getByTestId('board').innerText();
   const labels = () => page.locator('[data-testid^="cell-"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const were = await labels();
@@ -116,13 +146,13 @@ test('hints alone finish a level, by keyboard', async ({ page }) => {
   await at(page, 12);
   await page.goto('/play/12');
   const [hint, next] = [page.getByRole('button', { name: 'Hint' }), page.getByRole('button', { name: 'Next level' })];
-  const doIt = page.getByRole('button', { name: /^(Cross|Place the|Clear)/ });
+  const doIt = page.getByRole('button', { name: /^(Cross (it|them)|Place the|Clear)/ });
   for (let n = 0; n < 60; n++) {
     await expect(hint.or(next)).toBeVisible();
     if (await next.isVisible()) break;
     await hint.press('Enter');
-    await doIt.press('Enter');
-    await expect(doIt).toBeHidden();
+    // The button that appears waits a moment, so a double tap on Hint can't take it unread.
+    await expect(async () => { await doIt.press('Enter', { timeout: 200 }); await expect(doIt).toBeHidden({ timeout: 100 }); }).toPass();
   }
   await expect(next).toBeVisible();
 });
@@ -158,12 +188,13 @@ test('settings open over the board, and starting again clears it', async ({ page
   await state(page, free, 'crossed out');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByRole('button', { name: 'Start again' })).toBeHidden();
+  await page.getByRole('button', { name: 'Yes, clear it' }).click();
+  await expect(page.getByRole('button', { name: 'Keep playing' })).toBeHidden();
   await state(page, free, 'empty');
 });
 
-test("finishing today's board shows the time, and home remembers it", async ({ page }) => {
-  await at(page, 12);
+test("finishing today's board shows the time beside earlier ones, and home remembers it", async ({ page }) => {
+  await at(page, 12, { '2027-03-07': { seconds: 143, helps: 0 }, '2027-03-08': { seconds: 95, helps: 1 }, '2027-03-10': { seconds: 5, helps: 0 } });
   await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
   await page.goto('/daily/2027-03-09');
   await expect(page.getByTestId('board')).toBeVisible();
@@ -172,7 +203,7 @@ test("finishing today's board shows the time, and home remembers it", async ({ p
   for (const c of board.solution) if (!board.givens.includes(c)) await place(page, c);
   await page.clock.runFor(4000);
   await expect(page.getByText('your time')).toBeVisible();
-  await expect(page.getByLabel(/placed at 1:01/)).toBeVisible();
+  await expect(page.getByLabel(/^Your times\. .* 2:23, .* 1:35, Today 1:01$/)).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: /^Daily/ })).toContainText('1:01');
 });

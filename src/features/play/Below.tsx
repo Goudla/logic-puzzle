@@ -1,24 +1,25 @@
 import { Pressable, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui/Icon';
-import { Words } from '../../ui/kit';
-import { heights } from './fit';
+import { Words, raised } from '../../ui/kit';
 import { type Helper, helpers } from './helpers';
 
 /** Four equal buttons within reach of a thumb. One that hasn't arrived yet says when it will. */
-export function Helpers({ level, canUndo, fresh, use }: { level: number; canUndo: boolean; fresh?: Helper; use(helper: Helper): void }) {
-  const { colours } = useTheme();
+export function Helpers({ height, level, canUndo, fresh, use }: { height: number; level: number; canUndo: boolean; fresh?: Helper; use(helper: Helper): void }) {
+  const { colours, shape, Piece } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', gap: 8, height: heights.helpers }}>
+    <View style={{ flexDirection: 'row', gap: 8, height }}>
       {helpers.map(({ id, label, icon, from }) => {
         const [locked, idle] = [level < from, id === 'undo' && !canUndo];
-        const main = id === 'hint' && !locked;
+        // Something new, or worth pressing now, takes the strong colour from Hint.
+        const main = fresh ? fresh === id : id === 'hint' && !locked;
         const ink = main ? colours.onAction : colours.ink;
         return (
           <Pressable key={id} accessibilityRole="button" accessibilityLabel={locked ? `${label}, from level ${from}` : label} accessibilityState={{ disabled: locked || idle }} disabled={locked || idle} onPress={() => use(id)}
-            style={({ pressed }) => ({ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 3, backgroundColor: main ? colours.action : colours.card, borderWidth: 3, borderColor: fresh === id ? colours.ink : main ? colours.action : colours.card, opacity: idle ? 0.45 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}>
-            <View style={{ opacity: locked ? 0.35 : 1 }}><Icon name={locked ? 'lock' : icon} size={30} colour={ink} /></View>
-            <Words kind="small" maxScale={1.25} colour={locked ? colours.quiet : ink} style={{ lineHeight: 18 }}>{locked ? `Level ${from}` : label}</Words>
+            style={({ pressed }) => ({ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: locked ? 1 : 3, backgroundColor: main ? colours.action : colours.key, borderWidth: 3, borderColor: shape.edge ? colours.ink : main ? colours.action : colours.key, opacity: idle ? 0.45 : 1, ...raised(shape, colours.ink, pressed) })}>
+            <View style={{ opacity: locked ? 0.35 : 1 }}>{id === 'placeOne' ? <Piece mood="calm" size={34} still /> : <Icon name={icon} size={locked ? 28 : 32} colour={ink} />}</View>
+            <Words kind="small" maxScale={1.25} colour={locked ? colours.quiet : ink} style={{ lineHeight: 18 }}>{label}</Words>
+            {locked && <Words kind="small" maxScale={1.15} colour={colours.quiet} style={{ fontSize: 13, lineHeight: 15 }}>{`at level ${from}`}</Words>}
           </Pressable>
         );
       })}

@@ -4,11 +4,10 @@ import { dailyBoard, pastDays, today } from '../../content/boards';
 import { useTheme } from '../../theme';
 import { Icon } from '../../ui/Icon';
 import { Button, IconButton, Screen, Words } from '../../ui/kit';
-import { clock } from '../play/clock';
+import { clock, dateOf } from '../play/clock';
 import { useProgress } from '../progress';
 
 const levelNames = ['', 'Starter', 'Easy', 'Medium', 'Tricky', 'Fierce'];
-const dateOf = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 
 export function DailyScreen() {
   const { colours } = useTheme();

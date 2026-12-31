@@ -15,7 +15,7 @@ Code flows one way, and the linter enforces it.
 | `src/app` | routes only | features |
 
 ## Changing the look
-A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
+A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. A theme brings its own board ground (`squares.tsx` or `map/lands.tsx`), home scene, character pictures and button shape. `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
 
 ## On your phone
 With Expo Go installed and the phone on the same Wi-Fi: `npm ci`, then `npx expo start`, and scan the code it prints with the camera.

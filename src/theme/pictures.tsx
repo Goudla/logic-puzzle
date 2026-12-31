@@ -1,16 +1,15 @@
 import { Image } from 'expo-image';
 import type { FunctionComponent } from 'react';
-import { View } from 'react-native';
+import { PixelRatio, View } from 'react-native';
 import { type Look, useLook } from './alive';
 import type { Mood } from './types';
 
 /** The pictures on a sheet of heads, six to a row. Every sheet uses this order. */
-const ORDER = ['calm', 'happy', 'wrong', 'sad', 'asleep', 'lookLeft', 'left1', 'left2', 'left3', 'lookRight', 'right1', 'right2', 'right3', 'up', 'down', 'no1', 'no2', 'happyUp'] as const;
+const ORDER = ['calm', 'shut', 'happy', 'happyUp', 'wrong', 'sad', 'asleep', 'up1', 'up', 'down', 'lookLeft', 'left1', 'left2', 'left3', 'lookRight', 'right1', 'right2', 'right3'] as const;
 const [COLUMNS, ROWS] = [6, 3];
 type Picture = (typeof ORDER)[number];
 
 const pictureOf = (mood: Mood, look: Look): Picture => {
-  if (look === 'shut') return 'asleep';
   if (mood !== 'calm') return mood === 'happy' && look === 'up' ? 'happyUp' : mood;
   return look === 'front' ? 'calm' : look;
 };
@@ -19,14 +18,14 @@ const pictureOf = (mood: Mood, look: Look): Picture => {
  * A character's head from one sheet of ready pictures, slid about under a window. A new look moves one view,
  * so a board of ten stays light. `fills` is how much of a picture's width the head takes up.
  */
-export function fromSheet({ small, large, fills }: { small: number; large: number; fills: number }): FunctionComponent<{ mood: Mood; size: number; still?: boolean }> {
+export function fromSheet({ small, large, fills, sharp }: { small: number; large: number; fills: number; /** How many pixels wide one picture on the small sheet is. */ sharp: number }): FunctionComponent<{ mood: Mood; size: number; still?: boolean }> {
   return function Head({ mood, size, still = false }) {
     const i = ORDER.indexOf(pictureOf(mood, useLook(still || mood === 'wrong' || mood === 'sad' || mood === 'asleep')));
     const w = size / fills;
     return (
       <View aria-hidden style={{ width: size, height: size }}>
         <View style={{ position: 'absolute', left: (size - w) / 2, top: (size - w) / 2, width: w, height: w, overflow: 'hidden' }}>
-          <Image source={size > 100 ? large : small} transition={0} style={{ position: 'absolute', left: -(i % COLUMNS) * w, top: -Math.floor(i / COLUMNS) * w, width: w * COLUMNS, height: w * ROWS }} />
+          <Image source={w * PixelRatio.get() > sharp * 1.15 ? large : small} transition={0} style={{ position: 'absolute', left: -(i % COLUMNS) * w, top: -Math.floor(i / COLUMNS) * w, width: w * COLUMNS, height: w * ROWS }} />
         </View>
       </View>
     );

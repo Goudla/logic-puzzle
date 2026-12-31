@@ -46,6 +46,12 @@ export function gradeOf(board: Board): Grade | null {
   return null;
 }
 
+/** What one step of each idea costs someone who has just learned it. */
+const COST: Readonly<Record<Idea, number>> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 5, 6: 8 };
+
+/** How much thinking a whole board takes: every step the solver needed, the harder ideas counting for more. */
+export const effortOf = ({ ideaCounts }: Grade): number => ([1, 2, 3, 4, 5, 6] as const).reduce((sum, idea) => sum + ideaCounts[idea] * COST[idea], 0);
+
 function randomLayout(size: number, random: () => number): number[] {
   for (;;) {
     const columns = shuffled(Array.from({ length: size }, (_, i) => i), random);

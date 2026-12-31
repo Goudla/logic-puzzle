@@ -40,6 +40,21 @@ describe('placing', () => {
     expect(game.undo(s)).toMatchObject({ lives: 3, cells: game.start(board).cells });
   });
 
+  test('a wrong one taken back still happened, and still broke the run', () => {
+    let s = game.start(board);
+    for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
+    s = game.undo(game.place(s, wrongCells.find((c) => s.cells[c] === '.')!));
+    expect(s).toMatchObject({ lives: 3, slips: 1, run: 0, bestRun: 3 });
+    expect(game.place(s, board.solution[3]).run).toBe(1);
+  });
+
+  test('taking a right one back and placing it again keeps the run', () => {
+    let s = game.start(board);
+    for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
+    expect(game.undo(s).run).toBe(2);
+    expect(game.redo(game.undo(s)).run).toBe(3);
+  });
+
   test('with no lives left the board waits, and going on is free', () => {
     let s = game.start(board);
     for (const c of wrongCells.slice(0, 3)) s = game.place(s, c);
@@ -131,5 +146,35 @@ describe('squares a piece rules out', () => {
     expect(game.justTidied(all)).toBe(true);
     const more = wrongCells.find((c) => all.cells[c] === '.')!;
     expect(game.justTidied(game.note(all, [more], true))).toBe(false);
+  });
+});
+
+describe('why a try was wrong', () => {
+  const s = game.place(game.start(board), board.solution[0]);
+  const { size, regions } = board;
+  const [row, col] = [Math.floor(board.solution[0] / size), board.solution[0] % size];
+  const how = (cell: number) => game.clashes(game.place(s, cell))[0]?.by[0];
+  const first = (is: (r: number, c: number, i: number) => boolean) => wrongCells.find((i) => is(Math.floor(i / size), i % size, i))!;
+  const far = (r: number, c: number) => Math.abs(r - row) > 1 || Math.abs(c - col) > 1;
+
+  test('it names the rule and the piece the board already shows', () => {
+    expect(how(first((r, c) => !far(r, c)))).toBe('touch');
+    expect(how(first((r, c, i) => r === row && far(r, c) && regions[i] !== regions[board.solution[0]]))).toBe('row');
+    expect(how(first((r, c, i) => c === col && far(r, c) && regions[i] !== regions[board.solution[0]]))).toBe('column');
+    expect(game.clashes(game.place(s, first((r, c) => !far(r, c)))).map((c) => c.with)).toEqual([board.solution[0]]);
+  });
+
+  test('it finds every piece and every rule at once, a touching one first', () => {
+    const all = game.place({ ...s, cells: [...s.cells].map((c, i) => (board.solution.slice(0, 3).includes(i) ? 'p' : c)).join('') }, wrongCells.find((i) => Math.floor(i / size) === 1 && Math.abs((i % size) - col) < 2)!);
+    const found = game.clashes(all);
+    expect(found.map((c) => c.with)).toContain(board.solution[1]);
+    expect(found[0].by[0]).toBe('touch');
+    expect(found.find((c) => c.with === board.solution[1])!.by).toContain('row');
+  });
+
+  test('it says nothing when no piece shows it, so it gives nothing away', () => {
+    const seen = new Set(game.blockedNow(s));
+    expect(how(wrongCells.find((c) => !seen.has(c))!)).toBeUndefined();
+    expect(game.clashes(s)).toEqual([]);
   });
 });
