@@ -1,6 +1,7 @@
-import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { BONUS, LIVES } from '../../engine/session';
 import { useTheme } from '../../theme';
 import { Life } from '../../ui/Icon';
@@ -48,10 +49,11 @@ function Lives({ left, paid }: { left: number; paid: number }) {
   const { colours, life, shape, words } = useTheme();
   const { w } = useWords();
   const last = left === 1;
+  const lost = useLost(left);
   const one = (i: number) => <Life path={life} full={i < left} colour={i < left ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={!last || !i ? 30 : 22} />;
   return (
     <View accessible accessibilityRole={oneThing} accessibilityLabel={w.playing.livesOf(left, LIVES)} testID="lives" style={{ alignItems: 'center', paddingTop: last ? 3 : 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => <Pays key={i} now={paid < Infinity && paid > i}>{last && !i ? <Beat>{one(i)}</Beat> : one(i)}</Pays>)}</View>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => <Pays key={i} now={paid < Infinity && paid > i}>{last && !i ? <Beat>{one(i)}</Beat> : one(i)}{i === lost && <Smoke />}</Pays>)}</View>
       {last && <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 19 }}>{words.lastLife.title}</Words>}
     </View>
   );
@@ -70,6 +72,25 @@ function Pays({ now, children }: { now: boolean; children: ReactNode }) {
       {now && <Animated.View aria-hidden pointerEvents="none" style={[{ position: 'absolute', top: 27, left: -12, right: -12 }, dropping]}><Words kind="heading" as="text" maxScale={1} colour={colours.onTable} style={{ fontSize: 18, lineHeight: 20, textAlign: 'center' }}>{`+${BONUS}`}</Words></Animated.View>}
     </View>
   );
+}
+
+/** The life that has just gone out, or null. */
+function useLost(left: number): number | null {
+  const less = useProgress((p) => p.settings.lessMovement);
+  const still = useLessMotion() || less;
+  const [had, setHad] = useState(left);
+  const [lost, setLost] = useState<number | null>(null);
+  if (left !== had) { setHad(left); setLost(left < had && !still ? left : null); }
+  return lost;
+}
+
+/** A curl of smoke climbs from where a life was. */
+function Smoke() {
+  const { colours, smoke } = useTheme();
+  const part = useSharedValue(0);
+  useEffect(() => { part.value = withTiming(1, { duration: motion.goneOut, easing: Easing.out(Easing.quad) }); }, [part]);
+  const climbing = useAnimatedStyle(() => ({ opacity: Math.min(1, part.value * 7) * (1 - part.value) * 1.2, transform: [{ translateY: 4 - 20 * part.value }, { translateX: 3 * Math.sin(part.value * 5) }, { scale: 0.7 + 0.5 * part.value }] }));
+  return smoke ? <Animated.View testID="smoke" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 6, alignItems: 'center' }, climbing]}><Svg width={26} height={26} viewBox="0 0 24 24"><Path d={smoke} stroke={colours.onTable} strokeWidth={2.4} strokeLinecap="round" fill="none" /></Svg></Animated.View> : null;
 }
 
 /** Grows and shrinks a little, so the eye finds it. */

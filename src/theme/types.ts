@@ -68,8 +68,12 @@ export type Theme = {
   readonly tune: readonly number[];
   /** Calm tunes, one after another. `lasts` is when the next one begins, while this one still rings. */
   readonly music: readonly { readonly source: number; readonly lasts: number }[];
+  /** Who crosses out squares for the player, in the air or at work. Without one the crosses come by themselves. */
+  readonly Helper?: ComponentType<{ size: number; busy: boolean }>;
   /** What a life looks like, as a filled path on a 24 by 24 grid. */
   readonly life: string;
+  /** What climbs from a life as it goes out, as one line on the same square of 24. Without it the life just goes. */
+  readonly smoke?: string;
   readonly fonts: Readonly<Record<string, number>>;
   /** Fetched before the first screen, so nothing pops in. */
   readonly pictures: readonly number[];

@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useTheme } from '../../theme';
 import { UNDOS } from '../../engine/session';
 import { Icon, Life } from '../../ui/Icon';
-import { Words, raised } from '../../ui/kit';
+import { Give, Words, raised } from '../../ui/kit';
 import { useWords } from '../../words';
 import { type Helper, helpers } from './helpers';
 
@@ -22,10 +22,12 @@ export function Helpers({ height, level, undos, canUndo, fresh, use }: { height:
         return (
           <Pressable key={id} accessibilityRole="button" accessibilityLabel={locked ? w.helpers.from(label, from) : id === 'undo' ? `${label}. ${w.helpers.undosLeft(undos ?? 0)}` : label} accessibilityState={{ disabled: locked }} disabled={locked} onPress={() => use(id)}
             style={({ pressed }) => ({ flex: 1, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: locked ? 0 : 3, backgroundColor: locked ? 'transparent' : main ? colours.action : colours.key, borderWidth: 3, borderColor: locked ? colours.line : shape.edge ? colours.ink : main ? colours.action : colours.key, ...(locked ? null : raised(shape, colours.ink, pressed)) })}>
-            <View style={{ opacity: locked ? 0.35 : idle ? 0.45 : 1 }}>{id === 'placeOne' ? <Piece mood="calm" size={locked ? 28 : 34} still /> : <Icon name={icon} size={locked ? 26 : 32} colour={ink} />}</View>
+            {({ pressed }) => (<>
+            <Give pressed={pressed} style={{ opacity: locked ? 0.35 : idle ? 0.45 : 1 }}>{id === 'placeOne' ? <Piece mood="calm" size={locked ? 28 : 34} still /> : <Icon name={icon} size={locked ? 26 : 32} colour={ink} />}</Give>
             <Words kind="small" oneLine maxScale={1.25} colour={locked ? colours.quiet : ink} style={[{ lineHeight: 18 }, locked && type.number, locked && { fontSize: 15 }]}>{label}</Words>
             {id === 'undo' && <View aria-hidden style={{ position: 'absolute', top: 3, right: 4, flexDirection: 'row' }}>{Array.from({ length: UNDOS }, (_, i) => <Life key={i} path={life} full={i < (undos ?? 0)} colour={i < (undos ?? 0) ? colours.life : ink} edge={colours.ink} size={13} />)}</View>}
             {locked && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Icon name="lock" size={15} colour={colours.quiet} /><Words kind="small" maxScale={1.1} colour={colours.quiet} style={{ lineHeight: 18 }}>{w.level(from)}</Words></View>}
+            </>)}
           </Pressable>
         );
       })}

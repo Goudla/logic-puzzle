@@ -65,6 +65,6 @@ export function english({ piece, pieces, region, lands, life, lives, regions }: 
     noises: `${capital(piece)} noises`,
     run: (n) => `Get ${n} ${pieces} right in a row`,
     ...own,
-    contest: { win: (n) => `Win levels. Each ${life} you never lose is worth ${n} points.`, sum: (left, n) => `${left} ${lives} are ${n} points`, ...own.contest },
+    contest: { win: (n) => `Win levels. Each ${life} you keep is worth ${n} points.`, sum: (left, n) => `${left} ${lives} are ${n} points`, ...own.contest },
   };
 }

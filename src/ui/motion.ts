@@ -5,6 +5,25 @@ export const motion = {
   /** A mark or a piece landing. The livelier one is for what the player just did. */
   land: { stiffness: 320, damping: 18, livelyDamping: 11 },
   leave: 110,
+  /** A cross is drawn in two strokes, one after the other, each this long. */
+  stroke: 70,
+  /** What a wrong try clashed with: a line runs to it, stays to be seen, and goes. */
+  clash: { wait: 140, draw: 260, stay: 2600, fade: 240 },
+  /** A life goes out: a curl of smoke climbs from where it was. */
+  goneOut: 900,
+  /** Crosses that are all in place swell one after another, outwards from their piece. */
+  ripple: { step: 45, swell: 110, back: 170 },
+  /** The one who crosses out for the player jumps from square to square, draws, and is gone. */
+  hops: { jump: 230, draw: 110, leave: 160 },
+  /** A fresh board unrolls. */
+  unroll: { wait: 60, open: 620, hurry: 110 },
+  /** Half-way, every piece looks up. After such a long quiet, one of them looks to where help is. */
+  half: 1150,
+  stuck: 50_000,
+  /** A button gives under the finger and springs back. */
+  give: { damping: 9, stiffness: 420 },
+  /** A hint shows its squares in the order its sentence gives the reasons: first what it looks at, then each square it is about. */
+  point: { look: 160, first: 380, step: 90, most: 640, in: 140 },
   /** A placed piece falls, squashes and comes back. */
   drop: { fall: 110, squash: 60, back: 95 },
   /**

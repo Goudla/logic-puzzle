@@ -4,11 +4,11 @@ import { AppState, Platform, Pressable, View, useWindowDimensions } from 'react-
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
-import { type Hint, type Session, clashes, isParty, kept as livesKept, takesBack, tidied, untouched } from '../../engine/session';
+import { type Hint, type Session, clashes, isHalfway, isParty, kept as livesKept, rippleOf, takesBack, tidied, untouched } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
 import { askForMusic } from '../../lib/music';
 import { say, useReader } from '../../lib/say';
-import { type Words as Themed, onTurn, useTheme } from '../../theme';
+import { type Words as Themed, lookForHelp, lookUp, onTurn, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
 import { Button, Panel, Popup, Screen, Words } from '../../ui/kit';
 import { useLessMotion } from '../../ui/less-motion';
@@ -32,6 +32,7 @@ import { pointerOf } from './pointing';
 import { brokenRules, lineOf, places, whyNot } from './why';
 import { useForgivingBack } from './use-back';
 import { Stories } from './Stories';
+import { Unrolling } from './Unrolling';
 import { Flames, Warmth } from './Warmth';
 import { COUNTED, useBonus, usePlaces, useStories } from './use-stories';
 import { type Slot, isNext, keyOf, usePlay } from './store';
@@ -95,6 +96,21 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       utter('look', theme.voice, settings);
     });
   }, [front, won, settings, theme.voice]);
+  // Half-way, once their newest friend is home, all of them look up. It can only happen once on a board.
+  const half = !!session && isHalfway(session);
+  useEffect(() => {
+    if (!half || still) return;
+    const timer = setTimeout(lookUp, motion.half);
+    return () => clearTimeout(timer);
+  }, [half, still]);
+  // After a long quiet one of them looks over to where the hint is. Once a board, and not for someone who knows the way there.
+  const pointedOut = useRef<unknown>(null);
+  const [shape, helped] = [session?.board, session?.helps.hint];
+  useEffect(() => {
+    if (!front || won || still || helped || hint || !shape || pointedOut.current === shape) return;
+    const timer = setTimeout(() => { pointedOut.current = shape; lookForHelp(); }, motion.stuck);
+    return () => clearTimeout(timer);
+  }, [front, won, still, helped, hint, shape, session?.turn]);
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
   const touch = useForgivingBack();
@@ -127,10 +143,12 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const next = useCallback(() => (slot.kind === 'level' ? router.replace(`/play/${useProgress.getState().level}`) : router.dismissTo('/daily')), [slot]);
   const ready = useAfter(!!hint, motion.guard);
   // Worked out once for each act, so that the board isn't drawn again while only the clock or the key moves on.
-  const { pointer, upset, glad } = useMemo(() => (session ? {
+  const { pointer, upset, clash, ripple, glad } = useMemo(() => (session ? {
     pointer: hint && session.status === 'playing' ? pointerOf(hint, session) : null,
     upset: session.event.kind === 'wrong' ? clashes(session).map((c) => c.with) : undefined,
+    clash: session.event.kind === 'wrong' ? clashes(session) : undefined,
     glad: tidied(session)?.pieces,
+    ripple: rippleOf(session, tidied(session)?.pieces ?? []),
   } : { pointer: null }), [session, hint]);
   if (!session) return <Screen colour={colours.table}>{null}</Screen>;
 
@@ -176,8 +194,9 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       <View style={{ padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.framed ? colours.tray : 'transparent' }}>
         {!still && warms && <View style={{ position: 'absolute', left: tray, top: tray }}><Warmth session={session} width={width} /></View>}
         <View ref={spots.put('board')} collapsable={false}><Board board={board} cells={session.cells} width={width} event={session.event} pointer={pointer}
-          upset={upset} glad={glad} party={isParty(session)}
+          upset={upset} clash={clash} ripple={ripple} glad={glad} party={isParty(session)}
           patterns={settings.patterns} still={still} tells won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} onTouch={touch} /></View>
+        {!still && <Unrolling width={width + tray * 2} hurry={session.turn > 0} fresh={untouched(session)} />}
         {!still && burns && <View pointerEvents="none" style={{ position: 'absolute', left: tray, top: tray }}><Flames session={session} width={width} /></View>}
         {/* Up from the foot of the board for a moment, and never in a finger's way: the start of a hard one, and a long run. */}
         {!still && ((hard && !session.turn && untouched(session)) || isParty(session)) && <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: width + tray * 2, height: width * 1.05 }}><Embers brisk key={session.turn} count={16} width={width + tray * 2} height={width * 1.05} /></View>}
@@ -237,6 +256,7 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
   const shown = useRef({ praise: false, until: 0 });
   const last = useRef(0);
   const counting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const newest = useRef<string | undefined>(undefined);
   const stop = () => {
     due.current.forEach(({ timer }) => clearTimeout(timer));
     clearTimeout(gone.current);
@@ -262,7 +282,8 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
       if (soon && !what.grand && at - last.current < motion.praise.patience) return count(what);
       shown.current = { praise: true, until: at + (what.grand ? motion.cheer * 0.8 : wait ? motion.praise.short : motion.praise.least) };
       last.current = at;
-      show(what, what.grand ? motion.cheer * 1.6 : motion.cheer);
+      // It may have waited while the run went on. Its number is the run as it is now.
+      show(what.grand ? what : { ...what, more: newest.current ?? what.more }, what.grand ? motion.cheer * 1.6 : motion.cheer);
     }, Math.max(0, at - Date.now()));
     due.current.push({ at, timer });
   };
@@ -275,12 +296,14 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
       : event.kind === 'wrong' ? whyNot(session, words, w, canUndo)
       : event.kind === 'right' && event.helped ? null
       : isParty(session) ? { title: words.party, more: w.playing.runOf(run), grand: true }
+      : isHalfway(session) ? { title: w.playing.halfway, more: run > 1 ? w.playing.runOf(run) : undefined, hot: run >= 7 }
       : event.kind === 'right' && run > 1 ? { title: run % 2 ? words.praise[run < 7 ? (run - 3) / 2 : 2 - ((run - 7) / 2) % 2] : first(w.playing.noMistakes), more: w.playing.runOf(run), hot: run >= 7 }
       : done ? { title: done.all ? words.tidy.all : words.tidy.one, more: done.all ? w.playing.allCrossed : w.playing.oneCrossed } : null;
-    if (found) say(event.kind === 'wrong' ? [found.title, brokenRules(session, words), w.playing.livesLeft(session.lives), session.lives === 1 && `${words.lastLife.title} ${words.lastLife.body}`].filter(Boolean).join(' ') : `${found.title} ${found.more}`);
+    if (found) say(event.kind === 'wrong' ? [found.title, brokenRules(session, words), w.playing.livesLeft(session.lives), session.lives === 1 && `${words.lastLife.title} ${words.lastLife.body}`].filter(Boolean).join(' ') : [found.title, found.more].filter(Boolean).join(' '));
     // What a helper has placed is said where it was asked for.
     else if ((event.kind === 'right' || event.kind === 'won') && !event.helped) say(words.placed);
     const right = event.kind === 'right';
+    if (right || event.kind === 'wrong') newest.current = right ? found?.more : undefined;
     // Quick fingers go on before the ember is home. The praise they have earned still comes, and what is shown stays till then.
     if ((right || event.kind === 'note' || event.kind === 'clear') && (due.current.length || shown.current.praise)) {
       if (right && found) {
