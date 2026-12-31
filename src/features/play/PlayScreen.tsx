@@ -195,7 +195,7 @@ function useCheer(session: Session | null, words: Theme['words']): string | null
     if (!session?.turn) return setSaid(null);
     const { event, run } = session;
     const text = event.kind === 'wrong' ? whyNot(session, words)
-      : event.kind === 'right' && run > 1 ? (run % 2 ? `${words.praise[Math.min(words.praise.length, (run - 1) / 2) - 1]}! ${run} right so far` : `${run} right so far`)
+      : event.kind === 'right' && run > 1 ? (run % 2 ? `${words.praise[Math.min(words.praise.length, (run - 1) / 2) - 1]}! ${run} right in a row` : `${run} right in a row`)
       : justTidied(session) ? 'Neatly crossed out' : null;
     setSaid(text);
     if (event.kind === 'right' && !text) say(`${words.piece.One} placed`);

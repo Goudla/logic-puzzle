@@ -113,6 +113,22 @@ test('a finger can tap, roll a little and tap twice', async ({ page }) => {
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
 });
 
+test('a mistake that was taken back is not forgotten, and words by the board never lie over the markers', async ({ page }) => {
+  await at(page, 12);
+  await page.goto('/play/12');
+  const board = levelBoard(12, 8);
+  const marks = page.getByTestId('marks');
+  await expect(marks).toHaveCSS('opacity', '1');
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await expect(marks).toHaveCSS('opacity', '0');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+  await expect(marks).toHaveCSS('opacity', '1');
+  await finish(page, 12);
+  await expect(page.getByText('You did it all without help.')).toBeVisible();
+});
+
 test('a half-played board is still there after closing', async ({ page }) => {
   await at(page, 12);
   await page.goto('/play/12');

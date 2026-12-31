@@ -1,6 +1,6 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useAnimatedStyle, withDelay, withTiming } from 'react-native-reanimated';
 import { LIVES, type Session, regionsLeft } from '../../engine/session';
 import { useTheme } from '../../theme';
 import { Icon, Life } from '../../ui/Icon';
@@ -65,9 +65,12 @@ export function Rules() {
 export function Marks({ session, lift, children }: { session: Session; /** Room for a border that runs outside the board. */ lift: number; children?: ReactNode }) {
   const { regions, colours } = useTheme();
   const left = regionsLeft(session);
+  // The markers go out before a word comes in, and come back after it has gone, so the two never mix.
+  const away = !!children;
+  const fading = useAnimatedStyle(() => ({ opacity: withDelay(away ? 0 : motion.leave, withTiming(away ? 0 : 1, { duration: motion.leave })) }), [away]);
   return (
     <View style={{ height: heights.marks, justifyContent: 'center', transform: [{ translateY: -lift }] }}>
-      <View accessible accessibilityLabel={`Still to do: ${left.map((r) => regions[r].name).join(', ') || 'none'}`} style={{ flexDirection: 'row', justifyContent: 'center', gap: 5 }}>
+      <Animated.View testID="marks" accessible accessibilityLabel={`Still to do: ${left.map((r) => regions[r].name).join(', ') || 'none'}`} style={[{ flexDirection: 'row', justifyContent: 'center', gap: 5 }, fading]}>
         {Array.from({ length: session.board.size }, (_, r) => {
           const done = !left.includes(r);
           return (
@@ -76,17 +79,17 @@ export function Marks({ session, lift, children }: { session: Session; /** Room 
             </View>
           );
         })}
-      </View>
+      </Animated.View>
       {children}
     </View>
   );
 }
 
-/** A word by the board that goes away by itself. It lies over the markers, never over a square. */
+/** A word by the board that goes away by itself. It takes the place of the markers, never of a square. */
 export function Cheer({ children, sad = false }: { children: string; sad?: boolean }) {
   const { colours } = useTheme();
   return (
-    <Animated.View key={children} entering={FadeIn.duration(motion.leave)} exiting={FadeOut.duration(motion.card)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }}>
+    <Animated.View key={children} entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }}>
       <View style={{ borderRadius: 18, paddingHorizontal: 14, paddingVertical: 3, backgroundColor: sad ? colours.wrong : colours.action }}><Words live kind="number" maxScale={1.1} oneLine colour={sad ? colours.key : colours.onAction} style={{ fontSize: sad ? 15 : 17, lineHeight: 24 }}>{children}</Words></View>
     </Animated.View>
   );

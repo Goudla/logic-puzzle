@@ -21,6 +21,8 @@ export type Session = Snapshot & {
   readonly past: readonly Snapshot[];
   readonly future: readonly Snapshot[];
   readonly helps: Readonly<Record<Help, number>>;
+  /** Wrong tries, taken back or not. Undo gives the life back, but it did happen. */
+  readonly slips: number;
   readonly status: Status;
   /** The last thing that happened, for movement and sound. `turn` goes up with each one. */
   readonly event: GameEvent;
@@ -36,7 +38,7 @@ export type Hint =
 
 export function start(board: PlayBoard): Session {
   const cells = board.regions.map((_, i) => (board.givens.includes(i) ? 'g' : '.')).join('');
-  return { board, cells, lives: LIVES, run: 0, bestRun: 0, score: 0, past: [], future: [], helps: { hint: 0, ruleOut: 0, placeOne: 0 }, status: 'playing', event: { kind: 'start' }, turn: 0 };
+  return { board, cells, lives: LIVES, run: 0, bestRun: 0, score: 0, past: [], future: [], helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
 }
 
 export const isPiece = (letter: string) => letter === 'p' || letter === 'g';
@@ -56,7 +58,7 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   if (s.status !== 'playing' || isPiece(s.cells[cell]) || s.cells[cell] === 'w') return s;
   if (!s.board.solution.includes(cell)) {
     const lives = s.lives - 1;
-    return act(s, { cells: write(s.cells, [cell], 'w'), lives, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] });
+    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] }), slips: s.slips + 1 };
   }
   let cells = write(s.cells, [cell], 'p');
   if (options.noteAround) {
@@ -69,17 +71,17 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? 50 * s.lives : 0) }, { kind: won ? 'won' : 'right', cells: [cell] });
 }
 
-/** Steps back over one act. A wrong try gives its life back. */
+/** Steps back over one act. A wrong try gives its life back, but not the run it broke. */
 export function undo(s: Session): Session {
   const back = s.past.at(-1);
   if (!back || s.status === 'won') return s;
-  return { ...s, ...back, past: s.past.slice(0, -1), future: [snapshot(s), ...s.future], status: statusOf(s.board, back), event: { kind: 'undo' }, turn: s.turn + 1 };
+  return { ...s, ...back, run: Math.min(back.run, s.run), past: s.past.slice(0, -1), future: [snapshot(s), ...s.future], status: statusOf(s.board, back), event: { kind: 'undo' }, turn: s.turn + 1 };
 }
 
 export function redo(s: Session): Session {
   const [next, ...future] = s.future;
   if (!next || s.status === 'won') return s;
-  return { ...s, ...next, past: [...s.past, snapshot(s)], future, status: statusOf(s.board, next), event: { kind: 'redo' }, turn: s.turn + 1 };
+  return { ...s, ...next, run: Math.min(next.run, s.run + 1), past: [...s.past, snapshot(s)], future, status: statusOf(s.board, next), event: { kind: 'redo' }, turn: s.turn + 1 };
 }
 
 /** Three new lives, free, on the same board. */

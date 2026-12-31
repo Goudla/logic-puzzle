@@ -75,8 +75,8 @@ function Line({ placed, seconds, ink }: { placed: readonly number[]; seconds: nu
 }
 
 /** One true thing about how it went. */
-function trueThing({ helps, cells, board }: Session, { piece }: Theme['words']): string {
-  const clean = !cells.includes('w');
+function trueThing({ helps, slips, board }: Session, { piece }: Theme['words']): string {
+  const clean = !slips;
   const helped = helps.hint + helps.ruleOut + helps.placeOne;
   if (!helped && clean) return 'No help and no mistakes.';
   if (!helped) return 'You did it all without help.';

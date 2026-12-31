@@ -19,6 +19,7 @@ const Saved = Snapshot.extend({
   past: z.array(Snapshot),
   future: z.array(Snapshot),
   helps: z.object({ hint: z.number(), ruleOut: z.number(), placeOne: z.number() }),
+  slips: z.number().default(0),
   seconds: z.number(),
   placed: z.array(z.number()).default([]),
 });
@@ -70,8 +71,8 @@ export const usePlay = create<Play>((set, get) => {
   const keep = () => {
     const { session: s, slot, seconds, placed } = get();
     if (!s || !slot || s.status === 'won') return;
-    const { cells, lives, run, bestRun, score, past, future, helps } = s;
-    void save(placeOf(slot), { cells, lives, run, bestRun, score, past, future, helps, board: pack(s.board), level: slot.kind === 'level' ? slot.n : 0, seconds, placed });
+    const { cells, lives, run, bestRun, score, past, future, helps, slips } = s;
+    void save(placeOf(slot), { cells, lives, run, bestRun, score, past, future, helps, slips, board: pack(s.board), level: slot.kind === 'level' ? slot.n : 0, seconds, placed });
   };
   const options = () => ({ noteAround: useProgress.getState().settings.noteAround });
 

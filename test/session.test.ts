@@ -40,6 +40,21 @@ describe('placing', () => {
     expect(game.undo(s)).toMatchObject({ lives: 3, cells: game.start(board).cells });
   });
 
+  test('a wrong one taken back still happened, and still broke the run', () => {
+    let s = game.start(board);
+    for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
+    s = game.undo(game.place(s, wrongCells.find((c) => s.cells[c] === '.')!));
+    expect(s).toMatchObject({ lives: 3, slips: 1, run: 0, bestRun: 3 });
+    expect(game.place(s, board.solution[3]).run).toBe(1);
+  });
+
+  test('taking a right one back and placing it again keeps the run', () => {
+    let s = game.start(board);
+    for (const c of board.solution.slice(0, 3)) s = game.place(s, c);
+    expect(game.undo(s).run).toBe(2);
+    expect(game.redo(game.undo(s)).run).toBe(3);
+  });
+
   test('with no lives left the board waits, and going on is free', () => {
     let s = game.start(board);
     for (const c of wrongCells.slice(0, 3)) s = game.place(s, c);
