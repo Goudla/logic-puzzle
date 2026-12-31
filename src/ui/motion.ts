@@ -10,6 +10,8 @@ export const motion = {
   /** One of the five swings of a wrong piece, and how long its face stays before the cross. */
   shake: 70,
   face: 750,
+  /** How long a piece stays delighted or shocked before it goes back to looking around. */
+  feeling: 1600,
   /** Pieces jump one after another when the board is done. */
   hop: { wait: 180, step: 45, up: 170, down: 190, times: 3 },
   card: 200,

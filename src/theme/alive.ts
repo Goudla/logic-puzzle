@@ -1,21 +1,21 @@
 import { useEffect, useState } from 'react';
 
 /** What a character does with its head when nobody touches it. A theme draws as many of these as it has pictures for. */
-export type Look = 'front' | 'shut' | 'lookLeft' | 'left1' | 'left2' | 'left3' | 'lookRight' | 'right1' | 'right2' | 'right3' | 'up' | 'down';
+export type Look = 'front' | 'shut' | 'lookLeft' | 'left1' | 'left2' | 'left3' | 'lookRight' | 'right1' | 'right2' | 'right3' | 'up1' | 'up' | 'down';
 
 const FRAME = 42;
 const HOLD = 900;
 const turn = (side: 'left' | 'right'): [Look, number][] => {
   const eyes: Look = side === 'left' ? 'lookLeft' : 'lookRight';
   // Eyes first, then the head. It holds, and blinks on the way back, the way heads do.
-  return [[eyes, 130], [`${side}1`, FRAME], [`${side}2`, FRAME], [`${side}3`, HOLD], [`${side}2`, FRAME], ['shut', 110], ['front', 0]];
+  return [[eyes, 130], [`${side}1`, FRAME], [`${side}2`, FRAME], [`${side}3`, HOLD], [`${side}2`, FRAME], [`${side}1`, FRAME], ['shut', 110], ['front', 0]];
 };
 const acts: readonly (readonly [Look, number][])[] = [
   [['shut', 125], ['front', 0]],
   [['shut', 125], ['front', 0]],
   turn('left'),
   turn('right'),
-  [['up', 420], ['front', 60], ['down', 90], ['front', 60], ['down', 90], ['front', 0]],
+  [['up1', 60], ['up', 700], ['up1', 60], ['front', 90], ['down', 110], ['front', 90], ['down', 110], ['front', 0]],
 ];
 
 type Listener = (look: Look) => void;

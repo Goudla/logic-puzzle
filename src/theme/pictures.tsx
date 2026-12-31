@@ -5,12 +5,11 @@ import { type Look, useLook } from './alive';
 import type { Mood } from './types';
 
 /** The pictures on a sheet of heads, six to a row. Every sheet uses this order. */
-const ORDER = ['calm', 'happy', 'wrong', 'sad', 'asleep', 'lookLeft', 'left1', 'left2', 'left3', 'lookRight', 'right1', 'right2', 'right3', 'up', 'down', 'no1', 'no2', 'happyUp'] as const;
+const ORDER = ['calm', 'shut', 'happy', 'happyUp', 'wrong', 'sad', 'asleep', 'up1', 'up', 'down', 'lookLeft', 'left1', 'left2', 'left3', 'lookRight', 'right1', 'right2', 'right3'] as const;
 const [COLUMNS, ROWS] = [6, 3];
 type Picture = (typeof ORDER)[number];
 
 const pictureOf = (mood: Mood, look: Look): Picture => {
-  if (look === 'shut') return 'asleep';
   if (mood !== 'calm') return mood === 'happy' && look === 'up' ? 'happyUp' : mood;
   return look === 'front' ? 'calm' : look;
 };

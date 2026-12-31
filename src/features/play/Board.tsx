@@ -124,6 +124,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   const leaving = still ? undefined : ZoomOut.duration(motion.leave).reduceMotion(ReduceMotion.System);
   const act = ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'place' ? onPlace(index) : toggle());
   const { Piece } = theme;
+  const feels = useFeeling(mood, won);
   return (
     <View
       testID={`cell-${index}`} accessible accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: locked }}
@@ -138,12 +139,23 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
         <Animated.View entering={just ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Hop on={won && !still} order={row + col}><Land on={just && !still}><Piece mood={mood} size={cell * 0.94} still={still} /></Land></Hop>
+          <Hop on={won && !still} order={row + col}><Land on={just && !still}><Piece mood={feels} size={cell * 0.94} still={still} /></Land></Hop>
         </Animated.View>
       )}
     </View>
   );
 });
+
+/** A feeling passes. Only a finished board stays happy, so the others can go on looking around. */
+function useFeeling(mood: PieceMood, won: boolean): PieceMood {
+  const [passed, setPassed] = useState<PieceMood | null>(null);
+  useEffect(() => {
+    if (won || mood === 'calm') return;
+    const timer = setTimeout(() => setPassed(mood), motion.feeling);
+    return () => { clearTimeout(timer); setPassed(null); };
+  }, [mood, won]);
+  return !won && passed === mood ? 'calm' : mood;
+}
 
 /** Large and light, with a dark edge so it stands out on white as well as on blue. */
 const Cross = ({ size, theme: { colours } }: { size: number; theme: Theme }) => (
@@ -172,7 +184,7 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
         ? <Piece mood="wrong" size={size * 0.94} />
         : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.key, alignItems: 'center', justifyContent: 'center' }}><Svg width={size * 0.44} height={size * 0.44} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colours.wrong} strokeWidth={3.8} strokeLinecap="round" /></Svg></View>}
       {/* Which one it was, when the piece it clashed with looks shocked too. */}
-      {face && <View style={{ position: 'absolute', inset: -size * 0.03, borderRadius: size * 0.2, borderWidth: 3, borderColor: colours.wrong }} />}
+      {face && <View style={{ position: 'absolute', inset: -size * 0.05, borderRadius: size * 0.22, borderWidth: 3, borderColor: colours.wrong }} />}
     </Animated.View>
   );
 }
