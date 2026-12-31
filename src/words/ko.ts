@@ -15,7 +15,6 @@ export const ko: Sentences = {
   main: {
     you: '나', somethingNew: '새로운 것이 있어요',
     weekDone: (n, all) => `${all}일 중 ${n}일 했어요.`,
-    toGift: (days) => `선물까지 ${days}일`,
     toWeek: (days) => `한 주 완성까지 ${days}일`,
     weekFull: '한 주를 다 채웠어요!',
     forContest: (n) => `레벨 ${n}, 도전 중`,
@@ -48,7 +47,7 @@ export const ko: Sentences = {
     notHere: '여기는 아니에요', tooClose: '너무 붙음!', rowTaken: '가로 겹침!', columnTaken: '세로 겹침!', tapUndo: '되돌리기 누르기',
     runOf: (n) => `${n}번 연속 정답`, noMistakes: '실수 없이', allCrossed: '모두 표시했어요', oneCrossed: '여기는 다 됐어요',
     goOn: '계속', keepGoing: '계속하기', sameBoard: '이 판 그대로', startAgain: '다시 하기', emptyBoard: '빈 판에서',
-    clears: '판이 모두 비워져요.', price: (now, was) => `다음 레벨을 깨면 도전 점수가 ${was}배 대신 ${now}배가 돼요.`, clearIt: '네, 비울게요', keepPlaying: '계속하기',
+    clears: '판이 모두 비워져요.', clearIt: '네, 비울게요', keepPlaying: '계속하기',
   },
 
   helpers: {
@@ -62,9 +61,10 @@ export const ko: Sentences = {
     dailyDone: '매일 퍼즐 완료!', levelDone: (n) => `레벨 ${n} 완료!`, next: '다음 레벨',
     time: '내 시간', best: '최고 기록', daysIn: (month) => `${month}에 한 날`, score: '점수', inARow: '연속 정답', levels: '연속 레벨',
     contestPoints: () => '도전 점수',
-    soFar: (n) => `지금까지 ${n}점`, bestYet: '지금까지 최고의 도전!',
+    soFar: (n) => `도전 합계: ${n}점`, bestYet: '지금까지 최고의 도전!',
     timeUp: (n) => `시간 끝! 도전이 ${n}점으로 끝났어요.`,
     newOne: { face: '새 얼굴!', frame: '새 테두리!', thing: '지도에 새것!' }, newOnes: '새로운 것들!',
+    bigger: { why: (n) => `도움도 실수도 없이 레벨 ${n}개!`, ask: '이제부터 더 크고 어려운 판으로 할까요? 설정에서 되돌릴 수 있어요.', yes: '네, 더 큰 판으로', no: '이대로 다음 레벨' },
     todayShort: '오늘', yourDays: '나의 기록. 짧을수록 빨라요.', times: (all) => `나의 시간. ${all}`, first: '첫 기록이에요. 다음에는 이 시간을 깨 보세요.',
   },
 
@@ -88,7 +88,7 @@ export const ko: Sentences = {
     notYet: (name, todo, have, need) => `${name}, 아직이에요. ${todo}: ${have} / ${need}`,
     fullWeek: '한 주 완성!', nextWeek: '다음에 게임하는 날 새로운 한 주가 시작돼요.', week: (n, all) => `${all}일 중 ${n}일`,
     todayDone: '오늘은 했어요.', playToday: '오늘 퍼즐 하나를 끝내 보세요.',
-    moreForGift: (n) => `이 선물까지 ${n}일 남았어요.`, moreForWeek: (n) => `한 주 완성까지 ${n}일 남았어요.`,
+    moreForWeek: (n) => `한 주 완성까지 ${n}일 남았어요.`,
     missed: '하루 쉬어도 표시는 그대로예요.',
     goals: {
       levels: (n) => `레벨 ${n}개 깨기`, weeks: (n) => `한 주를 ${n}번 채우기`, dailies: (n) => `매일 퍼즐 ${n}개 하기`, contest: (n) => `도전 한 번에 ${n}점 얻기`,
@@ -103,7 +103,7 @@ export const ko: Sentences = {
 
   options: {
     music: '음악', sound: '효과음', vibration: '진동', patterns: '색에 무늬 넣기', patternsAbout: '색이 비슷해 보일 때 도움이 돼요.', noteAround: '자동으로 엑스 표시', noteAroundAbout: '막힌 칸에 엑스를 표시해요.',
-    lessMovement: '움직임 줄이기', slowTaps: '느린 두 번 누르기', slowTapsAbout: '두 번째로 누를 시간을 더 줘요.',
+    lessMovement: '움직임 줄이기', slowTaps: '느린 두 번 누르기', slowTapsAbout: '두 번째로 누를 시간을 더 줘요.', bigger: '더 큰 판', biggerAbout: '끄면 원래 판으로 돌아가요. 하던 판은 그대로예요.',
     language: '언어', asPhone: '이 기기와 같게', grownUps: '어른을 위한 메뉴',
     private: '광고도, 계정도, 정보 수집도 없어요. 어른이 공유하지 않으면 모든 것은 이 기기에만 남아요.',
     over: '처음부터 다시', overAsk: '처음부터 다시 할까요?', overAbout: (name) => `${name}의 게임이 레벨 1로 돌아가요. ${name}의 매일 기록과 도전, 얻은 것이 모두 영원히 사라져요.`,

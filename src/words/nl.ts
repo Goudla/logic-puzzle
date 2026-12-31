@@ -15,7 +15,6 @@ export const nl: Sentences = {
   main: {
     you: 'Jij', somethingNew: 'iets nieuws',
     weekDone: (n, all) => `${n} van ${all} dagen gedaan.`,
-    toGift: (days) => `Cadeau over ${days} ${days === 1 ? 'dag' : 'dagen'}`,
     toWeek: (days) => `Volle week over ${days} ${days === 1 ? 'dag' : 'dagen'}`,
     weekFull: 'Je week is vol!',
     forContest: (n) => `Level ${n}, voor je wedstrijd`,
@@ -48,7 +47,7 @@ export const nl: Sentences = {
     notHere: 'Niet hier', tooClose: 'Te dichtbij!', rowTaken: 'Rij is bezet!', columnTaken: 'Kolom is bezet!', tapUndo: 'Tik op Herstel',
     runOf: (n) => `${n} goed na elkaar`, noMistakes: 'zonder fout', allCrossed: 'Alles weggestreept', oneCrossed: 'Deze is klaar',
     goOn: 'Verder', keepGoing: 'Verder', sameBoard: 'Zelfde bord', startAgain: 'Opnieuw', emptyBoard: 'Leeg bord',
-    clears: 'Dit maakt het hele bord leeg.', price: (now, was) => `Je volgende winst in de wedstrijd telt ×${now}, niet ×${was}.`, clearIt: 'Ja, leegmaken', keepPlaying: 'Verder spelen',
+    clears: 'Dit maakt het hele bord leeg.', clearIt: 'Ja, leegmaken', keepPlaying: 'Verder spelen',
   },
 
   helpers: {
@@ -62,9 +61,10 @@ export const nl: Sentences = {
     dailyDone: 'Dagpuzzel gelukt!', levelDone: (n) => `Level ${n} gelukt!`, next: 'Volgend level',
     time: 'je tijd', best: 'je beste', daysIn: (month) => `dagen in ${month}`, score: 'score', inARow: 'goed na elkaar', levels: 'levels na elkaar',
     contestPoints: (n) => (n === 1 ? 'wedstrijdpunt' : 'wedstrijdpunten'),
-    soFar: (n) => `${n} ${n === 1 ? 'punt' : 'punten'} tot nu toe`, bestYet: 'Je beste wedstrijd!',
+    soFar: (n) => `Wedstrijd tot nu toe: ${n} ${n === 1 ? 'punt' : 'punten'}`, bestYet: 'Je beste wedstrijd!',
     timeUp: (n) => `De tijd is om! Je wedstrijd eindigde met ${n} ${n === 1 ? 'punt' : 'punten'}.`,
     newOne: { face: 'Een nieuw gezicht!', frame: 'Een nieuwe lijst!', thing: 'Nieuw op je kaart!' }, newOnes: 'Nieuwe dingen!',
+    bigger: { why: (n) => `${n} levels zonder hulp en zonder fouten!`, ask: 'Wil je vanaf nu grotere, lastigere borden? Bij Instellingen kun je terug.', yes: 'Ja, grotere', no: 'Verder zoals nu' },
     todayShort: 'Nu', yourDays: 'Jouw dagen. Korter is sneller.', times: (all) => `Jouw tijden. ${all}`, first: 'Je eerste. De volgende keer heb je een tijd om te verslaan.',
   },
 
@@ -88,7 +88,7 @@ export const nl: Sentences = {
     notYet: (name, todo, have, need) => `${name}, nog niet. ${todo}: ${have} van ${need}`,
     fullWeek: 'Een volle week!', nextWeek: 'De volgende begint als je weer speelt.', week: (n, all) => `${n} van ${all} dagen`,
     todayDone: 'Vandaag is gelukt.', playToday: 'Maak vandaag één puzzel.',
-    moreForGift: (n) => (n === 1 ? 'Nog één dag tot dit cadeau.' : `Nog ${n} dagen tot dit cadeau.`), moreForWeek: (n) => (n === 1 ? 'Nog één dag tot een volle week.' : `Nog ${n} dagen tot een volle week.`),
+    moreForWeek: (n) => (n === 1 ? 'Nog één dag tot een volle week.' : `Nog ${n} dagen tot een volle week.`),
     missed: 'Een dag gemist? Je vinkjes blijven staan.',
     goals: {
       levels: (n) => `Win ${n} levels`, weeks: (n) => (n === 1 ? 'Maak één week vol' : `Maak ${n} weken vol`), dailies: (n) => `Maak ${n} dagpuzzels`, contest: (n) => `Haal ${n} punten in één wedstrijd`,
@@ -103,7 +103,7 @@ export const nl: Sentences = {
 
   options: {
     music: 'Muziek', sound: 'Geluidjes', vibration: 'Trillen', patterns: 'Patronen op kleuren', patternsAbout: 'Helpt als kleuren op elkaar lijken.', noteAround: 'Voor mij wegstrepen', noteAroundAbout: 'Streept geblokkeerde vakjes weg.',
-    lessMovement: 'Minder beweging', slowTaps: 'Langzamer dubbeltikken', slowTapsAbout: 'Meer tijd voor de tweede tik.',
+    lessMovement: 'Minder beweging', slowTaps: 'Langzamer dubbeltikken', slowTapsAbout: 'Meer tijd voor de tweede tik.', bigger: 'Grotere borden', biggerAbout: 'Zet uit voor de gewone borden. Een bord dat je bent begonnen blijft.',
     language: 'Taal', asPhone: 'Zoals op dit apparaat', grownUps: 'Voor volwassenen',
     private: 'Geen reclame, geen accounts, niets verzameld. Alles blijft op dit apparaat, tenzij een volwassene het deelt.',
     over: 'Helemaal opnieuw', overAsk: 'Helemaal opnieuw?', overAbout: (name) => `${name} gaat terug naar level 1. Alle dagresultaten, wedstrijden en spullen van ${name} zijn dan voor altijd weg.`,

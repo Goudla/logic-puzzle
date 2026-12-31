@@ -11,15 +11,19 @@ import { useWords } from '../../words';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { useProgress } from '../progress';
-import { CONTEST_FROM, MOST, isOn, minutesLeft, table } from './contest';
+import { CONTEST_FROM, EACH, MOST, isOn, minutesLeft, table, worth } from './contest';
 
 /** 24 hours of points over the usual levels, against the players on this device and yourself. */
 export function ContestScreen() {
-  const { colours, words } = useTheme();
+  const { colours, words, Growing } = useTheme();
   const { w, locale } = useWords();
   const now = useNow();
   const { level, settings } = useProgress();
-  const { height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const picture = width < 380 ? 84 : 112;
+  // Large words get the whole width, under the picture.
+  const large = fontScale > 1.3;
+  const beside = { flexDirection: large ? 'column' : 'row', alignItems: large ? 'flex-start' : 'center', columnGap: 14, rowGap: 4 } as const;
   const still = useLessMotion() || settings.lessMovement;
   const { list, now: who, startContest, settleContest } = usePlayers();
   const { contest, over } = usePlayers(me);
@@ -32,8 +36,11 @@ export function ContestScreen() {
   const left = on ? minutesLeft(on, now) : 0;
   const time = w.hours(Math.floor(left / 60), left % 60);
   const play = () => router.replace(`/play/${level}`);
+  const begin = !on && <Button label={w.contest.start} onPress={() => { startContest(Date.now()); play(); }} style={{ marginTop: 6 }} />;
+  // Where the explanation fills the screen, the way in stays in sight under it.
+  const apart = height < 500 || large;
   return (
-    <Screen scroll top={<Header title={w.contest.title} back={() => router.dismissTo('/')} />}>
+    <Screen scroll foot={apart && begin} top={<Header title={w.contest.title} back={() => router.dismissTo('/')} />}>
       <View style={{ gap: 12, marginTop: 8 }}>
         {/* A short phone keeps the button in sight instead. */}
         {height > 700 && <Banner mood={over === null ? 'calm' : 'happy'} still={still} />}
@@ -44,19 +51,25 @@ export function ContestScreen() {
                 <View accessible accessibilityLabel={w.points(on.points)} style={{ flexGrow: 1 }}><Words kind="title" as="text">{on.points}</Words><Words>{w.pointsUnder(on.points)}</Words></View>
                 <Words kind="number" style={{ textAlign: 'right' }}>{w.left(time)}</Words>
               </View>
-              <Worth times={on.times} />
+              <View accessible accessibilityRole="image" accessibilityLabel={`${words.contest.nextSpoken(on.grown, MOST)} ${words.contest.next(on.grown * EACH)}`} style={beside}>
+                <Growing size={picture} at={on.grown} most={MOST} />
+                <Words style={large ? undefined : { flex: 1 }}>{words.contest.next(on.grown * EACH)}</Words>
+              </View>
               <Button label={w.contest.play(level)} onPress={play} style={{ marginTop: 6 }} />
             </>
           ) : (
             <>
               {over !== null && <Words kind="title" live>{`${w.main.timeUp} ${w.points(over)}`}</Words>}
               <Words kind="heading">{over === null ? w.contest.how : w.contest.again}</Words>
-              <Words>{words.contest.win}</Words>
+              <Words>{words.contest.win(EACH)}</Words>
               <Sum />
-              <View accessible accessibilityLabel={words.contest.growsSpoken(MOST)}><Ladder at={1} /></View>
-              <Words>{words.contest.grows}</Words>
+              <View style={beside}>
+                <View accessible accessibilityRole="image" accessibilityLabel={words.contest.growsSpoken(MOST)}><Growing size={picture} at={MOST} most={MOST} /></View>
+                <Words style={large ? undefined : { flex: 1 }}>{words.contest.grows(EACH, MOST)}</Words>
+              </View>
+              <Words>{words.contest.shrinks}</Words>
               <Words kind="small" colour={colours.quiet}>{w.contest.asleep}</Words>
-              <Button label={w.contest.start} onPress={() => { startContest(Date.now()); play(); }} style={{ marginTop: 6 }} />
+              {!apart && begin}
             </>
           )}
         </Card>
@@ -89,36 +102,9 @@ function Sum() {
   const { colours, life, words } = useTheme();
   const { w } = useWords();
   return (
-    <View accessible accessibilityLabel={words.contest.sum} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8, borderRadius: 16, backgroundColor: colours.key }}>
+    <View accessible accessibilityRole="image" accessibilityLabel={words.contest.sum(3, worth(3, 0))} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8, borderRadius: 16, backgroundColor: colours.key }}>
       <View style={{ flexDirection: 'row' }}>{[0, 1, 2].map((i) => <Life key={i} path={life} full colour={colours.life} edge={colours.ink} size={30} />)}</View>
-      <Words kind="number">{`× 1 = ${w.points(3)}`}</Words>
-    </View>
-  );
-}
-
-/** What each life left is worth now, out of the most it can be. */
-function Worth({ times }: { times: number }) {
-  const { words } = useTheme();
-  return (
-    <View accessible accessibilityLabel={words.contest.nextSpoken(times, MOST)} style={{ gap: 6 }}>
-      <Ladder at={times} />
-      <Words>{words.contest.next(times)}</Words>
-    </View>
-  );
-}
-
-function Ladder({ at }: { at: number }) {
-  const { colours, shape } = useTheme();
-  return (
-    <View aria-hidden style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-      {Array.from({ length: MOST }, (_, i) => {
-        const now = i + 1 === at;
-        return (
-          <View key={i} style={{ flex: 1, height: 32 + i * 6, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: now ? shape.edge || 3 : 2, borderColor: now ? colours.ink : colours.line, backgroundColor: now ? colours.action : 'transparent' }}>
-            <Words kind="number" maxScale={1.2} colour={now ? colours.onAction : colours.quiet}>{`×${i + 1}`}</Words>
-          </View>
-        );
-      })}
+      <Words kind="number">{`= ${w.points(worth(3, 0))}`}</Words>
     </View>
   );
 }

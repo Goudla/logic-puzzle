@@ -15,7 +15,6 @@ export const it: Sentences = {
   main: {
     you: 'Tu', somethingNew: 'qualcosa di nuovo',
     weekDone: (n, all) => `${n} giorni su ${all}.`,
-    toGift: (days) => `Regalo tra ${days} ${days === 1 ? 'giorno' : 'giorni'}`,
     toWeek: (days) => `Settimana completa tra ${days} ${days === 1 ? 'giorno' : 'giorni'}`,
     weekFull: 'La tua settimana è completa!',
     forContest: (n) => `Livello ${n}, per la tua sfida`,
@@ -48,7 +47,7 @@ export const it: Sentences = {
     notHere: 'Qui no', tooClose: 'Troppo vicino!', rowTaken: 'Riga occupata!', columnTaken: 'Colonna occupata!', tapUndo: 'Tocca Annulla',
     runOf: (n) => `${n} giusti di fila`, noMistakes: 'senza errori', allCrossed: 'Tutto barrato', oneCrossed: 'Questo è a posto',
     goOn: 'Continua', keepGoing: 'Continua', sameBoard: 'Stesso schema', startAgain: 'Ricomincia', emptyBoard: 'Schema vuoto',
-    clears: 'Questo svuota tutto lo schema.', price: (now, was) => `La prossima vittoria nella sfida varrà ×${now}, non ×${was}.`, clearIt: 'Sì, svuota', keepPlaying: 'Continua',
+    clears: 'Questo svuota tutto lo schema.', clearIt: 'Sì, svuota', keepPlaying: 'Continua',
   },
 
   helpers: {
@@ -62,9 +61,10 @@ export const it: Sentences = {
     dailyDone: 'Schema del giorno finito!', levelDone: (n) => `Livello ${n} finito!`, next: 'Prossimo livello',
     time: 'il tuo tempo', best: 'il tuo migliore', daysIn: (month) => `giorni di ${month}`, score: 'punti', inARow: 'giusti di fila', levels: 'livelli di fila',
     contestPoints: (n) => (n === 1 ? 'punto della sfida' : 'punti della sfida'),
-    soFar: (n) => `${n} ${n === 1 ? 'punto' : 'punti'} finora`, bestYet: 'La tua sfida migliore!',
+    soFar: (n) => `Sfida finora: ${n} ${n === 1 ? 'punto' : 'punti'}`, bestYet: 'La tua sfida migliore!',
     timeUp: (n) => `Tempo scaduto! La tua sfida è finita con ${n} ${n === 1 ? 'punto' : 'punti'}.`,
     newOne: { face: 'Una faccia nuova!', frame: 'Una cornice nuova!', thing: 'Nuovo sulla tua mappa!' }, newOnes: 'Cose nuove!',
+    bigger: { why: (n) => `${n} livelli senza aiuto e senza errori!`, ask: 'Vuoi schemi più grandi e difficili d’ora in poi? Puoi tornare indietro nelle impostazioni.', yes: 'Sì, più grandi', no: 'Continua come prima' },
     todayShort: 'Oggi', yourDays: 'I tuoi giorni. Più corto è più veloce.', times: (all) => `I tuoi tempi. ${all}`, first: 'Il tuo primo. Il prossimo avrà un tempo da battere.',
   },
 
@@ -88,7 +88,7 @@ export const it: Sentences = {
     notYet: (name, todo, have, need) => `${name}, non ancora. ${todo}: ${have} su ${need}`,
     fullWeek: 'Una settimana completa!', nextWeek: 'La prossima inizia il prossimo giorno in cui giochi.', week: (n, all) => `${n} giorni su ${all}`,
     todayDone: 'Oggi è fatto.', playToday: 'Finisci uno schema oggi.',
-    moreForGift: (n) => (n === 1 ? 'Ancora un giorno per questo regalo.' : `Ancora ${n} giorni per questo regalo.`), moreForWeek: (n) => (n === 1 ? 'Ancora un giorno per finire la settimana.' : `Ancora ${n} giorni per finire la settimana.`),
+    moreForWeek: (n) => (n === 1 ? 'Ancora un giorno per finire la settimana.' : `Ancora ${n} giorni per finire la settimana.`),
     missed: 'Salti un giorno? Non perdi niente.',
     goals: {
       levels: (n) => `Vinci ${n} livelli`, weeks: (n) => (n === 1 ? 'Completa una settimana' : `Completa ${n} settimane`), dailies: (n) => `Fai ${n} schemi del giorno`, contest: (n) => `Fai ${n} punti in una sfida`,
@@ -103,7 +103,7 @@ export const it: Sentences = {
 
   options: {
     music: 'Musica', sound: 'Effetti sonori', vibration: 'Vibrazione', patterns: 'Disegni sui colori', patternsAbout: 'Aiuta quando i colori si somigliano.', noteAround: 'Barra per me', noteAroundAbout: 'Barra le caselle bloccate.',
-    lessMovement: 'Meno movimento', slowTaps: 'Doppio tocco più lento', slowTapsAbout: 'Più tempo per il secondo tocco.',
+    lessMovement: 'Meno movimento', slowTaps: 'Doppio tocco più lento', slowTapsAbout: 'Più tempo per il secondo tocco.', bigger: 'Schemi più grandi', biggerAbout: 'Spegni per tornare a quelli di sempre. Uno schema iniziato resta.',
     language: 'Lingua', asPhone: 'Come questo dispositivo', grownUps: 'Per i grandi',
     private: 'Niente pubblicità, niente account, nessun dato raccolto. Tutto resta su questo dispositivo se un adulto non lo condivide.',
     over: 'Ricomincia da zero', overAsk: 'Ricominciare da zero?', overAbout: (name) => `${name} torna al livello 1. I risultati del giorno, le sfide e le cose di ${name} andranno persi per sempre.`,

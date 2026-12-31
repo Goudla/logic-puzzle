@@ -36,6 +36,10 @@ export type Theme = {
   readonly Marker: ComponentType<{ region: number; size: number }>;
   /** What a region's marker becomes once its piece is found. It fills the marker. */
   readonly Found: ComponentType<{ region: number; size: number }>;
+  /** What grows with each win in a contest, from `at` nought up to `most`. A picture that gets larger, never a row of steps. */
+  readonly Growing: ComponentType<{ size: number; at: number; most: number }>;
+  /** Where the week's path leads. `found` once the player is there. */
+  readonly Place: ComponentType<{ size: number; found: boolean }>;
   /** One of the bits that fly up where a piece lands. `i` tells them apart. */
   readonly Scrap: ComponentType<{ region: number; i: number; size: number }>;
   /** The picture with the character in it, on the home screen and when a board is done. `alone` makes the simplest one. */
@@ -158,7 +162,7 @@ export type Words = {
   /** The same for a screen reader, where a double tap is one press. */
   readonly howSpoken: string;
 
-  readonly outOfLives: { readonly title: string; readonly body: string; readonly contest: (now: number, was: number) => string };
+  readonly outOfLives: { readonly title: string; readonly body: string; readonly contest: string };
   readonly lastLife: { readonly title: string; readonly body: string };
   /** For crossing out all that one piece blocks, and all that every piece blocks. */
   readonly tidy: { readonly one: string; readonly all: string };
@@ -194,15 +198,23 @@ export type Words = {
     readonly cramped: Readonly<Record<Unit['kind'], string>>;
   };
 
+  /** The contest. Points come from the lives that were never lost, and from something that grows with each win: the theme says what, and draws it as `Growing`. */
   readonly contest: {
-    readonly win: string;
-    readonly grows: string;
+    readonly win: (each: number) => string;
+    readonly sum: (lives: number, points: number) => string;
+    readonly grows: (each: number, most: number) => string;
+    /** What going out or starting again does to it. */
+    readonly shrinks: string;
     readonly growsSpoken: (most: number) => string;
-    readonly sum: string;
+    /** What it adds to the next win. Nought before the first one. */
     readonly next: (points: number) => string;
-    readonly nextSpoken: (points: number, most: number) => string;
-    readonly earned: (lives: number, times: number, points: number) => string;
+    readonly nextSpoken: (grown: number, most: number) => string;
+    /** What starting again costs. */
+    readonly price: string;
+    readonly earned: (lives: number, grown: number, points: number) => string;
   };
+  /** The place at the end of the week's path, drawn as `Place`, where something is found. */
+  readonly week: { readonly to: (days: number) => string; readonly got: string; readonly more: (days: number) => string; readonly found: string };
 
   /** Where its pictures, sounds and letters come from, a sentence or two each. */
   readonly credits: readonly string[];

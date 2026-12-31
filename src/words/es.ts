@@ -15,7 +15,6 @@ export const es: Sentences = {
   main: {
     you: 'Tú', somethingNew: 'algo nuevo',
     weekDone: (n, all) => `${n} de ${all} días hechos.`,
-    toGift: (days) => `Regalo en ${days} ${days === 1 ? 'día' : 'días'}`,
     toWeek: (days) => `Semana completa en ${days} ${days === 1 ? 'día' : 'días'}`,
     weekFull: '¡Tu semana está completa!',
     forContest: (n) => `Nivel ${n}, para tu reto`,
@@ -48,7 +47,7 @@ export const es: Sentences = {
     notHere: 'Aquí no', tooClose: '¡Muy cerca!', rowTaken: '¡Fila ocupada!', columnTaken: '¡Columna ocupada!', tapUndo: 'Toca Deshacer',
     runOf: (n) => `${n} aciertos seguidos`, noMistakes: 'sin fallos', allCrossed: 'Todo tachado', oneCrossed: 'Este ya está',
     goOn: 'Continuar', keepGoing: 'Seguir', sameBoard: 'Mismo tablero', startAgain: 'Repetir', emptyBoard: 'Tablero vacío',
-    clears: 'Esto borra todo el tablero.', price: (now, was) => `Tu próxima victoria en el reto valdrá ×${now}, no ×${was}.`, clearIt: 'Sí, borrar', keepPlaying: 'Seguir jugando',
+    clears: 'Esto borra todo el tablero.', clearIt: 'Sí, borrar', keepPlaying: 'Seguir jugando',
   },
 
   helpers: {
@@ -62,9 +61,10 @@ export const es: Sentences = {
     dailyDone: '¡Tablero del día hecho!', levelDone: (n) => `¡Nivel ${n} hecho!`, next: 'Siguiente nivel',
     time: 'tu tiempo', best: 'tu récord', daysIn: (month) => `días en ${month}`, score: 'puntos', inARow: 'aciertos seguidos', levels: 'niveles seguidos',
     contestPoints: (n) => (n === 1 ? 'punto del reto' : 'puntos del reto'),
-    soFar: (n) => `${n} ${n === 1 ? 'punto' : 'puntos'} hasta ahora`, bestYet: '¡Tu mejor reto!',
+    soFar: (n) => `Reto hasta ahora: ${n} ${n === 1 ? 'punto' : 'puntos'}`, bestYet: '¡Tu mejor reto!',
     timeUp: (n) => `¡Se acabó el tiempo! Tu reto terminó con ${n} ${n === 1 ? 'punto' : 'puntos'}.`,
     newOne: { face: '¡Una cara nueva!', frame: '¡Un marco nuevo!', thing: '¡Nuevo en tu mapa!' }, newOnes: '¡Cosas nuevas!',
+    bigger: { why: (n) => `¡${n} niveles sin ayuda y sin fallos!`, ask: '¿Quieres tableros más grandes y difíciles a partir de ahora? Puedes volver atrás en Ajustes.', yes: 'Sí, más grandes', no: 'Seguir como hasta ahora' },
     todayShort: 'Hoy', yourDays: 'Tus días. Más corto es más rápido.', times: (all) => `Tus tiempos. ${all}`, first: 'Es el primero. El próximo tendrá un tiempo que superar.',
   },
 
@@ -88,7 +88,7 @@ export const es: Sentences = {
     notYet: (name, todo, have, need) => `${name}, todavía no. ${todo}: ${have} de ${need}`,
     fullWeek: '¡Semana completa!', nextWeek: 'La próxima empieza el siguiente día que juegues.', week: (n, all) => `${n} de ${all} días`,
     todayDone: 'Hoy ya está.', playToday: 'Termina hoy un tablero.',
-    moreForGift: (n) => (n === 1 ? 'Falta un día para este regalo.' : `Faltan ${n} días para este regalo.`), moreForWeek: (n) => (n === 1 ? 'Falta un día para completar la semana.' : `Faltan ${n} días para completar la semana.`),
+    moreForWeek: (n) => (n === 1 ? 'Falta un día para completar la semana.' : `Faltan ${n} días para completar la semana.`),
     missed: '¿Te saltas un día? No pierdes nada.',
     goals: {
       levels: (n) => `Gana ${n} niveles`, weeks: (n) => (n === 1 ? 'Completa tu semana una vez' : `Completa tu semana ${n} veces`), dailies: (n) => `Haz ${n} tableros diarios`, contest: (n) => `Consigue ${n} puntos en un reto`,
@@ -103,7 +103,7 @@ export const es: Sentences = {
 
   options: {
     music: 'Música', sound: 'Efectos de sonido', vibration: 'Vibración', patterns: 'Dibujos en los colores', patternsAbout: 'Ayuda cuando los colores se parecen.', noteAround: 'Tachar por mí', noteAroundAbout: 'Tacha las casillas bloqueadas.',
-    lessMovement: 'Menos movimiento', slowTaps: 'Doble toque más lento', slowTapsAbout: 'Más tiempo para el segundo toque.',
+    lessMovement: 'Menos movimiento', slowTaps: 'Doble toque más lento', slowTapsAbout: 'Más tiempo para el segundo toque.', bigger: 'Tableros más grandes', biggerAbout: 'Apágalo para volver a los de siempre. Un tablero empezado se queda.',
     language: 'Idioma', asPhone: 'El de este dispositivo', grownUps: 'Para adultos',
     private: 'Sin anuncios, sin cuentas y sin recoger datos. Todo se queda en este dispositivo si un adulto no lo comparte.',
     over: 'Empezar de cero', overAsk: '¿Empezar de cero?', overAbout: (name) => `${name} vuelve al nivel 1. Todos los resultados diarios, los retos y las cosas de ${name} se perderán para siempre.`,

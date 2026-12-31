@@ -453,22 +453,49 @@ test('an old save has its things waiting, a second player starts afresh, and the
   await expect(page.getByRole('button', { name: /^Play Level 25/ })).toBeVisible();
 });
 
-test('a contest counts what is left of your lives, and says what another go costs before it does', async ({ page }) => {
+test('a contest counts your flames, its fire grows with each win, and another go says what it costs', async ({ page }) => {
   await at(page, 16);
   await page.goto('/');
   await page.getByRole('button', { name: /^Contest/ }).click();
   await page.getByRole('button', { name: 'Start my 24 hours' }).click();
   await expect(page.getByRole('heading', { name: 'Level 16' })).toBeVisible();
   await finish(page, 16);
-  await expect(page.getByLabel(/times 1: 3 contest points\. 3 points so far$/)).toBeVisible();
+  await expect(page.getByLabel(/3 flames never lost and 0 logs on the fire: 6 contest points\. Contest so far: 6 points/)).toBeVisible();
   await page.getByRole('button', { name: 'Next level' }).click();
   await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByText(/worth ×1, not ×2/)).toBeVisible();
+  await expect(page.getByText(/a log burns off your contest campfire/)).toBeVisible();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await page.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByRole('button', { name: /^Contest (24 h|23 h \d+ min) left$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Contest (24|23) h left$/ })).toBeVisible();
+});
+
+test('someone who needs no help is offered bigger boards, and can say no or change back', async ({ page }) => {
+  const start = (flawless: number) => page.evaluate((n) => {
+    const kept = JSON.parse(localStorage.getItem('progress.v1')!);
+    localStorage.setItem('progress.v1', JSON.stringify({ ...kept, level: 16, flawless: n, declined: 0, played: [new Date().toLocaleDateString('sv')] }));
+  }, flawless);
+  await at(page, 16);
+  await page.goto('/');
+  await start(4);
+  await page.goto('/play/16');
+  await finish(page, 16);
+  await expect(page.getByTestId('bigger')).toBeVisible();
+  // Going on is a no.
+  await page.getByRole('button', { name: 'Next level, same size' }).click();
+  await expect(page.getByTestId('cell-0')).toBeVisible();
+  await expect(page.locator('[data-testid^="cell-"]')).toHaveCount(levelBoard(17, 8).size ** 2);
+  await start(4);
+  await page.goto('/play/16');
+  await finish(page, 16);
+  await page.getByRole('button', { name: 'Yes, bigger ones' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
+  await expect(page.locator('[data-testid^="cell-"]')).toHaveCount(levelBoard(37, 8).size ** 2);
+  await page.goto('/settings');
+  await page.getByRole('switch', { name: /^Bigger boards/ }).click();
+  await page.goto('/play/17');
+  await expect(page.locator('[data-testid^="cell-"]')).toHaveCount(levelBoard(17, 8).size ** 2);
 });
 
 test('a past day opens from the month, and the month counts it', async ({ page }) => {
@@ -502,7 +529,7 @@ test('the way on is in sight on the smallest phone, with something new and conte
   await page.addInitScript(() => localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: { start: Date.now() - 1000, points: 3, times: 2, levels: 1 }, best: [] }] })));
   await page.goto('/play/15');
   await finish(page, 15);
-  await expect(page.getByLabel(/times 2: 6 contest points/)).toBeVisible();
+  await expect(page.getByLabel(/1 log on the fire: 8 contest points/)).toBeVisible();
   await expect(page.getByText('New on your map!', { exact: true })).toBeVisible();
   const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!;
   expect(button.y + button.height).toBeLessThanOrEqual(600);

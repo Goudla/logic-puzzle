@@ -17,7 +17,6 @@ export const en = {
   main: {
     you: 'You', somethingNew: 'something new',
     weekDone: (n: number, all: number) => `${n} of ${all} days done.`,
-    toGift: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} to a gift`,
     toWeek: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} to a full week`,
     weekFull: 'Your week is full!',
     forContest: (n: number) => `Level ${n}, for your contest`,
@@ -51,7 +50,7 @@ export const en = {
     notHere: 'Not here', tooClose: 'Too close!', rowTaken: 'Row taken!', columnTaken: 'Column taken!', tapUndo: 'Tap Undo',
     runOf: (n: number) => `${n} right in a row`, noMistakes: 'no mistakes', allCrossed: 'All crossed out', oneCrossed: 'This one is done',
     goOn: 'Go on', keepGoing: 'Keep going', sameBoard: 'Same board', startAgain: 'Start again', emptyBoard: 'Empty board',
-    clears: 'This clears the whole board.', price: (now: number, was: number) => `Your next contest win is worth ×${now}, not ×${was}.`, clearIt: 'Yes, clear it', keepPlaying: 'Keep playing',
+    clears: 'This clears the whole board.', clearIt: 'Yes, clear it', keepPlaying: 'Keep playing',
   },
 
   helpers: {
@@ -66,9 +65,10 @@ export const en = {
     dailyDone: 'Daily done!', levelDone: (n: number) => `Level ${n} done!`, next: 'Next level',
     time: 'your time', best: 'your best', daysIn: (month: string) => `days in ${month}`, score: 'score', inARow: 'right in a row', levels: 'levels in a row',
     contestPoints: (n: number) => (n === 1 ? 'contest point' : 'contest points'),
-    soFar: (n: number) => `${n} ${n === 1 ? 'point' : 'points'} so far`, bestYet: 'Your best contest yet!',
+    soFar: (n: number) => `Contest so far: ${n} ${n === 1 ? 'point' : 'points'}`, bestYet: 'Your best contest yet!',
     timeUp: (n: number) => `Time’s up! Your contest ended with ${n} ${n === 1 ? 'point' : 'points'}.`,
     newOne: { face: 'A new face!', frame: 'A new frame!', thing: 'New on your map!' }, newOnes: 'New things!',
+    bigger: { why: (n: number) => `${n} levels with no help and no mistakes!`, ask: 'Want bigger, trickier boards from now on? You can change back in Settings.', yes: 'Yes, bigger ones', no: 'Next level, same size' },
     /** Under a narrow bar. */ todayShort: 'Today', yourDays: 'Your days. Shorter is faster.', times: (all: string) => `Your times. ${all}`, first: 'Your first one. The next will have a time to beat.',
   },
 
@@ -92,7 +92,7 @@ export const en = {
     notYet: (name: string, todo: string, have: number, need: number) => `${name}, not yet. ${todo}: ${have} of ${need}`,
     fullWeek: 'A full week!', nextWeek: 'The next one starts on the next day you play.', week: (n: number, all: number) => `${n} of ${all} days`,
     todayDone: 'Today is done.', playToday: 'Finish any board today.',
-    moreForGift: (n: number) => (n === 1 ? 'One more day for this gift.' : `${n} more days for this gift.`), moreForWeek: (n: number) => (n === 1 ? 'One more day to fill the week.' : `${n} more days to fill the week.`),
+    moreForWeek: (n: number) => (n === 1 ? 'One more day to fill the week.' : `${n} more days to fill the week.`),
     missed: 'Miss a day? You keep your ticks.',
     goals: {
       levels: (n: number) => `Win ${n} levels`, weeks: (n: number) => (n === 1 ? 'Fill your week once' : `Fill your week ${n} times`), dailies: (n: number) => `Do ${n} daily boards`, contest: (n: number) => `Get ${n} points in one contest`,
@@ -107,7 +107,7 @@ export const en = {
 
   options: {
     music: 'Music', sound: 'Sound effects', vibration: 'Vibration', patterns: 'Patterns on colours', patternsAbout: 'Helps when colours look alike.', noteAround: 'Cross out for me', noteAroundAbout: 'Fills in the blocked squares.',
-    lessMovement: 'Less movement', slowTaps: 'Slower double taps', slowTapsAbout: 'More time for the second tap.',
+    lessMovement: 'Less movement', slowTaps: 'Slower double taps', slowTapsAbout: 'More time for the second tap.', bigger: 'Bigger boards', biggerAbout: 'Switch off for the usual ones. A board you have begun stays as it is.',
     language: 'Language', asPhone: 'Same as this device', grownUps: 'For grown-ups',
     private: 'No ads, no accounts, nothing collected. Everything stays on this device unless a grown-up shares it.',
     over: 'Start over', overAsk: 'Start over?', overAbout: (name: string) => `This puts ${name} back to level 1. All of ${name}’s daily results, contests and things will be gone for good.`,

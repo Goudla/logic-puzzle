@@ -4,7 +4,7 @@ import { AppState, Platform, Pressable, View, useWindowDimensions } from 'react-
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isHard } from '../../engine/level-path';
-import { type Hint, type Session, clashes, isParty, tidied } from '../../engine/session';
+import { type Hint, type Session, clashes, isParty, neverLost, tidied } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
 import { askForMusic } from '../../lib/music';
 import { say, useReader } from '../../lib/say';
@@ -126,7 +126,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
 
   const { board, status } = session;
   // In a contest another go costs something, and it says so before the button is pressed.
-  const price = isNext(slot) && contest && isOn(contest, Date.now()) && contest.times > 1 ? w.playing.price(contest.times - 1, contest.times) : '';
+  const price = isNext(slot) && contest && isOn(contest, Date.now()) && contest.grown > 0 ? words.contest.price : '';
   const lesson = status !== 'playing' || hint ? undefined : newHelper(level, met);
   const hard = isHard(board.level);
   // Large words leave no place for a second line on a button.
@@ -150,7 +150,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const above = (
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} waiting={waiting} uncounted={uncounted} places={spots} still={still} news={news} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={() => use('undo')} room={larger} />
-      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? words.outOfLives.contest(contest!.times - 1, contest!.times) : words.outOfLives.body}</Says>
+      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? words.outOfLives.contest : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(hint, words, w)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson)}>{w.helpers.lessons[lesson]}</Says> : null}
     </View>
@@ -179,7 +179,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       {!beside && spare > 60 && (status === 'playing' || won) && !tidy && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? words.undoIt : session.lives === 1 ? words.lastLife.body : reader ? words.howSpoken : words.how}</Words>}
     </Panel>
   );
-  const bar = <Bar lives={session.lives} hard={hard} back={back} settings={() => setPanel(true)} still={still} score={session.score} paid={paid} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} />;
+  const bar = <Bar lives={session.lives} worth={neverLost(session)} hard={hard} back={back} settings={() => setPanel(true)} still={still} score={session.score} paid={paid} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} />;
 
   return (
     <Screen wide={beside} colour={colours.table}>

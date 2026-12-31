@@ -35,7 +35,7 @@ type Players = z.infer<typeof Saved> & {
   remove(id: string): void;
   startContest(now: number): void;
   /** A level won in a contest. Says what it was worth, or nothing outside one. */
-  wonLevel(lives: number, now: number): { lives: number; times: number } | null;
+  wonLevel(lives: number, now: number): { lives: number; grown: number } | null;
   lowerContest(now: number): void;
   settleContest(now: number): void;
   /** Back to what everyone has from the start. */
@@ -79,7 +79,7 @@ export const usePlayers = create<Players>((set, get) => {
       const { contest } = me(get());
       if (!contest || !isOn(contest, now)) return null;
       alter(() => ({ contest: win(contest, lives) }));
-      return { lives, times: contest.times };
+      return { lives, grown: contest.grown };
     },
     startOver: () => alter((p) => ({ contest: null, over: null, best: [], face: p.face < 3 ? p.face : 0, frame: p.frame < 2 ? p.frame : 0 })),
     seenOver: () => { if (me(get()).over !== null) alter(() => ({ over: null })); },

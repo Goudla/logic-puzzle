@@ -55,6 +55,10 @@ test('a hint tells every row, column and region from the others', () => {
   }
 });
 
+test('the question about bigger boards names the screen where they can be changed back', () => {
+  for (const id of ids) expect(sentences[id].finish.bigger.ask.toLowerCase(), id).toContain(sentences[id].settings.toLowerCase());
+});
+
 test('a helper goes by the same name on its button and wherever it is spoken of', () => {
   for (const id of ids) {
     const { undo, ruleOut, placeOne, lessons } = sentences[id].helpers;

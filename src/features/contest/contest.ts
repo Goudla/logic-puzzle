@@ -1,13 +1,19 @@
 import { z } from 'zod';
 
-/** One player's 24 hours. Plain data and pure functions, and the time is always handed in. */
-export const Contest = z.object({
+/** As far as it can grow. */
+export const MOST = 6;
+
+const Shape = z.object({
   start: z.number(),
   points: z.number().int().min(0),
-  /** What each life left is worth. It grows with every level won, and a second go lowers it. */
-  times: z.number().int().min(1),
+  /** How far the fire, or whatever the theme makes of it, has grown. Every level won makes it grow, and a second go takes some away. */
+  grown: z.number().int().min(0).transform((n) => Math.min(MOST, n)),
   levels: z.number().int().min(0),
 });
+/** One that was started before there was anything to grow keeps its points, and what its wins had built up. */
+const older = z.object({ start: z.number(), points: z.number(), times: z.number().int().min(1), levels: z.number() }).transform(({ times, ...rest }) => ({ ...rest, grown: times - 1 }));
+/** One player's 24 hours. Plain data and pure functions, and the time is always handed in. */
+export const Contest = z.union([Shape, older.pipe(Shape)]);
 export type Contest = z.infer<typeof Contest>;
 
 export const Result = z.object({ start: z.number(), points: z.number().int().min(0) });
@@ -15,18 +21,20 @@ export type Result = z.infer<typeof Result>;
 
 const HOURS = 24;
 export const LASTS = HOURS * 3_600_000;
-export const MOST = 5;
+/** What each life that was never lost is worth, and what each step of growth adds to a win. */
+export const EACH = 2;
 /** Opens after this level, a little after the daily, so that one new thing comes at a time. */
 export const CONTEST_FROM = 13;
 /** Earlier days that a player keeps, the best ones. */
 const KEPT = 3;
 
-export const begin = (now: number): Contest => ({ start: now, points: 0, times: 1, levels: 0 });
+export const begin = (now: number): Contest => ({ start: now, points: 0, grown: 0, levels: 0 });
 export const isOn = (c: Contest | null, now: number) => !!c && now >= c.start && now < c.start + LASTS;
 export const minutesLeft = (c: Contest, now: number) => Math.max(0, Math.ceil((c.start + LASTS - now) / 60_000));
 
-export const win = (c: Contest, lives: number): Contest => ({ ...c, points: c.points + lives * c.times, times: Math.min(MOST, c.times + 1), levels: c.levels + 1 });
-export const lower = (c: Contest): Contest => ({ ...c, times: Math.max(1, c.times - 1) });
+export const worth = (lives: number, grown: number) => EACH * (lives + grown);
+export const win = (c: Contest, lives: number): Contest => ({ ...c, points: c.points + worth(lives, c.grown), grown: Math.min(MOST, c.grown + 1), levels: c.levels + 1 });
+export const lower = (c: Contest): Contest => ({ ...c, grown: Math.max(0, c.grown - 1) });
 
 /** Puts a contest whose time is up among the player's best days. One without points leaves no mark. */
 export function settle(c: Contest | null, best: readonly Result[], now: number): { contest: Contest | null; best: readonly Result[] } {

@@ -1,4 +1,6 @@
 import { expect, test, vi } from 'vitest';
+import { levelBoard, today } from '../src/content/boards';
+import { further } from '../src/engine/level-path';
 import { sentences } from '../src/words';
 
 const kept = new Map<string, string>();
@@ -55,21 +57,54 @@ test('a second player starts afresh, in the same quiet room, and the first finds
   expect(useProgress.getState()).toMatchObject({ level: before.level, played: before.played, days: before.days });
 });
 
-test('a contest counts the levels won in it, and another go takes one off what a life is worth', async () => {
+test('a contest counts the levels won in it, and another go takes away some of what they built up', async () => {
   const players = usePlayers.getState;
   players().startContest(Date.now());
   const { level } = useProgress.getState();
   await finish(level);
-  expect(me(players()).contest).toMatchObject({ points: 3, times: 2, levels: 1 });
-  expect(usePlay.getState().gains.contest).toEqual({ lives: 3, times: 1 });
+  expect(me(players()).contest).toMatchObject({ points: 6, grown: 1, levels: 1 });
+  expect(usePlay.getState().gains.contest).toEqual({ lives: 3, grown: 0 });
   // An old level again is no part of it.
   await finish(3);
-  expect(me(players()).contest).toMatchObject({ points: 3, times: 2 });
+  expect(me(players()).contest).toMatchObject({ points: 6, grown: 1 });
   await usePlay.getState().open({ kind: 'level', n: level + 1 }, 8);
   const board = usePlay.getState().session!.board;
   usePlay.getState().note([board.regions.findIndex((_, i) => !board.solution.includes(i) && !board.givens.includes(i))], true);
   usePlay.getState().restart();
-  expect(me(players()).contest).toMatchObject({ points: 3, times: 1 });
+  expect(me(players()).contest).toMatchObject({ points: 6, grown: 0 });
+});
+
+test('someone who needs no help is asked about bigger boards, seldom, and can go back', async () => {
+  const was = useProgress.getState();
+const clean = async () => { await finish(useProgress.getState().level); return usePlay.getState().gains; };
+  useProgress.setState({ level: 11, ahead: 0, flawless: 0, declined: 0, played: [today()] });
+  const asked: (number | null)[] = [];
+  for (let i = 0; i < 6; i++) asked.push((await clean()).bigger?.ahead ?? null);
+  expect(asked.filter((a) => a !== null)).toEqual([20]);
+  expect(useProgress.getState()).toMatchObject({ declined: 1, ahead: 0 });
+  // Going on was a no. It takes twice as many before the next time, and a mistake starts the count again.
+  expect(useProgress.getState().flawless).toBeLessThan(2);
+  useProgress.getState().goBigger(20);
+  const n = useProgress.getState().level;
+  await usePlay.getState().open({ kind: 'level', n }, 8);
+  expect(usePlay.getState().session!.board.seed).toBe(levelBoard(n + 20, 8).seed);
+  useProgress.getState().change({ bigger: false });
+  await usePlay.getState().open({ kind: 'level', n }, 8);
+  expect(usePlay.getState().session!.board.seed).toBe(levelBoard(n, 8).seed);
+  // A board that was begun stays when the switch is moved, so it is no way round a mistake. Starting again changes the size.
+  usePlay.getState().place(usePlay.getState().session!.board.regions.findIndex((_, i) => !usePlay.getState().session!.board.solution.includes(i)));
+  useProgress.getState().change({ bigger: true });
+  await usePlay.getState().open({ kind: 'level', n }, 8);
+  expect(usePlay.getState().session).toMatchObject({ lives: 2, board: { seed: levelBoard(n, 8).seed } });
+  usePlay.getState().restart();
+  expect(usePlay.getState().session).toMatchObject({ lives: 3, board: { seed: levelBoard(n + 20, 8).seed } });
+  while (usePlay.getState().session!.status === 'playing') usePlay.getState().placeOne();
+  expect(useProgress.getState().flawless).toBe(0);
+  useProgress.setState(was);
+});
+
+test('bigger means clearly bigger on this screen, and there is an end to it', () => {
+  expect([further(8, 0, 10), further(12, 0, 8), further(31, 0, 10), further(31, 0, 8), further(90, 0, 10)]).toEqual([20, 20, 50, null, null]);
 });
 
 test('changing players never puts one game in the place of the other, whatever is saved on the way', async () => {

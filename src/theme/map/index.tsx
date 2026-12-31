@@ -17,6 +17,7 @@ import picture from './pictures/map.webp';
 import posesLarge from './pictures/placeholder-heads-large.webp';
 import poses from './pictures/placeholder-heads.webp';
 import sit from './pictures/sit.webp';
+import { campfire, cave } from './places';
 import { scrapsOf } from './scraps';
 import harbour from './music/harbour.mp3';
 import highGround from './music/high-ground.mp3';
@@ -91,6 +92,8 @@ export const map: Look = {
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
   Marker: marker(regions),
   Found: ({ size }) => <View style={{ margin: -size * 0.01 }}><Asleep size={size * 1.02} /></View>,
+  Growing: campfire(inks),
+  Place: cave(inks),
   Scrap: scrapsOf(regions, { ink: INK, paper: PAPER }),
   Scene: mapScene(Body, { size: 0.42, up: 0.5, things: things.map((thing, i) => ({ ...thing, ...PLACES[i] })) }),
   prizes: { faces: facesOf(headsLarge), frames: framesOf(inks), things },

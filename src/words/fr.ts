@@ -15,7 +15,6 @@ export const fr: Sentences = {
   main: {
     you: 'Toi', somethingNew: 'du nouveau',
     weekDone: (n, all) => `${n} jours sur ${all}.`,
-    toGift: (days) => `Cadeau dans ${days} ${days === 1 ? 'jour' : 'jours'}`,
     toWeek: (days) => `Semaine complète dans ${days} ${days === 1 ? 'jour' : 'jours'}`,
     weekFull: 'Ta semaine est complète !',
     forContest: (n) => `Niveau ${n}, pour ton défi`,
@@ -48,7 +47,7 @@ export const fr: Sentences = {
     notHere: 'Pas ici', tooClose: 'Trop près !', rowTaken: 'Ligne prise !', columnTaken: 'Colonne prise !', tapUndo: 'Touche Annuler',
     runOf: (n) => `${n} bons d’affilée`, noMistakes: 'sans erreur', allCrossed: 'Tout est barré', oneCrossed: 'Celui-ci est fini',
     goOn: 'Continuer', keepGoing: 'Continuer', sameBoard: 'Même grille', startAgain: 'Recommencer', emptyBoard: 'Grille vide',
-    clears: 'Toute la grille sera effacée.', price: (now, was) => `Ta prochaine victoire au défi vaudra ×${now}, pas ×${was}.`, clearIt: 'Oui, effacer', keepPlaying: 'Continuer',
+    clears: 'Toute la grille sera effacée.', clearIt: 'Oui, effacer', keepPlaying: 'Continuer',
   },
 
   helpers: {
@@ -62,9 +61,10 @@ export const fr: Sentences = {
     dailyDone: 'Grille du jour finie !', levelDone: (n) => `Niveau ${n} fini !`, next: 'Niveau suivant',
     time: 'ton temps', best: 'ton record', daysIn: (month) => `jours en ${month}`, score: 'score', inARow: 'bons d’affilée', levels: 'niveaux d’affilée',
     contestPoints: (n) => (n < 2 ? 'point de défi' : 'points de défi'),
-    soFar: (n) => `${n} ${n < 2 ? 'point' : 'points'} pour l’instant`, bestYet: 'Ton meilleur défi !',
+    soFar: (n) => `Défi pour l’instant : ${n} ${n < 2 ? 'point' : 'points'}`, bestYet: 'Ton meilleur défi !',
     timeUp: (n) => `C’est fini ! Ton défi se termine avec ${n} ${n < 2 ? 'point' : 'points'}.`,
     newOne: { face: 'Une nouvelle tête !', frame: 'Un nouveau cadre !', thing: 'Du nouveau sur ta carte !' }, newOnes: 'Des nouveautés !',
+    bigger: { why: (n) => `${n} niveaux sans aide et sans erreur !`, ask: 'Tu veux des grilles plus grandes et plus corsées à partir de maintenant ? Tu peux revenir en arrière dans les réglages.', yes: 'Oui, plus grandes', no: 'Continuer comme avant' },
     todayShort: 'Auj.', yourDays: 'Tes jours. Plus c’est court, plus c’est rapide.', times: (all) => `Tes temps. ${all}`, first: 'C’est ta première. La prochaine aura un temps à battre.',
   },
 
@@ -88,7 +88,7 @@ export const fr: Sentences = {
     notYet: (name, todo, have, need) => `${name}, pas encore. ${todo} : ${have} sur ${need}`,
     fullWeek: 'Une semaine complète !', nextWeek: 'La suivante commence le prochain jour où tu joues.', week: (n, all) => `${n} jours sur ${all}`,
     todayDone: 'C’est fait pour aujourd’hui.', playToday: 'Finis une grille aujourd’hui.',
-    moreForGift: (n) => (n === 1 ? 'Encore un jour pour ce cadeau.' : `Encore ${n} jours pour ce cadeau.`), moreForWeek: (n) => (n === 1 ? 'Encore un jour pour compléter la semaine.' : `Encore ${n} jours pour compléter la semaine.`),
+    moreForWeek: (n) => (n === 1 ? 'Encore un jour pour compléter la semaine.' : `Encore ${n} jours pour compléter la semaine.`),
     missed: 'Un jour sans jouer ? Tu ne perds rien.',
     goals: {
       levels: (n) => `Gagne ${n} niveaux`, weeks: (n) => (n === 1 ? 'Complète ta semaine une fois' : `Complète ta semaine ${n} fois`), dailies: (n) => `Finis ${n} grilles du jour`, contest: (n) => `Marque ${n} points en un défi`,
@@ -103,7 +103,7 @@ export const fr: Sentences = {
 
   options: {
     music: 'Musique', sound: 'Effets sonores', vibration: 'Vibrations', patterns: 'Dessins sur les couleurs', patternsAbout: 'Aide quand des couleurs se ressemblent.', noteAround: 'Barrer pour moi', noteAroundAbout: 'Barre les cases bloquées.',
-    lessMovement: 'Moins de mouvement', slowTaps: 'Double toucher plus lent', slowTapsAbout: 'Plus de temps pour toucher la deuxième fois.',
+    lessMovement: 'Moins de mouvement', slowTaps: 'Double toucher plus lent', slowTapsAbout: 'Plus de temps pour toucher la deuxième fois.', bigger: 'Grilles plus grandes', biggerAbout: 'Désactive pour revenir aux grilles habituelles. Une grille commencée reste.',
     language: 'Langue', asPhone: 'Comme cet appareil', grownUps: 'Espace parents',
     private: 'Pas de pub, pas de compte, rien n’est collecté. Tout reste sur cet appareil si un adulte ne le partage pas.',
     over: 'Repartir de zéro', overAsk: 'Repartir de zéro ?', overAbout: (name) => `${name} revient au niveau 1. Les résultats du jour, les défis et les trésors de ${name} seront perdus pour toujours.`,

@@ -37,7 +37,7 @@ export function Key({ session, waiting, uncounted, places, still, news, broken =
           return (
             <View key={rule} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2, marginLeft: -3, paddingHorizontal: 3, borderRadius: 7, backgroundColor: lit ? colours.wrong : undefined }}>
               <Sign rule={i} ink={lit ? colours.key : colours.ink} />
-              <Words kind="small" maxScale={1.15} oneLine colour={lit ? colours.key : undefined} style={{ flex: 1, lineHeight: 18, marginVertical: -0.5 }}>{rule}</Words>
+              <Words kind="small" maxScale={1.04} oneLine colour={lit ? colours.key : undefined} style={{ flex: 1, lineHeight: 18, marginVertical: -0.5 }}>{rule}</Words>
             </View>
           );
         })}

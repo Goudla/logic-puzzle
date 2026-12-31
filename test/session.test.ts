@@ -82,6 +82,26 @@ describe('placing', () => {
     expect(game.restart(s)).toMatchObject({ status: 'playing', lives: 3, cells: game.start(board).cells });
   });
 
+  test('only lives that were never lost pay at the end, and starting again is a clean go', () => {
+    const tries = wrongCells.slice(0, 4);
+    const done = (s: game.Session) => { let at = s; for (const c of board.solution) at = game.place(at, c); return at; };
+    const bonus = (s: game.Session) => { const end = done(s); return end.score - end.past.at(-1)!.score - game.pointsFor(end.run); };
+    const fresh = game.start(board);
+    const slip = (s: game.Session, n = 1) => tries.slice(0, n).reduce((at, c) => game.place(at, c), s);
+    expect(bonus(fresh)).toBe(150);
+    expect(bonus(slip(fresh))).toBe(100);
+    expect(bonus(game.goOn(slip(fresh, 3)))).toBe(0);
+    // The life comes back with an undo, and what it was worth doesn't, however often it is taken back.
+    expect([game.undo(slip(fresh)).lives, bonus(game.undo(slip(fresh)))]).toEqual([3, 100]);
+    expect(bonus(game.undo(game.redo(game.undo(slip(fresh)))))).toBe(100);
+    expect(bonus(game.undo(slip(game.undo(slip(fresh)))))).toBe(50);
+    expect(bonus(game.restart(slip(fresh, 2)))).toBe(150);
+    // Taking the new start back brings the old go back, with what it had lost.
+    expect(bonus(game.undo(game.restart(slip(fresh))))).toBe(100);
+    expect(bonus(game.undo(game.undo(game.restart(slip(fresh)))))).toBe(100);
+    expect(bonus(slip(game.restart(slip(fresh, 2))))).toBe(100);
+  });
+
   test('the last right piece finishes the board', () => {
     let s = game.start(board);
     for (const c of board.solution) s = game.place(s, c);

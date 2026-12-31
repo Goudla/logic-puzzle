@@ -15,7 +15,6 @@ export const zh: Sentences = {
   main: {
     you: '你', somethingNew: '有新东西',
     weekDone: (n, all) => `${all} 天完成了 ${n} 天。`,
-    toGift: (days) => `再玩 ${days} 天有礼物`,
     toWeek: (days) => `再玩 ${days} 天满一周`,
     weekFull: '这一周全满了！',
     forContest: (n) => `第 ${n} 关，计入挑战`,
@@ -48,7 +47,7 @@ export const zh: Sentences = {
     notHere: '不是这里', tooClose: '太近了！', rowTaken: '这一行已经有了！', columnTaken: '这一列已经有了！', tapUndo: '点“撤销”',
     runOf: (n) => `连对 ${n} 个`, noMistakes: '没出错', allCrossed: '全部打好叉了', oneCrossed: '这里都打好叉了',
     goOn: '继续', keepGoing: '继续', sameBoard: '接着这一盘', startAgain: '重新开始', emptyBoard: '从空盘开始',
-    clears: '整个棋盘会清空。', price: (now, was) => `下次过关在挑战里按 ×${now} 计分，不是 ×${was}。`, clearIt: '好，清空', keepPlaying: '继续玩',
+    clears: '整个棋盘会清空。', clearIt: '好，清空', keepPlaying: '继续玩',
   },
 
   helpers: {
@@ -62,9 +61,10 @@ export const zh: Sentences = {
     dailyDone: '每日一题完成了！', levelDone: (n) => `第 ${n} 关完成！`, next: '下一关',
     time: '用时', best: '最快', daysIn: (month) => `${month}完成`, score: '得分', inARow: '连对', levels: '连过关数',
     contestPoints: () => '挑战分',
-    soFar: (n) => `目前 ${n} 分`, bestYet: '你最好的一次挑战！',
+    soFar: (n) => `挑战共 ${n} 分`, bestYet: '你最好的一次挑战！',
     timeUp: (n) => `时间到！你的挑战得了 ${n} 分。`,
     newOne: { face: '新面孔！', frame: '新边框！', thing: '地图上有新东西！' }, newOnes: '新东西！',
+    bigger: { why: (n) => `${n} 关没用帮助，也没出错！`, ask: '以后要玩更大、更难的棋盘吗？可以在设置里改回来。', yes: '好，更大的', no: '下一关，大小不变' },
     todayShort: '今天', yourDays: '你的记录，越短越快。', times: (all) => `你的用时。${all}`, first: '这是你的第一次。下次就有纪录可以打破了。',
   },
 
@@ -88,7 +88,7 @@ export const zh: Sentences = {
     notYet: (name, todo, have, need) => `${name}，还没有。${todo}：${have} / ${need}`,
     fullWeek: '满一周了！', nextWeek: '下次玩的那天开始新的一周。', week: (n, all) => `${n} / ${all} 天`,
     todayDone: '今天完成了。', playToday: '今天完成一盘吧。',
-    moreForGift: (n) => `再玩 ${n} 天就能得到这个礼物。`, moreForWeek: (n) => `再玩 ${n} 天就满一周。`,
+    moreForWeek: (n) => `再玩 ${n} 天就满一周。`,
     missed: '漏了一天？打过的勾都还在。',
     goals: {
       levels: (n) => `通过 ${n} 关`, weeks: (n) => `填满 ${n} 周`, dailies: (n) => `完成 ${n} 道每日题`, contest: (n) => `一次挑战得 ${n} 分`,
@@ -103,7 +103,7 @@ export const zh: Sentences = {
 
   options: {
     music: '音乐', sound: '音效', vibration: '振动', patterns: '颜色上加图案', patternsAbout: '颜色看起来相近时有帮助。', noteAround: '自动打叉', noteAroundAbout: '给不能放的格子打叉。',
-    lessMovement: '减少动画', slowTaps: '放慢双击', slowTapsAbout: '给第二下更多时间。',
+    lessMovement: '减少动画', slowTaps: '放慢双击', slowTapsAbout: '给第二下更多时间。', bigger: '更大的棋盘', biggerAbout: '关掉就回到平常的棋盘，玩到一半的棋盘不变。',
     language: '语言', asPhone: '跟随本设备', grownUps: '给大人',
     private: '没有广告，没有账号，不收集任何信息。除非大人分享，一切都留在这台设备上。',
     over: '从头开始', overAsk: '从头开始吗？', overAbout: (name) => `${name}会回到第 1 关。${name}的每日成绩、挑战和收藏都会永远消失。`,
