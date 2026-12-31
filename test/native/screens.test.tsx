@@ -1,7 +1,7 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { DeviceEventEmitter, Platform } from 'react-native';
+import { AccessibilityInfo, DeviceEventEmitter, Platform } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
 import { usePlayers } from '../../src/features/players/store';
@@ -134,4 +134,15 @@ test('what was new belongs to the player who looked, also after changing players
   await act(async () => playAsNew());
   expect(useProgress.getState().seen).toEqual([]);
   expect(screen.getByLabelText('Your name, if you like').props.value).toBe('');
+});
+
+test('with a screen reader on, a finished step of the lesson waits for a button', async () => {
+  const on = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+  await renderRouter('./src/app', { initialUrl: '/learn' });
+  await fireEvent(await screen.findByTestId('cell-1'), 'accessibilityAction', { nativeEvent: { actionName: 'place' } });
+  await act(async () => { jest.advanceTimersByTime(9000); });
+  expect(screen.getByLabelText('Step 1 of 9')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next step' }));
+  expect(screen.getByLabelText('Step 2 of 9')).toBeTruthy();
+  on.mockRestore();
 });

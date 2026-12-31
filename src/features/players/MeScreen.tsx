@@ -48,16 +48,18 @@ function Mine() {
       <WeekCard width={inside - 42} />
       {groups.map(([kind, title]) => {
         // What the player has comes first, and then what there is to earn.
-        const some = shown.filter((p) => p.kind === kind).sort((a, b) => Number(b.got) - Number(a.got));
+        const some = shown.filter((p) => p.kind === kind);
         return some.length ? (
           <View key={kind} style={{ marginTop: 24, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}><Words kind="heading">{title}</Words><Words kind="small" colour={colours.quiet}>{`${some.filter((p) => p.got).length} of ${some.length}`}</Words></View>
-            <View accessibilityRole={kind === 'thing' ? undefined : 'radiogroup'} accessibilityLabel={title} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: GAP }}>
-              {some.map((prize) => (
-                <Tile key={prize.id} prize={prize} size={tile} fresh={fresh.includes(prize.id)} goal={goalOf(prize.goal, deeds)}
-                  worn={kind !== 'thing' && player[kind] === prize.n} wear={kind === 'thing' ? undefined : () => dress({ [kind]: prize.n })} />
-              ))}
-            </View>
+            {[true, false].map((got) => (
+              <View key={String(got)} accessibilityRole={kind === 'thing' || !got ? undefined : 'radiogroup'} accessibilityLabel={got ? title : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
+                {some.filter((p) => p.got === got).map((prize) => (
+                  <Tile key={prize.id} prize={prize} size={tile} fresh={fresh.includes(prize.id)} goal={goalOf(prize.goal, deeds)}
+                    worn={kind !== 'thing' && player[kind] === prize.n} wear={kind === 'thing' ? undefined : () => dress({ [kind]: prize.n })} />
+                ))}
+              </View>
+            ))}
           </View>
         ) : null;
       })}
@@ -65,6 +67,8 @@ function Mine() {
     </Screen>
   );
 }
+
+const newOne: Readonly<Record<Kind, string>> = { face: 'A new face', frame: 'A new frame', thing: 'For your map' };
 
 function WeekCard({ width }: { width: number }) {
   const theme = useTheme();
@@ -79,7 +83,7 @@ function WeekCard({ width }: { width: number }) {
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}><Words kind="heading">{title}</Words><Words>{about}</Words></View>
-        {drawn && <drawn.Draw size={72} />}
+        {drawn && <View style={{ alignItems: 'center', maxWidth: 96 }}><drawn.Draw size={72} /><Words kind="small" maxScale={1.3} style={{ textAlign: 'center' }}>{newOne[gift.kind]}</Words></View>}
       </View>
       <Week width={width} line={theme.colours.quiet} label={`${title}. ${about}`} />
       <Words>Miss a day? You keep your ticks.</Words>

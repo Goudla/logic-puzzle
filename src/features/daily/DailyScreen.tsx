@@ -58,7 +58,7 @@ function Month({ days, now }: { days: Readonly<Record<string, { seconds: number 
           return (
             <View key={date} style={{ width: square, height: square + 12, padding: 2 }}>
               {open ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={`${dateOf(date, { day: 'numeric', month: 'long' })}, ${date === now ? 'today, ' : ''}${done ? `done in ${clock(done.seconds)}` : 'not played'}`} onPress={() => go(`/daily/${date}`)}
+                <Pressable hitSlop={2} accessibilityRole="button" accessibilityLabel={`${dateOf(date, { day: 'numeric', month: 'long' })}, ${date === now ? 'today, ' : ''}${done ? `done in ${clock(done.seconds)}` : 'not played'}`} onPress={() => go(`/daily/${date}`)}
                   style={({ pressed }) => ({ flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: date === now ? 3.5 : 2, borderColor: colours.ink, backgroundColor: date === now ? colours.action : colours.key, opacity: pressed ? 0.7 : 1 })}>
                   {number}{done && <Piece mood="happy" size={head} still />}
                 </Pressable>

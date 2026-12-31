@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { create } from 'zustand';
-import { load, save } from '../lib/storage';
+import { forgetAll, load, save } from '../lib/storage';
 import { me, placeFor, usePlayers } from './players/store';
 import { type Deeds, WEEK } from './prizes/earned';
 
@@ -76,7 +76,7 @@ export const useProgress = create<Progress>((set, get) => {
     change: (settings) => keep({ settings: { ...get().settings, ...settings } }),
     rulesSeen: () => keep({ seenRules: true }),
     meet: (helper) => { if (!get().met.includes(helper)) keep({ met: [...get().met, helper] }); },
-    reset: () => { usePlayers.getState().startOver(); keep({ ...fresh, settings: get().settings }); },
+    reset: () => { void forgetAll((key) => key.startsWith(placeFor(get().owner, 'play.'))); usePlayers.getState().startOver(); keep({ ...fresh, settings: get().settings }); },
   };
 });
 

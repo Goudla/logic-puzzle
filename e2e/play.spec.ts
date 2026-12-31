@@ -298,3 +298,24 @@ test('a past day opens from the month, and the month counts it', async ({ page }
   await expect(page.getByText('1 of 28', { exact: true })).toBeVisible();
   await expect(page.getByText('days in February')).toBeVisible();
 });
+
+test('beside the board too, Skip leaves the lesson at once while a finished step is still shown', async ({ page }) => {
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto('/play/1');
+  await place(page, 1);
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
+});
+
+test('the way on is in sight on the smallest phone, with something new and contest points above it', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await at(page, 15);
+  await page.addInitScript(() => localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: { start: Date.now() - 1000, points: 3, times: 2, levels: 1 }, best: [] }] })));
+  await page.goto('/play/15');
+  await finish(page, 15);
+  await expect(page.getByLabel(/times 2: 6 contest points/)).toBeVisible();
+  await expect(page.getByText('New on your map!', { exact: true })).toBeVisible();
+  const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!;
+  expect(button.y + button.height).toBeLessThanOrEqual(600);
+});

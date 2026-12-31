@@ -85,6 +85,7 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
   const dark = Array.from({ length: size * size }, (_, i) => i).filter((i) => !pointer.lit.includes(i));
   // A phone cuts off what is drawn outside the picture, and a ring runs round its square.
   const room = 6;
+  const whole = [...new Set(regions)].filter((r) => regions.every((at, i) => at !== r || pointer.lit.includes(i)));
   const name = `lit${useId().replaceAll(/\W/g, '')}`;
   /** A line round one square, `inside` its edge. It follows the board's own borders if they aren't straight. */
   const ring = (i: number, inside: number, key: string, stroke: string, wide: number, dash?: readonly number[]) => {
@@ -104,7 +105,9 @@ function Pointing({ pointer, regions, size, width, theme }: { pointer: Pointer; 
               <>
                 <Mask id={name} maskUnits="userSpaceOnUse" x={-room} y={-room} width={width + room * 2} height={width + room * 2}>
                   <Rect x={-room} y={-room} width={width + room * 2} height={width + room * 2} fill="white" />
-                  {!!pointer.lit.length && <Path d={cut(size, (i) => pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill="black" stroke="black" strokeWidth={RIM} />}
+                  {!!pointer.lit.length && <Path d={cut(size, (i) => pointer.lit.includes(i))} transform={`scale(${cell / 100})`} fill="black" stroke="black" strokeWidth={2} />}
+                  {/* A land that is lit as a whole keeps its own dark line. */}
+                  {whole.length > 0 && <Path d={cut(size, (i) => whole.includes(regions[i]))} transform={`scale(${cell / 100})`} fill="black" stroke="black" strokeWidth={RIM} />}
                 </Mask>
                 <G mask={`url(#${name})`}><Path d={cut(size, () => true)} transform={`scale(${cell / 100})`} fill={dim[0]} stroke={dim[0]} strokeWidth={RIM} /></G>
               </>
@@ -151,7 +154,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
-      {theme.board.busy && letter === 'n' && <View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} />}
+      {theme.board.busy && (letter === 'n' || isPiece(letter)) && <View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} />}
       {letter === 'n' && (
         <Animated.View entering={arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.6} theme={theme} /></Animated.View>
       )}

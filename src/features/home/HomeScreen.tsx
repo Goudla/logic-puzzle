@@ -55,7 +55,7 @@ export function HomeScreen() {
         {level > ME_FROM || list.length > 1 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`${name || 'You'}${fresh ? ', something new' : ''}`} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
             <Avatar face={player.face} frame={player.frame} size={56} />
-            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.life, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.key} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>New</Words></View></View>}
+            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>New</Words></View></View>}
           </Pressable>
         ) : <View style={{ width: 48 }} />}
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>

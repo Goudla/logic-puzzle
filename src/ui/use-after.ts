@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 
-/** False until `ms` after `on` turned true, and again after `since` changes. */
-export function useAfter(on: boolean, ms: number, since?: unknown): boolean {
+/** False until `ms` after `on` turned true. */
+export function useAfter(on: boolean, ms: number): boolean {
   const [done, setDone] = useState(false);
   useEffect(() => {
-    setDone(false);
-    if (!on) return;
+    if (!on) return setDone(false);
     const timer = setTimeout(() => setDone(true), ms);
     return () => clearTimeout(timer);
-  }, [on, ms, since]);
+  }, [on, ms]);
   return done;
 }

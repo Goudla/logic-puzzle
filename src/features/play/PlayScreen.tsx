@@ -122,7 +122,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const above = (
     <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} news={news} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={() => use('undo')} room={larger} />
-      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? `Three new ones are free. In your contest, the next win is ×${contest!.times - 1} instead of ×${contest!.times}.` : words.outOfLives.body}</Says>
+      {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? `Three new ones are free. Either way, your next contest win is ×${contest!.times - 1}, not ×${contest!.times}.` : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(theme, hint)}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson.id)}>{lesson.lesson}</Says> : null}
     </View>

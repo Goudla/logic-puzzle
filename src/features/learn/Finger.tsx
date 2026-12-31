@@ -33,9 +33,9 @@ export function Finger({ path, twice, cell, size, still }: { /** Points, and doe
     <>
     {path.length > 1 && <Trail path={path} cell={cell} size={size} />}
     {/* One ring for a tap, and two for a tap that comes twice. */}
-    <Animated.View pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 3.5, borderColor: colours.point, alignItems: 'center', justifyContent: 'center' }, ring]}>
+    {path.length < 2 && <Animated.View pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: RING, height: RING, borderRadius: RING / 2, borderWidth: 3.5, borderColor: colours.point, alignItems: 'center', justifyContent: 'center' }, ring]}>
       {twice && <View style={{ width: RING * 0.66, height: RING * 0.66, borderRadius: RING, borderWidth: 3.5, borderColor: colours.point }} />}
-    </Animated.View>
+    </Animated.View>}
     <Animated.View testID="finger" pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, transformOrigin: '50% 50%' }, style]}>
       <Svg width={SIZE * 1.9} height={SIZE * 2.2} viewBox="0 0 60 70" style={{ position: 'absolute', left: SIZE * -0.1, top: SIZE * 0.42 }}>
         <Path d="M12 36V11A7 7 0 0 1 26 11V29C27 25 36 25 37 30C39 27 46 28 47 33C49 31 56 32 56 38V49C56 60 48 67 38 67H32C24 67 19 63 15 57L5 43C2 37 8 32 12 36Z" fill={colours.key} stroke={colours.ink} strokeWidth={3.4} strokeLinejoin="round" />
@@ -52,12 +52,14 @@ function Trail({ path, cell, size }: { path: readonly number[]; cell: number; si
   const at = path.map((c) => [(c % size) * cell + cell / 2, Math.floor(c / size) * cell + cell / 2] as const);
   const [[ax, ay], [bx, by]] = [at.at(-2)!, at.at(-1)!];
   const turn = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
-  const line = `M${at.map(([x, y]) => `${x} ${y}`).join('L')}`;
+  // Its tip goes on past the hand.
+  const [tx, ty] = [bx + Math.sign(bx - ax) * cell * 0.3, by + Math.sign(by - ay) * cell * 0.3];
+  const line = `M${at.map(([x, y]) => `${x} ${y}`).join('L')}L${tx} ${ty}`;
   return (
     <View pointerEvents="none" aria-hidden style={{ position: 'absolute', left: 0, top: 0 }}>
       <Svg width={size * cell} height={size * cell}>
         {[{ stroke: colours.ink, strokeWidth: 10 }, { stroke: colours.point, strokeWidth: 5 }].map((ink) => (
-          <G key={ink.strokeWidth} {...ink} fill="none" strokeLinecap="round" strokeLinejoin="round"><Path d={line} /><Path d="M-12 -11L0 0L-12 11" transform={`translate(${bx} ${by}) rotate(${turn})`} /></G>
+          <G key={ink.strokeWidth} {...ink} fill="none" strokeLinecap="round" strokeLinejoin="round"><Path d={line} /><Path d="M-12 -11L0 0L-12 11" transform={`translate(${tx} ${ty}) rotate(${turn})`} /></G>
         ))}
       </Svg>
     </View>

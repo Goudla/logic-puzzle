@@ -14,9 +14,9 @@ export function mapScene(Hero: Theme['Hero'], { size, up, things: all }: { /** W
     const middle = top + height * 0.56;
     // As wide as a phone, or as tall as there is room for on a wide screen.
     const fits = Math.min(width * (near ? 1.7 : 1.24), (height * (near ? 0.96 : 0.9)) / size);
-    // On a short phone it fills the width all the same, as long as the character still has room.
-    const wide = Math.max(fits, Math.min(width, (height * 1.12) / size));
-    const hero = wide * size;
+    // However little height there is, one map fills a phone from side to side. The character stays as large as it fits.
+    const wide = Math.max(fits, width < 700 ? width : 0);
+    const hero = Math.min(wide * size, height * 1.08);
     const left = width / 2 - wide * LAND.x;
     // The coast runs on: a mirrored map joins at the edge without a seam.
     const sides = left > 0 ? [-1, 0, 1] : [0];
