@@ -202,6 +202,8 @@ test('about shows the version, what is kept private, and every licence', async (
 });
 
 test('a wrong sum says so and brings another, and the right one makes the way on the strong button', async () => {
+  // Always 9 times 19, so the answer has three digits.
+  const chance = jest.spyOn(Math, 'random').mockReturnValue(0.99);
   await far();
   await renderRouter('./src/app', { initialUrl: '/settings' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Tell a friend' }));
@@ -217,4 +219,5 @@ test('a wrong sum says so and brings another, and the right one makes the way on
   expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState.disabled).toBe(true);
   await sum();
   expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState.disabled).toBe(false);
+  chance.mockRestore();
 });
