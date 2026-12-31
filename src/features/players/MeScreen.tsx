@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import type { Kind } from '../../content/prizes';
@@ -30,7 +30,9 @@ function Mine() {
   const [name, setName] = useState(player.name);
   // What was new when the screen opened stays marked until it closes.
   const [fresh] = useState(() => shown.filter((p) => p.fresh).map((p) => p.id));
-  useEffect(() => useProgress.getState().see(fresh), [fresh]);
+  // Changing players makes this screen anew behind another one. Nothing has been seen until it is in front.
+  const front = useIsFocused();
+  useEffect(() => { if (front) useProgress.getState().see(fresh); }, [front, fresh]);
   const [away, setAway] = useState(false);
   const inside = Math.min(width, 700) - 32;
   const across = Math.max(fontScale > 1.3 ? 2 : 3, Math.floor(inside / 130 / Math.max(1, fontScale / 1.2)));
@@ -106,7 +108,7 @@ function Tile({ prize, size, goal: { todo, have, need }, worn, fresh, wear }: { 
       )}
       {!got && <View style={{ position: 'absolute', right: 8, top: 8 }}><Icon name="lock" size={18} colour={colours.quiet} /></View>}
       {worn && <View style={{ position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Icon name="tick" size={16} colour={colours.onAction} /></View>}
-      {fresh && !worn && <View style={{ position: 'absolute', left: 4, top: 4 }}><Tag>New</Tag></View>}
+      {fresh && !worn && <View style={{ position: 'absolute', left: 0, right: 0, top: -11, alignItems: 'center' }}><Tag>New</Tag></View>}
     </>
   );
   const style = { width: size, minHeight: size * 1.05, borderRadius: 20, padding: 8, paddingTop: 14, gap: 6, alignItems: 'center', justifyContent: 'center' } as const;

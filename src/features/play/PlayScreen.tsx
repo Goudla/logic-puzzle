@@ -7,7 +7,7 @@ import { isHard } from '../../engine/level-path';
 import { type Hint, type Session, clashes, isParty, tidied } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
 import { askForMusic } from '../../lib/music';
-import { say } from '../../lib/say';
+import { say, useReader } from '../../lib/say';
 import { type Theme, onTurn, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
 import { Button, Panel, Popup, Screen, Words } from '../../ui/kit';
@@ -87,6 +87,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
   const touch = useForgivingBack();
+  const reader = useReader();
 
   const admired = useAfter(won, still ? 600 : motion.admire);
   const [hurried, setHurried] = useState(false);
@@ -104,6 +105,8 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const price = isNext(slot) && contest && isOn(contest, Date.now()) && contest.times > 1 ? `Your next contest win is worth ×${contest.times - 1}, not ×${contest.times}.` : '';
   const lesson = status !== 'playing' || hint ? undefined : newHelper(level, met);
   const hard = isHard(board.level);
+  // Large words leave no place for a second line on a button.
+  const roomy = screen.fontScale <= 1.2;
   const wrong = session.event.kind === 'wrong';
   const back = () => router.dismissTo('/');
   const use = (helper: Helper) => {
@@ -141,10 +144,10 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const below = (
     <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
       {won ? null
-        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" about="Same board" onPress={goOn} style={{ flex: 1.2 }} /><Button quiet label="Start again" about="Empty board" onPress={restart} style={{ flex: 1 }} /></View>
+        : status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label="Keep going" about={roomy ? 'Same board' : undefined} onPress={goOn} style={[{ flex: 1.2 }, !roomy && { paddingVertical: 2 }]} /><Button quiet label="Start again" about={roomy ? 'Empty board' : undefined} onPress={restart} style={[{ flex: 1 }, !roomy && { paddingVertical: 2 }]} /></View>
         : hint ? <Button big label={hintButton(theme, hint)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words)); }} />
         : <Helpers height={helpers} level={level} canUndo={!!session.past.length} fresh={wrong ? 'undo' : lesson?.id} use={use} />}
-      {!beside && spare > 60 && status === 'playing' && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? `Tap Undo to get your ${words.life} back.` : session.lives === 1 ? words.lastLife.body : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
+      {!beside && spare > 60 && status === 'playing' && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{wrong ? `Tap Undo to get your ${words.life} back.` : session.lives === 1 ? words.lastLife.body : reader ? `Double tap crosses out. The action Place a ${words.piece.one} puts one there.` : `Tap to cross out. Double tap for a ${words.piece.one}.`}</Words>}
     </Panel>
   );
   const bar = <Bar lives={session.lives} hard={hard} back={back} settings={() => setPanel(true)} facts={slot.kind === 'level' ? [['Level', slot.n], ['Score', session.score]] : [['Daily', clock(seconds)], ['Score', session.score]]} />;

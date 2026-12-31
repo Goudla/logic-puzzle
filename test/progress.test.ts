@@ -98,6 +98,11 @@ test('a contest that ran out during a level says so on the finish', async () => 
   usePlayers.setState({ list: usePlayers.getState().list.map((p) => ({ ...p, contest: p.contest && { ...p.contest, points: 4 } })) });
   while (usePlay.getState().session!.status === 'playing') usePlay.getState().placeOne();
   expect(usePlay.getState().gains).toMatchObject({ contest: null, ended: 4 });
+  // Once is enough: the next level says nothing of it.
+  await usePlay.getState().open({ kind: 'level', n: at + 1 }, 9);
+  while (usePlay.getState().session!.status === 'playing') usePlay.getState().placeOne();
+  expect(usePlay.getState().gains).toMatchObject({ contest: null, ended: null });
+  expect(me(usePlayers.getState())).toMatchObject({ contest: null, over: 4 });
 });
 
 test('a day keeps the fastest go at it', () => {

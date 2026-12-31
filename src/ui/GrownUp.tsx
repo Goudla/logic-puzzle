@@ -11,7 +11,7 @@ export function GrownUp({ title, about, label, go, close }: { title: string; abo
   const right = Number(answer) === a * b;
   return (
     <Popup title={title} close={close} foot={<>
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 10 }}>
         <Words style={{ width: '100%' }}>A sum for a grown-up:</Words>
         <Words kind="number">{`${a} × ${b} =`}</Words>
         <TextInput value={answer} onChangeText={setAnswer} accessibilityLabel={`${a} times ${b}`} inputMode="numeric" keyboardType="number-pad" maxLength={3} maxFontSizeMultiplier={1.5}

@@ -10,7 +10,7 @@ export function stepWords({ says }: Step, { piece, region }: Theme['words'], /**
     case 'column': return `Each column gets just one too. Cross out the rest, all the way down.`;
     case 'touch': return `Two ${piece.many} never touch, not even at a corner. Cross out these too.`;
     case 'left': return `Look, only one square is left in this ${region.one}! Tap it twice.`;
-    case 'drag': return `The new ${piece.one} blocks three more: two below it, and one at its corner. Slide your finger over them.`;
+    case 'drag': return `The new ${piece.one} blocks three more: two below it, and one at its corner. ${reader ? 'Cross out all three.' : 'Slide your finger over them.'}`;
     case 'rest': if (reader) return `Your turn! Two more ${piece.many} need a place. A double tap crosses a square out. To put a ${piece.one} there, use the action Place a ${piece.one}.`;
       return `Your turn! Two more ${piece.many} need a place. Tap a square twice to put one there.`;
     case 'fresh': return `A new map, all yours. Find a place for every ${piece.one}. If you get stuck, press Hint.`;

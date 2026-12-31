@@ -136,6 +136,8 @@ export const usePlay = create<Play>((set, get) => {
     const before = deedsNow();
     const running = isNext(slot) ? me(usePlayers.getState()).contest : null;
     const contest = running && usePlayers.getState().wonLevel(s.lives, Date.now());
+    // Its time ran out along the way. It is over now, so this is said once.
+    if (running && !contest) usePlayers.getState().settleContest(Date.now());
     useProgress.getState().playedOn(today());
     if (slot.kind === 'level') useProgress.getState().finishLevel(slot.n, s);
     else useProgress.getState().finishDay(slot.date, { seconds, helps: s.helps.hint + s.helps.ruleOut + s.helps.placeOne });

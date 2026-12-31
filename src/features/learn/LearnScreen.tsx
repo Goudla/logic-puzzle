@@ -120,7 +120,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const wrongPlace: Pointer = { lit: [...tried, ...clashing, ...(cramped?.cells ?? [])], look: cramped?.cells ?? clashing, out: [], gone: (cramped?.cells ?? []).filter((c) => session.cells[c] === '.'), fix: [], preview: false };
   const says = over ? (again ? 'That is all there is to it.' : `You know it all! Now a ${words.piece.one} in the wrong place costs a ${words.life}. You have three:`)
     : remind ? `${words.needs.title} ${words.needs.rules.join(', ')}.`
-    : slip ? `${cramped ? `Put one here, and the bright ${cramped.kind === 'region' ? words.region.one : cramped.kind} has no room for its ${words.piece.one}.` : brokenRules(session, words)} Try another square.`
+    : slip ? `${cramped ? `With a ${words.piece.one} here, the bright ${cramped.kind === 'region' ? words.region.one : cramped.kind} has no room for its own.` : brokenRules(session, words)} Try another square.`
     : done ? doneWords(step, words)
     : nearly ? 'One more tap, quickly!'
     : lesson.astray ? `Not there yet. Use the dashed square${step.kind === 'cross' && todo.length > 1 ? 's' : ''}.`
@@ -206,7 +206,7 @@ function Learnt({ upTo, still, titled }: { upTo: number; still: boolean; titled:
         const [known, now] = [upTo >= steps[0], steps.includes(upTo)];
         const ink = now ? colours.onAction : colours.ink;
         return (
-          <Animated.View key={`${rule} ${known}`} entering={!still && upTo === steps[0] ? ZoomIn.duration(motion.card) : undefined} accessible accessibilityLabel={known ? words.needs.rules[rule] : 'A rule still to learn'} style={{ flex: 1, alignItems: 'center', justifyContent: known ? 'flex-start' : 'center', gap: 4, paddingHorizontal: 3, paddingVertical: 6, borderRadius: 14, backgroundColor: now ? colours.action : 'transparent' }}>
+          <Animated.View key={`${rule} ${known}`} entering={!still && upTo === steps[0] ? ZoomIn.duration(motion.card) : undefined} accessible accessibilityLabel={known ? `${words.needs.rules[rule]}${now ? ', learning now' : ''}` : 'A rule still to learn'} style={{ flex: 1, alignItems: 'center', justifyContent: known ? 'flex-start' : 'center', gap: 4, paddingHorizontal: 3, paddingVertical: 6, borderRadius: 14, backgroundColor: now ? colours.action : 'transparent' }}>
             <View style={{ opacity: known ? 1 : 0.35 }}><Sign rule={rule} ink={ink} size={known ? 24 : 34} /></View>
             {known && <Words kind="small" maxScale={1.25} colour={ink} style={{ textAlign: 'center', lineHeight: 18 }}>{words.needs.rules[rule]}</Words>}
           </Animated.View>
