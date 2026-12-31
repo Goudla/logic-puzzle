@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { levelIsHard, today } from '../../content/boards';
 import type { Kind } from '../../content/prizes';
 import { type Session } from '../../engine/session';
+import { say } from '../../lib/say';
 import { type Drawn, type Mood, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
 import { Life } from '../../ui/Icon';
@@ -29,6 +30,9 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const theme = useTheme();
   const { prizes, contest } = usePlay((p) => p.gains);
   const won = prizes.flatMap((p) => { const drawn = drawnAs(theme, p); return drawn ? [{ ...drawn, kind: p.kind }] : []; });
+  useEffect(() => {
+    say([contest && `${contest.lives * contest.times} contest points`, ...won.map((p) => `${newOne[p.kind]} ${p.name}`)].filter(Boolean).join('. '));
+  }, [prizes, contest]);
   const day = slot.kind === 'day';
   const ending = endingOf(session);
   const mood = useComeback(ending === 'again' && !still);
@@ -37,10 +41,11 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const tight = height < 620 || fontScale > 1.2;
   const facts: [string | number, string][] = day
     ? [[clock(seconds), 'your time'], [clock(best), 'your best'], [`${doneIn(monthOf(slot.date), days)} of ${daysIn(monthOf(slot.date)).length}`, `days in ${dateOf(slot.date, { month: 'long' })}`]]
-    : [[session.score, 'score'], [session.bestRun, 'right in a row'], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
+    : [[session.score, 'score'], [session.bestRun, `${words.piece.many} in a row`], ...(streak > 1 ? [[streak, 'levels in a row'] as [number, string]] : [])];
   // On a panel the words are dark on light. Without one they stand on the stage itself.
   const ink = shape.panel ? colours.ink : colours.onStage;
   const onward = <Button big label={day ? 'Done' : 'Next level'} tag={!day && levelIsHard(slot.n + 1) ? 'Hard' : undefined} onPress={next} />;
+  const gains = <>{contest && <Points {...contest} ink={ink} />}{!!won.length && <Won all={won} ink={ink} />}</>;
   const page = (
     <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 14 }}>
       {!day && <View style={{ alignSelf: 'flex-start', marginLeft: -8 }}><IconButton own icon="back" label="Home" onPress={home} /></View>}
@@ -51,11 +56,12 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
           <Words kind="number" colour={ink}>{day ? 'Daily done!' : `Level ${slot.n} done!`}</Words>
           <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: 40, lineHeight: 46 }}>{words.won[ending][session.board.seed % words.won[ending].length]}</Words>
           <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>
+          {/* What is new comes first where the rest has to be scrolled to. */}
+          {tight && gains}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 6, rowGap: 6, marginTop: 8 }}>
             {facts.map(([value, name]) => <View key={name} style={{ alignItems: 'center', minWidth: 104 }}><Words kind="title" as="text" colour={ink}>{value}</Words><Words kind="small" colour={ink}>{name}</Words></View>)}
           </View>
-          {contest && <Points {...contest} ink={ink} />}
-          {!!won.length && <Won all={won} ink={ink} />}
+          {!tight && gains}
           {day && !won.length && <Days date={slot.date} seconds={seconds} ink={ink} />}
         </View>
         {!tight && onward}
@@ -89,7 +95,7 @@ function Points({ lives, times, ink }: { lives: number; times: number; ink: stri
       <View style={{ flexDirection: 'row' }}>{Array.from({ length: lives }, (_, i) => <Life key={i} path={life} full colour={colours.life} edge={ink} size={24} />)}</View>
       <Words kind="number" colour={ink}>{`× ${times} = ${lives * times}`}</Words>
       <Words colour={ink}>contest points</Words>
-      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{best ? `${total}. Your best contest yet!` : `${total} so far`}</Words>
+      <Words kind="small" colour={ink} style={{ width: '100%', textAlign: 'center' }}>{best ? `${total} points so far. Your best contest yet!` : `${total} points so far`}</Words>
     </View>
   );
 }
@@ -101,7 +107,7 @@ function Won({ all, ink }: { all: readonly (Drawn & { readonly kind: Kind })[]; 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: colours.key, borderWidth: shape.edge || 2, borderColor: colours.ink }}>
       {all.slice(0, 3).map(({ name, Draw }) => <Draw key={name} size={all.length > 1 ? 52 : 64} />)}
-      <View style={{ flexShrink: 1 }}><Words kind="number" live colour={ink}>{all.length > 1 ? 'New things!' : newOne[all[0].kind]}</Words><Words colour={ink}>{sentence(all.map((p) => p.name).join(', '))}</Words></View>
+      <View style={{ flexShrink: 1 }}><Words kind="number" colour={ink}>{all.length > 1 ? 'New things!' : newOne[all[0].kind]}</Words><Words colour={ink}>{sentence(all.map((p) => p.name).join(', '))}</Words></View>
     </View>
   );
 }

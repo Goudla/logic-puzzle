@@ -11,16 +11,19 @@ async function finish(page: Page, level: number) {
   for (const c of board.solution) if (!board.givens.includes(c)) await place(page, c);
 }
 
+const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
 /** Does the lesson by hand, up to a step or to the end. */
-async function learn(page: Page, until = 8) {
-  const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
+async function learn(page: Page, until = steps.length) {
   for (const [n, { step, board }] of steps.slice(0, until).entries()) {
-    await expect(page.getByLabel(`Step ${n + 1} of 8`)).toBeVisible();
+    await expect(page.getByLabel(`Step ${n + 1} of ${steps.length}`)).toBeVisible();
     if (step.kind === 'place') await place(page, step.cell);
     else if (step.kind === 'cross') for (const c of step.cells) await cell(page, c).click();
     else for (const c of board.solution) if (/empty$/.test((await cell(page, c).getAttribute('aria-label'))!)) await place(page, c);
+    // A tap on what is said goes on at once.
+    await page.waitForTimeout(450);
+    if (n < steps.length - 1) await page.mouse.click(230, 130);
   }
-  if (until < 8) await expect(page.getByLabel(`Step ${until + 1} of 8`)).toBeVisible();
+  if (until < steps.length) await expect(page.getByLabel(`Step ${until + 1} of ${steps.length}`)).toBeVisible();
 }
 
 /** Starts as a player who is on this level and has met every helper. */
@@ -64,7 +67,7 @@ test('the lesson can be skipped, and a wrong try in it costs nothing', async ({ 
   await state(page, 5, 'empty');
   await cell(page, 1).click();
   await expect(page.getByText('One more tap')).toBeVisible();
-  await learn(page, 6);
+  await learn(page, 7);
   await place(page, 12);
   await expect(page.getByText('Try another square.')).toBeVisible();
   await page.getByRole('button', { name: 'Hint' }).click();
@@ -277,7 +280,7 @@ test('a contest counts what is left of your lives, and says what another go cost
   await expect(page.getByText(/worth ×1, not ×2/)).toBeVisible();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await page.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByRole('button', { name: /^Contest 3 points$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Contest (24 h|23 h \d+ min) left$/ })).toBeVisible();
 });
 
 test('a past day opens from the month, and the month counts it', async ({ page }) => {

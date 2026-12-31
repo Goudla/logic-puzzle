@@ -37,7 +37,9 @@ type Players = z.infer<typeof Saved> & {
   wonLevel(lives: number, now: number): { lives: number; times: number } | null;
   lowerContest(now: number): void;
   settleContest(now: number): void;
-  forgetContests(): void;
+  /** Back to what everyone has from the start. */
+  startOver(): void;
+  seenOver(): void;
 };
 
 export const usePlayers = create<Players>((set, get) => {
@@ -77,7 +79,8 @@ export const usePlayers = create<Players>((set, get) => {
       alter(() => ({ contest: win(contest, lives) }));
       return { lives, times: contest.times };
     },
-    forgetContests: () => alter(() => ({ contest: null, over: null, best: [] })),
+    startOver: () => alter((p) => ({ contest: null, over: null, best: [], face: p.face < 3 ? p.face : 0, frame: p.frame < 2 ? p.frame : 0 })),
+    seenOver: () => { if (me(get()).over !== null) alter(() => ({ over: null })); },
     lowerContest: (now) => alter((p) => (p.contest && isOn(p.contest, now) ? { contest: lower(p.contest) } : {})),
     settleContest: (now) => { const { contest, best } = me(get()); if (contest && !isOn(contest, now)) alter(() => ({ contest: null, over: contest.points, best: [...settle(contest, best, now).best] })); },
   };

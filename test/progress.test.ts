@@ -101,3 +101,11 @@ test('removing a player takes away what was kept for them and nothing else, and 
   usePlayers.getState().remove('1');
   expect(usePlayers.getState().list).toHaveLength(1);
 });
+
+test('starting over keeps the settings, and takes off what is no longer earned', () => {
+  useProgress.getState().change({ lessMovement: true, music: false });
+  usePlayers.getState().dress({ face: 7, frame: 6 });
+  useProgress.getState().reset();
+  expect(useProgress.getState()).toMatchObject({ level: 1, played: [], settings: { lessMovement: true, music: false } });
+  expect(me(usePlayers.getState())).toMatchObject({ face: 0, frame: 0, contest: null, best: [] });
+});

@@ -17,7 +17,7 @@ const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level:
 test('a new player is taught first, and two taps land the first piece', async () => {
   await renderRouter('./src/app', { initialUrl: '/play/1' });
   const cell = (await screen.findByTestId('board')).props.style.width / 4;
-  expect(screen.getByLabelText('Step 1 of 8')).toBeTruthy();
+  expect(screen.getByLabelText('Step 1 of 9')).toBeTruthy();
   const first = [{ x: cell * 1.5, y: cell / 2 }];
   await touch(first);
   await touch(first);

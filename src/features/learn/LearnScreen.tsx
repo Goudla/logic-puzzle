@@ -36,7 +36,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const [over, setOver] = useState(false);
   // It stands where Hint was, so the second half of a double press isn't meant for it.
   const ready = useAfter(!!hint, motion.guard);
-  const calm = useAfter(!hint, motion.guard);
+  const calm = useAfter(!hint, motion.guard, howFar(lesson).at);
   const ended = useAfter(over, motion.guard);
   const touch = useForgivingBack();
   const { session, slip, half } = lesson;
@@ -74,7 +74,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   // On to the next step once this one has been seen to be done.
   useEffect(() => {
     if (!done || over || reader) return;
-    const timer = setTimeout(onward, session.status === 'won' ? motion.admire : motion.step);
+    const timer = setTimeout(onward, motion.read(doneWords(step, words)));
     return () => clearTimeout(timer);
   }, [done, at, over, reader]);
   // Where the dashed squares are, for someone who can't see them.
@@ -161,7 +161,8 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
         : button}
     </Panel>
   );
-  const top = <Dots at={over ? of : at} of={of} close={over ? undefined : again ? 'Close' : 'Skip'} leave={leave} />;
+  // Above what hurries a step on, so that Skip keeps its own press.
+  const top = <View style={{ zIndex: 2 }}><Dots at={over ? of : at} of={of} close={over ? undefined : again ? 'Close' : 'Skip'} leave={leave} /></View>;
   return (
     <Screen wide={beside} colour={colours.table}>
       {beside ? (
@@ -169,8 +170,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
       ) : (
         <>{top}<View style={{ flex: 0.5, minHeight: 6 }} />{teacher}<View style={{ flex: 0.6, minHeight: 14 }} />{board}<View style={{ flex: 1, minHeight: 34 }} />{buttons}</>
       )}
-      {/* Below Skip, which keeps its own press. */}
-      {done && !over && hurry && <Pressable accessible={reader} accessibilityRole="button" accessibilityLabel="Next step" onPress={onward} style={{ position: 'absolute', left: 0, right: 0, top: 72, bottom: 0 }} />}
+      {done && !over && hurry && <Pressable accessible={reader} accessibilityRole="button" accessibilityLabel="Next step" onPress={onward} style={{ position: 'absolute', inset: 0, zIndex: 1 }} />}
     </Screen>
   );
 }
@@ -190,7 +190,7 @@ function Dots({ at, of, close, leave }: { at: number; of: number; close?: string
 }
 
 /** The step after which each rule of the key is known. */
-const KNOWN = [3, 2, 4];
+const KNOWN = [4, 2, 5];
 
 /** The rules of the map key on one strip, faint until they are learnt, so the key is an old friend on the first real board. */
 function Learnt({ upTo, beside, still }: { upTo: number; beside: boolean; still: boolean }) {

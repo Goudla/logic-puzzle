@@ -8,12 +8,13 @@ import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
 import { Button, IconButton, Lettering, Panel, Screen, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
-import { useNow } from '../../ui/use-now';
-import { CONTEST_FROM, isOn } from '../contest/contest';
+import { hoursAndMinutes, useNow } from '../../ui/use-now';
+import { CONTEST_FROM, isOn, minutesLeft } from '../contest/contest';
 import { clock } from '../play/clock';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { Week, useWeek } from '../prizes/Week';
+import { giftOf } from '../prizes/earned';
 import { usePrizes } from '../prizes/use-prizes';
 import { useProgress } from '../progress';
 
@@ -22,7 +23,7 @@ const WEEK_FROM = 2;
 const ME_FROM = 3;
 
 export function HomeScreen() {
-  const { words, Scene, colours } = useTheme();
+  const { words, Scene, colours, type } = useTheme();
   const { width, height } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const [free, setFree] = useState({ top: 0, height: 0 });
@@ -31,10 +32,13 @@ export function HomeScreen() {
   const { list } = usePlayers();
   // Whose game this is matters once there are more of them.
   const name = list.length > 1 || player.name ? nameOf(list, player.id) : '';
-  const { shown, things } = usePrizes();
+  const { shown, things, deeds } = usePrizes();
+  const now = useNow();
+  const inContest = !!player.contest && isOn(player.contest, now);
   const fresh = shown.some((p) => p.fresh);
   const { left } = useWeek();
-  const gift = left ? `${left} ${left === 1 ? 'day' : 'days'} to a gift` : 'Your week is full!';
+  // After the last gift a full week is its own reward.
+  const gift = left ? `${left} ${left === 1 ? 'day' : 'days'} to a ${giftOf(deeds.weeks) ? 'gift' : 'full week'}` : 'Your week is full!';
   const hard = levelIsHard(level);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
@@ -51,7 +55,7 @@ export function HomeScreen() {
         {level > ME_FROM || list.length > 1 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`${name || 'You'}${fresh ? ', something new' : ''}`} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
             <Avatar face={player.face} frame={player.frame} size={56} />
-            {fresh && <View style={{ position: 'absolute', right: 0, top: 0, width: 20, height: 20, borderRadius: 10, backgroundColor: colours.life, borderWidth: 3, borderColor: colours.ink }} />}
+            {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.life, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.key} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>New</Words></View></View>}
           </Pressable>
         ) : <View style={{ width: 48 }} />}
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
@@ -64,7 +68,7 @@ export function HomeScreen() {
       <Lettering size={height < 680 ? 42 : 56}>{words.title}</Lettering>
       <Pressable accessible={false} onPress={() => setPoked(true)} onLayout={({ nativeEvent: { layout } }) => setFree({ top: layout.y, height: layout.height })} style={{ flex: 1 }} />
       <Panel style={{ gap: 12 }}>
-        <Button big label="Play" tag={hard ? 'Hard' : undefined} about={`Level ${level}`} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
+        <Button big label="Play" tag={hard ? 'Hard' : undefined} about={inContest ? `Level ${level}, for your contest` : `Level ${level}`} onPress={() => go(seenRules || level > 1 ? `/play/${level}` : '/learn')} />
         <Extras level={level} />
       </Panel>
     </Screen>
@@ -81,7 +85,7 @@ function Extras({ level }: { level: number }) {
   return (
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <Button big quiet off={!open} icon={open ? undefined : 'lock'} label="Daily" about={!open ? `Opens after level ${DAILY_FROM}` : done ? `Done in ${clock(done.seconds)}` : 'A new one today'} onPress={() => go('/daily')} style={{ flex: 1 }} />
-      {both && <Button big quiet label="Contest" about={(contest && !on) || over !== null ? 'Time’s up!' : on ? `${on.points} ${on.points === 1 ? 'point' : 'points'}` : '24 hours'} onPress={() => go('/contest')} style={{ flex: 1 }} />}
+      {both && <Button big quiet label="Contest" about={(contest && !on) || over !== null ? 'Time’s up!' : on ? `${hoursAndMinutes(minutesLeft(on, now))} left` : '24 hours'} onPress={() => go('/contest')} style={{ flex: 1 }} />}
     </View>
   );
 }

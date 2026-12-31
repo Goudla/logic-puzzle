@@ -37,7 +37,7 @@ export function Finger({ path, twice, cell, size, still }: { /** Points, and doe
       {twice && <View style={{ width: RING * 0.66, height: RING * 0.66, borderRadius: RING, borderWidth: 3.5, borderColor: colours.point }} />}
     </Animated.View>
     <Animated.View testID="finger" pointerEvents="none" aria-hidden style={[{ position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, transformOrigin: '50% 50%' }, style]}>
-      <Svg width={SIZE * 1.9} height={SIZE * 2.2} viewBox="0 0 60 70" style={{ position: 'absolute', left: SIZE * -0.1, top: SIZE * 0.3 }}>
+      <Svg width={SIZE * 1.9} height={SIZE * 2.2} viewBox="0 0 60 70" style={{ position: 'absolute', left: SIZE * -0.1, top: SIZE * 0.42 }}>
         <Path d="M12 36V11A7 7 0 0 1 26 11V29C27 25 36 25 37 30C39 27 46 28 47 33C49 31 56 32 56 38V49C56 60 48 67 38 67H32C24 67 19 63 15 57L5 43C2 37 8 32 12 36Z" fill={colours.key} stroke={colours.ink} strokeWidth={3.4} strokeLinejoin="round" />
         <Path d="M12 36L15 41M37 30V38M47 33V39M26 29V38" fill="none" stroke={colours.ink} strokeWidth={2.8} strokeLinecap="round" />
       </Svg>

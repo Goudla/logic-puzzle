@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from '../../theme';
 import { Banner } from '../../ui/Banner';
@@ -19,19 +19,22 @@ export function ContestScreen() {
   const { colours, words } = useTheme();
   const now = useNow();
   const { level, settings } = useProgress();
+  const { height } = useWindowDimensions();
   const still = useReducedMotion() || settings.lessMovement;
   const { list, now: who, startContest, settleContest } = usePlayers();
   const { contest, over } = usePlayers(me);
   const on = contest && isOn(contest, now) ? contest : null;
   // It may have run out just now, or while nobody was looking.
   useEffect(() => settleContest(Date.now()), [settleContest, on]);
+  useEffect(() => () => usePlayers.getState().seenOver(), []);
   if (level <= CONTEST_FROM) return <Redirect href="/" />;
   const rows = table(list, who, now);
   const play = () => router.replace(`/play/${level}`);
   return (
     <Screen scroll top={<Header title="24-hour contest" back={() => router.dismissTo('/')} />}>
       <View style={{ gap: 12, marginTop: 8 }}>
-        <Banner mood={over === null ? 'calm' : 'happy'} still={still} />
+        {/* A short phone keeps the button in sight instead. */}
+        {height > 700 && <Banner mood={over === null ? 'calm' : 'happy'} still={still} />}
         <Card>
           {on ? (
             <>
@@ -45,12 +48,12 @@ export function ContestScreen() {
           ) : (
             <>
               {over !== null && <Words kind="title" live>{`Time’s up! ${points(over)}`}</Words>}
-              <Words kind="heading">{over === null ? 'How many points can you get in 24 hours?' : 'Another go?'}</Words>
-              <Words>{`Win a level, and each ${words.life} you have left is a point.`}</Words>
+              <Words kind="heading">{over === null ? 'How many points in 24 hours?' : 'Another go?'}</Words>
+              <Words>{`Win levels. Each ${words.life} left is a point.`}</Words>
               <Sum />
               <Ladder at={1} />
-              <Words>{`Win: one step up, and each ${words.life} is worth more. Run out of ${words.lives} or start a board again: one step down.`}</Words>
-              <Words kind="small" colour={colours.quiet}>The clock keeps going at night. That’s OK, start a new one any time.</Words>
+              <Words>{`Win: up a step. Run out of ${words.lives} or start again: down a step.`}</Words>
+              <Words kind="small" colour={colours.quiet}>It goes on at night. That’s OK, start a new one any time.</Words>
               <Button label="Start my 24 hours" onPress={() => { startContest(Date.now()); play(); }} style={{ marginTop: 6 }} />
             </>
           )}

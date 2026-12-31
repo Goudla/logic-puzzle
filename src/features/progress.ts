@@ -76,7 +76,7 @@ export const useProgress = create<Progress>((set, get) => {
     change: (settings) => keep({ settings: { ...get().settings, ...settings } }),
     rulesSeen: () => keep({ seenRules: true }),
     meet: (helper) => { if (!get().met.includes(helper)) keep({ met: [...get().met, helper] }); },
-    reset: () => { usePlayers.getState().forgetContests(); keep(fresh); },
+    reset: () => { usePlayers.getState().startOver(); keep({ ...fresh, settings: get().settings }); },
   };
 });
 

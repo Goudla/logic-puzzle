@@ -52,7 +52,7 @@ function Mine() {
         return some.length ? (
           <View key={kind} style={{ marginTop: 24, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}><Words kind="heading">{title}</Words><Words kind="small" colour={colours.quiet}>{`${some.filter((p) => p.got).length} of ${some.length}`}</Words></View>
-            <View accessibilityRole={kind === 'thing' ? undefined : 'radiogroup'} accessibilityLabel={title} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
+            <View accessibilityRole={kind === 'thing' ? undefined : 'radiogroup'} accessibilityLabel={title} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: GAP }}>
               {some.map((prize) => (
                 <Tile key={prize.id} prize={prize} size={tile} fresh={fresh.includes(prize.id)} goal={goalOf(prize.goal, deeds)}
                   worn={kind !== 'thing' && player[kind] === prize.n} wear={kind === 'thing' ? undefined : () => dress({ [kind]: prize.n })} />
@@ -92,7 +92,7 @@ function Tile({ prize, size, goal: { todo, have, need }, worn, fresh, wear }: { 
   const { Draw, got, name } = prize;
   const box = (
     <>
-      <View style={{ opacity: got ? 1 : 0.4 }}><Draw size={size * 0.58} /></View>
+      <View style={{ opacity: got ? 1 : 0.4 }}><Draw size={size * 0.56} /></View>
       <Words kind="small" colour={got ? colours.ink : colours.quiet} style={{ textAlign: 'center' }}>{got ? sentence(name) : todo}</Words>
       {!got && (
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 2, marginTop: 'auto' }}>
@@ -102,10 +102,10 @@ function Tile({ prize, size, goal: { todo, have, need }, worn, fresh, wear }: { 
       )}
       {!got && <View style={{ position: 'absolute', right: 8, top: 8 }}><Icon name="lock" size={18} colour={colours.quiet} /></View>}
       {worn && <View style={{ position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Icon name="tick" size={16} colour={colours.onAction} /></View>}
-      {fresh && !worn && <View style={{ position: 'absolute', left: -6, top: -8 }}><Tag>New</Tag></View>}
+      {fresh && !worn && <View style={{ position: 'absolute', left: 4, top: 4 }}><Tag>New</Tag></View>}
     </>
   );
-  const style = { width: size, minHeight: size * 1.05, borderRadius: 20, padding: 8, gap: 6, alignItems: 'center', justifyContent: 'center' } as const;
+  const style = { width: size, minHeight: size * 1.05, borderRadius: 20, padding: 8, paddingTop: 14, gap: 6, alignItems: 'center', justifyContent: 'center' } as const;
   const label = got ? `${name}${fresh ? ', new' : ''}` : `${name}, not yet. ${todo}: ${have} of ${need}`;
   return got && wear
     ? <Pressable accessibilityRole="radio" accessibilityLabel={label} aria-checked={worn} onPress={wear} style={({ pressed }) => [style, { backgroundColor: colours.key, borderColor: colours.ink, borderWidth: worn ? 3.5 : shape.edge || 2, opacity: pressed ? 0.8 : 1 }]}>{box}</Pressable>
