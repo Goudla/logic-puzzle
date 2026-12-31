@@ -98,7 +98,7 @@ export const zh: Sentences = {
   players: {
     title: '谁在玩？', nameless: (n) => `玩家 ${n}`, playing: '正在玩', playingNow: '正在玩', add: '添加玩家', own: '每位玩家都有自己的关卡、设置和收藏，只保存在这台设备上。',
     fresh: '新玩家', freshAbout: (name) => `从第 1 关开始。${name}的游戏会保留，你可以在这里换回来。`, addIt: '添加',
-    remove: (name) => `删除${name}`, removeAsk: (name) => `删除${name}？`, removeAbout: (name) => `${name}的所有关卡和收藏都会永远消失。`, removeIt: '删除',
+    remove: (name) => `删除${name}`, removeAsk: (name) => `删除${name}？`, removeAbout: (name) => `${name}的所有关卡和收藏都会永远消失。`, removeIt: '删除', removed: (name, next) => `已删除${name}。现在是${next}在玩。`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const zh: Sentences = {
     over: '从头开始', overAsk: '从头开始吗？', overAbout: (name) => `${name}会回到第 1 关。${name}的每日成绩、挑战和收藏都会永远消失。`,
   },
 
-  sum: { wrong: '不太对，再来一道。', ask: '请大人来算：', label: (a, b) => `${a} 乘 ${b}` },
+  sum: { wrong: '不太对，再来一道。', right: (label) => `答对了。现在可以按“${label}”。`, ask: '请大人来算：', label: (a, b) => `${a} 乘 ${b}` },
 
   keep: {
     title: '保存好游戏',

@@ -98,7 +98,7 @@ export const de: Sentences = {
   players: {
     title: 'Wer spielt?', nameless: (n) => `Spieler ${n}`, playing: 'Spielt', playingNow: 'spielt gerade', add: 'Spieler hinzufügen', own: 'Alle Spieler haben ihre eigenen Level, Einstellungen und Sachen. Sie bleiben auf diesem Gerät.',
     fresh: 'Neuer Spieler', freshAbout: (name) => `Es geht bei Level 1 los. Das Spiel von ${name} bleibt erhalten, und du kannst hier zurückwechseln.`, addIt: 'Hinzufügen',
-    remove: (name) => `${name} löschen`, removeAsk: (name) => `${name} löschen?`, removeAbout: (name) => `Alle Level und Sachen von ${name} sind dann für immer weg.`, removeIt: 'Löschen',
+    remove: (name) => `${name} löschen`, removeAsk: (name) => `${name} löschen?`, removeAbout: (name) => `Alle Level und Sachen von ${name} sind dann für immer weg.`, removeIt: 'Löschen', removed: (name, next) => `${name} ist gelöscht. Jetzt spielt ${next}.`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const de: Sentences = {
     over: 'Ganz neu anfangen', overAsk: 'Ganz neu anfangen?', overAbout: (name) => `${name} beginnt wieder bei Level 1. Alle täglichen Ergebnisse, Wettkämpfe und Sachen von ${name} sind dann für immer weg.`,
   },
 
-  sum: { wrong: 'Nicht ganz. Hier ist eine neue.', ask: 'Eine Aufgabe für Erwachsene:', label: (a, b) => `${a} mal ${b}` },
+  sum: { wrong: 'Nicht ganz. Hier ist eine neue.', right: (label) => `Richtig. Du kannst jetzt auf „${label}“ tippen.`, ask: 'Eine Aufgabe für Erwachsene:', label: (a, b) => `${a} mal ${b}` },
 
   keep: {
     title: 'Spiel sichern',

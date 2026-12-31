@@ -98,7 +98,7 @@ export const fr: Sentences = {
   players: {
     title: 'Qui joue ?', nameless: (n) => `Joueur ${n}`, playing: 'En jeu', playingNow: 'joue en ce moment', add: 'Ajouter un joueur', own: 'Chaque joueur a ses niveaux, ses réglages et ses trésors. Ils restent sur cet appareil.',
     fresh: 'Un nouveau joueur', freshAbout: (name) => `La partie commence au niveau 1. Celle de ${name} est gardée, et tu peux y revenir ici.`, addIt: 'Ajouter',
-    remove: (name) => `Supprimer ${name}`, removeAsk: (name) => `Supprimer ${name} ?`, removeAbout: (name) => `Les niveaux et les trésors de ${name} seront perdus pour toujours.`, removeIt: 'Supprimer',
+    remove: (name) => `Supprimer ${name}`, removeAsk: (name) => `Supprimer ${name} ?`, removeAbout: (name) => `Les niveaux et les trésors de ${name} seront perdus pour toujours.`, removeIt: 'Supprimer', removed: (name, next) => `${name} est supprimé. C’est maintenant ${next} qui joue.`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const fr: Sentences = {
     over: 'Repartir de zéro', overAsk: 'Repartir de zéro ?', overAbout: (name) => `${name} revient au niveau 1. Les résultats du jour, les défis et les trésors de ${name} seront perdus pour toujours.`,
   },
 
-  sum: { wrong: 'Pas tout à fait. En voici un autre.', ask: 'Un calcul pour un adulte :', label: (a, b) => `${a} fois ${b}` },
+  sum: { wrong: 'Pas tout à fait. En voici un autre.', right: (label) => `Exact. Tu peux maintenant toucher « ${label} ».`, ask: 'Un calcul pour un adulte :', label: (a, b) => `${a} fois ${b}` },
 
   keep: {
     title: 'Mettre la partie à l’abri',

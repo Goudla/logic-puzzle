@@ -102,7 +102,7 @@ export const en = {
   players: {
     title: 'Who’s playing?', nameless: (n: string) => `Player ${n}`, playing: 'Playing', playingNow: 'playing now', add: 'Add a player', own: 'Each player has their own levels, settings and things. They stay on this device.',
     fresh: 'A new player', freshAbout: (name: string) => `They start at level 1. ${name}’s game stays safe, and you can change back here.`, addIt: 'Add',
-    remove: (name: string) => `Delete ${name}`, removeAsk: (name: string) => `Delete ${name}?`, removeAbout: (name: string) => `All of ${name}’s levels and things will be gone for good.`, removeIt: 'Delete',
+    remove: (name: string) => `Delete ${name}`, removeAsk: (name: string) => `Delete ${name}?`, removeAbout: (name: string) => `All of ${name}’s levels and things will be gone for good.`, removeIt: 'Delete', removed: (name: string, next: string) => `${name} is deleted. ${next} is playing now.`,
   },
 
   options: {
@@ -113,7 +113,7 @@ export const en = {
     over: 'Start over', overAsk: 'Start over?', overAbout: (name: string) => `This puts ${name} back to level 1. All of ${name}’s daily results, contests and things will be gone for good.`,
   },
 
-  sum: { wrong: 'Not quite. Here is another one.', ask: 'A sum for a grown-up:', label: (a: number, b: number) => `${a} times ${b}` },
+  sum: { wrong: 'Not quite. Here is another one.', right: (label: string) => `Right. You can now press ${label}.`, ask: 'A sum for a grown-up:', label: (a: number, b: number) => `${a} times ${b}` },
 
   keep: {
     title: 'Keep the game safe',

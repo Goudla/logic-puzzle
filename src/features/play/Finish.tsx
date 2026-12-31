@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { levelIsHard, today } from '../../content/boards';
 import type { Kind } from '../../content/prizes';
 import { type Session } from '../../engine/session';
-import { say } from '../../lib/say';
+import { say, useReadFrom } from '../../lib/say';
 import { type Mood, useTheme } from '../../theme';
 import { Embers } from '../../ui/Embers';
 import { Icon, Life } from '../../ui/Icon';
@@ -43,6 +43,8 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
   const best = Math.min(...Object.values(days).map((d) => d.seconds));
   const tight = height < 700 || fontScale > 1.2;
   const title = words.won[ending][session.board.seed % words.won[ending].length];
+  const start = useReadFrom();
+  const doneWith = day ? w.finish.dailyDone : w.finish.levelDone(slot.n);
   const large = !tight && !TALL.test(title);
   const facts: [string | number, string][] = day
     ? [[clock(seconds), w.finish.time], [clock(best), w.finish.best], [w.of(doneIn(monthOf(slot.date), days), daysIn(monthOf(slot.date)).length), w.finish.daysIn(dateOf(locale, slot.date, { month: 'long' }))]]
@@ -58,14 +60,16 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
       <Panel style={{ gap: 18 }}>
         {flawless(session) && <Crowd count={Math.min(session.board.size, 6)} still={still} />}
         <View style={{ alignItems: 'center', gap: 6 }}>
-          <Words kind="number" colour={ink}>{day ? w.finish.dailyDone : w.finish.levelDone(slot.n)}</Words>
-          <Words kind="title" live colour={ink} style={{ textAlign: 'center', fontSize: large ? 40 : 34, lineHeight: large ? 46 : 40 }}>{title}</Words>
+          <View ref={start} accessible accessibilityRole="header" accessibilityLabel={[doneWith, title, day && `${clock(seconds)} ${w.finish.time}`].filter(Boolean).join(' ')} style={{ alignItems: 'center', gap: 6 }}>
+            <Words kind="number" colour={ink}>{doneWith}</Words>
+            <Words kind="title" as="text" colour={ink} style={{ textAlign: 'center', fontSize: large ? 40 : 34, lineHeight: large ? 46 : 40 }}>{title}</Words>
+          </View>
           {/* Where there is little room, what the level was worth says enough. */}
           {!(tight && contest) && <Words colour={ink} style={{ textAlign: 'center' }}>{trueThing(session, words)}</Words>}
           {/* What is new comes first where the rest has to be scrolled to. */}
           {tight && gains}
           <View style={{ alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: 10, marginTop: 8 }}>
-            {facts.map(([value, name]) => <View key={name} accessible accessibilityLabel={`${value} ${name}`} style={{ flex: 1, maxWidth: 120, alignItems: 'center' }}><Words kind="title" as="text" maxScale={1.15} oneLine colour={ink}>{value}</Words><Words kind="small" maxScale={1.4} colour={ink} style={{ textAlign: 'center' }}>{name}</Words></View>)}
+            {facts.map(([value, name]) => <View key={name} accessible accessibilityLabel={`${value} ${name}`} style={{ flex: 1, maxWidth: 120, alignItems: 'center' }}><Words kind="title" as="text" maxScale={1.15} oneLine colour={ink}>{value}</Words><Words kind="small" colour={ink} style={{ textAlign: 'center' }}>{name}</Words></View>)}
           </View>
           {!tight && gains}
           {day && !won.length && <Days date={slot.date} seconds={seconds} ink={ink} />}
@@ -152,11 +156,11 @@ function Days({ date, seconds, ink }: { date: string; seconds: number; ink: stri
   const longest = Math.max(1, ...bars.map((b) => b.took));
   return (
     <View style={{ alignSelf: 'stretch', marginTop: 10, gap: 2 }}>
-      <Words kind="small" as="text" maxScale={1.15} colour={ink} style={{ textAlign: 'center' }}>{w.finish.yourDays}</Words>
+      <Words kind="small" as="text" colour={ink} style={{ textAlign: 'center' }}>{w.finish.yourDays}</Words>
       <View testID="days" accessible accessibilityLabel={w.finish.times(named('short', w.today).map((name, i) => `${name} ${clock(bars[i].took)}`).join(', '))} style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6 }}>
         {bars.map(({ date: day, took, now }, i) => (
           <View key={day} style={{ flex: 1, maxWidth: 64, alignItems: 'center' }}>
-            <Words kind="small" as="text" maxScale={1.15} oneLine colour={ink} style={now ? strong : undefined}>{clock(took)}</Words>
+            <Words kind="small" as="text" maxScale={1.4} oneLine colour={ink} style={now ? strong : undefined}>{clock(took)}</Words>
             <View style={{ alignSelf: 'stretch', height: Math.max(8, (TALLEST * took) / longest), borderRadius: 7, borderWidth: shape.edge ? 2.5 : 0, borderColor: ink, backgroundColor: now ? colours.action : colours.line }} />
             <Words kind="small" as="text" maxScale={1.15} oneLine colour={ink} style={now ? strong : undefined}>{names[i]}</Words>
           </View>

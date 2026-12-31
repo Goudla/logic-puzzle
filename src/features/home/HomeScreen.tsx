@@ -56,7 +56,7 @@ export function HomeScreen() {
     <Screen colour={colours.stage} behind={free.height > 0 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {level > ME_FROM || list.length > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={[name || w.main.you, fresh && w.main.somethingNew].filter(Boolean).join(', ')} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
+          <Pressable accessibilityRole="button" accessibilityLabel={[w.main.you, name, fresh && w.main.somethingNew].filter(Boolean).join(', ')} onPress={() => go('/me')} style={({ pressed }) => ({ width: 56, height: 56, opacity: pressed ? 0.8 : 1 })}>
             <Avatar face={player.face} frame={player.frame} size={56} />
             {fresh && <View style={{ position: 'absolute', left: -4, right: -4, bottom: -10, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>{w.fresh}</Words></View></View>}
           </Pressable>
@@ -64,7 +64,7 @@ export function HomeScreen() {
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
           {level > WEEK_FROM && <Week width={Math.min(300, Math.min(width, 700) - 32 - 56 - 48 - 16)} line={colours.onStage} label={`${w.main.weekDone(done, WEEK)} ${gift}`} />}
           {/* The path and the face have already said this to a screen reader. */}
-          {(level > WEEK_FROM || !!name) && <View aria-hidden><Words kind="small" maxScale={1.15} oneLine colour={colours.onStage} style={{ lineHeight: 18 }}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words></View>}
+          {(level > WEEK_FROM || !!name) && <View aria-hidden><Words kind="small" maxScale={1.4} oneLine colour={colours.onStage}>{[name, level > WEEK_FROM && gift].filter(Boolean).join(' · ')}</Words></View>}
         </View>
         <IconButton icon="settings" label={w.settings} own onPress={() => go('/settings')} />
       </View>

@@ -98,7 +98,7 @@ export const ko: Sentences = {
   players: {
     title: '누가 하나요?', nameless: (n) => `플레이어 ${n}`, playing: '하는 중', playingNow: '지금 하는 중', add: '플레이어 추가', own: '레벨, 설정, 얻은 것은 플레이어마다 따로예요. 이 기기에만 남아요.',
     fresh: '새 플레이어', freshAbout: (name) => `레벨 1부터 시작해요. ${name}의 게임은 그대로 남고, 여기서 다시 바꿀 수 있어요.`, addIt: '추가',
-    remove: (name) => `${name} 삭제`, removeAsk: (name) => `${name} 플레이어를 삭제할까요?`, removeAbout: (name) => `${name}의 레벨과 얻은 것이 모두 영원히 사라져요.`, removeIt: '삭제',
+    remove: (name) => `${name} 삭제`, removeAsk: (name) => `${name} 플레이어를 삭제할까요?`, removeAbout: (name) => `${name}의 레벨과 얻은 것이 모두 영원히 사라져요.`, removeIt: '삭제', removed: (name, next) => `${name} 플레이어를 삭제했어요. 지금은 ${next} 차례예요.`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const ko: Sentences = {
     over: '처음부터 다시', overAsk: '처음부터 다시 할까요?', overAbout: (name) => `${name}의 게임이 레벨 1로 돌아가요. ${name}의 매일 기록과 도전, 얻은 것이 모두 영원히 사라져요.`,
   },
 
-  sum: { wrong: '아쉬워요. 다른 문제를 풀어 보세요.', ask: '어른이 풀어 주세요:', label: (a, b) => `${a} 곱하기 ${b}` },
+  sum: { wrong: '아쉬워요. 다른 문제를 풀어 보세요.', right: (label) => `맞았어요. 이제 ‘${label}’을(를) 누를 수 있어요.`, ask: '어른이 풀어 주세요:', label: (a, b) => `${a} 곱하기 ${b}` },
 
   keep: {
     title: '게임 보관하기',

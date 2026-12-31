@@ -98,7 +98,7 @@ export const nl: Sentences = {
   players: {
     title: 'Wie speelt er?', nameless: (n) => `Speler ${n}`, playing: 'Speelt', playingNow: 'speelt nu', add: 'Speler toevoegen', own: 'Elke speler heeft eigen levels, instellingen en spullen. Ze blijven op dit apparaat.',
     fresh: 'Een nieuwe speler', freshAbout: (name) => `Die begint bij level 1. Het spel van ${name} blijft bewaard, en je kunt hier weer wisselen.`, addIt: 'Toevoegen',
-    remove: (name) => `${name} verwijderen`, removeAsk: (name) => `${name} verwijderen?`, removeAbout: (name) => `Alle levels en spullen van ${name} zijn dan voor altijd weg.`, removeIt: 'Verwijderen',
+    remove: (name) => `${name} verwijderen`, removeAsk: (name) => `${name} verwijderen?`, removeAbout: (name) => `Alle levels en spullen van ${name} zijn dan voor altijd weg.`, removeIt: 'Verwijderen', removed: (name, next) => `${name} is verwijderd. Nu speelt ${next}.`,
   },
 
   options: {
@@ -109,7 +109,7 @@ export const nl: Sentences = {
     over: 'Helemaal opnieuw', overAsk: 'Helemaal opnieuw?', overAbout: (name) => `${name} gaat terug naar level 1. Alle dagresultaten, wedstrijden en spullen van ${name} zijn dan voor altijd weg.`,
   },
 
-  sum: { wrong: 'Net niet. Hier is een andere.', ask: 'Een som voor een volwassene:', label: (a, b) => `${a} keer ${b}` },
+  sum: { wrong: 'Net niet. Hier is een andere.', right: (label) => `Goed. Tik nu op ‘${label}’.`, ask: 'Een som voor een volwassene:', label: (a, b) => `${a} keer ${b}` },
 
   keep: {
     title: 'Je spel bewaren',
