@@ -21,3 +21,9 @@ export function squares(styles: readonly (RegionStyle & { ink: string; pattern: 
     );
   });
 }
+
+/** One region's pattern, stronger than on the board because it is so small. */
+export const pattern = (styles: readonly { ink: string; pattern: Pattern }[]): FunctionComponent<{ region: number; size: number }> =>
+  function Marker({ region, size }) {
+    return <Svg width={size} height={size} viewBox="0 0 40 40"><Path d={patternPaths[styles[region].pattern]} stroke={styles[region].ink} strokeOpacity={0.5} strokeWidth={4} strokeLinecap="round" fill="none" /></Svg>;
+  };

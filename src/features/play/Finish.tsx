@@ -2,18 +2,18 @@ import { useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { levelIsHard } from '../../content/boards';
+import { levelIsHard, today } from '../../content/boards';
 import { type Session } from '../../engine/session';
 import { type Theme, useTheme } from '../../theme';
 import { Button, IconButton, Panel, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useProgress } from '../progress';
 import { Confetti } from './Confetti';
-import { clock } from './clock';
+import { clock, dateOf } from './clock';
 import type { Slot } from './store';
 
 /** The whole screen, for a moment: the character dances, one true thing is said, and one button leads on. */
-export function Finish({ session, seconds, slot, placed, still, next, home }: { session: Session; seconds: number; slot: Slot; placed: readonly number[]; still: boolean; next(): void; home(): void }) {
+export function Finish({ session, seconds, slot, still, next, home }: { session: Session; seconds: number; slot: Slot; still: boolean; next(): void; home(): void }) {
   const { words, colours, shape, Scene } = useTheme();
   const { top } = useSafeAreaInsets();
   const [free, setFree] = useState({ top: 0, height: 0 });
@@ -41,7 +41,7 @@ export function Finish({ session, seconds, slot, placed, still, next, home }: { 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 26, rowGap: 6, marginTop: 8 }}>
             {facts.map(([value, name]) => <View key={name} style={{ alignItems: 'center' }}><Words kind="title" as="text" colour={ink}>{value}</Words><Words kind="small" colour={ink}>{name}</Words></View>)}
           </View>
-          {day && <Line placed={placed} seconds={seconds} ink={ink} />}
+          {day && <Days date={slot.date} seconds={seconds} ink={ink} />}
         </View>
         {!tight && onward}
       </Panel>
@@ -62,14 +62,30 @@ export function Finish({ session, seconds, slot, placed, still, next, home }: { 
   );
 }
 
-/** When each piece went down, from left to right. */
-function Line({ placed, seconds, ink }: { placed: readonly number[]; seconds: number; ink: string }) {
-  const { colours, words } = useTheme();
+/** How many earlier days stand beside this one. */
+const EARLIER = 5;
+const TALLEST = 46;
+
+/** This day's time beside the player's own earlier ones. Shorter is faster. */
+function Days({ date, seconds, ink }: { date: string; seconds: number; ink: string }) {
+  const { colours, shape, type: { number: strong } } = useTheme();
+  const { days } = useProgress();
+  const earlier = Object.keys(days).filter((d) => d < date).sort().slice(-EARLIER);
+  if (!earlier.length) return <Words kind="small" colour={ink} style={{ textAlign: 'center', marginTop: 8 }}>Your first one. The next will have a time to beat.</Words>;
+  const bars = [...earlier.map((d) => ({ name: dateOf(d, { day: 'numeric', month: 'short' }), took: days[d].seconds, now: false })), { name: date === today() ? 'Today' : dateOf(date, { day: 'numeric', month: 'short' }), took: seconds, now: true }];
+  const longest = Math.max(1, ...bars.map((b) => b.took));
   return (
-    <View accessible accessibilityLabel={`${words.piece.many} placed at ${placed.map(clock).join(', ')}`} style={{ alignSelf: 'stretch', marginTop: 12, marginHorizontal: 12, paddingTop: 24 }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 11, height: 4, borderRadius: 2, backgroundColor: ink }} />
-      {placed.map((at, i) => <View key={i} style={{ position: 'absolute', left: `${(100 * at) / Math.max(1, seconds)}%`, top: 4, marginLeft: -9, width: 18, height: 18, borderRadius: 9, backgroundColor: colours.action, borderWidth: 2.5, borderColor: ink }} />)}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}><Words kind="small" colour={ink}>0:00</Words><Words kind="small" colour={ink} style={{ flexShrink: 1, textAlign: 'center' }}>{`when you placed each ${words.piece.one}`}</Words><Words kind="small" colour={ink}>{clock(seconds)}</Words></View>
+    <View style={{ alignSelf: 'stretch', marginTop: 10, gap: 2 }}>
+      <Words kind="small" as="text" maxScale={1.15} colour={ink} style={{ textAlign: 'center' }}>Your days. Shorter is faster.</Words>
+      <View testID="days" accessible accessibilityLabel={`Your times. ${bars.map((b) => `${b.name} ${clock(b.took)}`).join(', ')}`} style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6 }}>
+        {bars.map(({ name, took, now }) => (
+          <View key={name} style={{ flex: 1, maxWidth: 64, alignItems: 'center' }}>
+            <Words kind="small" as="text" maxScale={1.15} oneLine colour={ink} style={now ? strong : undefined}>{clock(took)}</Words>
+            <View style={{ alignSelf: 'stretch', height: Math.max(8, (TALLEST * took) / longest), borderRadius: 7, borderWidth: shape.edge ? 2.5 : 0, borderColor: ink, backgroundColor: now ? colours.action : colours.line }} />
+            <Words kind="small" as="text" maxScale={1.15} oneLine colour={ink} style={now ? strong : undefined}>{name}</Words>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

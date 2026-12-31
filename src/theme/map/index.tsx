@@ -6,7 +6,7 @@ import { fromSheet } from '../pictures';
 import { plain } from '../plain';
 import type { RegionStyle, Theme } from '../types';
 import { mapScene } from './Scene';
-import { map as asMap } from './lands';
+import { map as asMap, marker } from './lands';
 import { around } from './outline';
 import headsLarge from './pictures/heads-large.webp';
 import heads from './pictures/heads.webp';
@@ -18,7 +18,7 @@ const [INK, PAPER] = ['#14283f', '#e3f0e6'];
 /** The one place the sea's colour is set. The map picture lets it show through. */
 const SEA = '#1c4e7a';
 
-// The small one is a stand-in. Changing the character means new pictures and nothing else.
+// Changing the character means new pictures and nothing else.
 const Head = fromSheet({ small: heads, large: headsLarge, fills: 1, sharp: 144 });
 const Body = fromPoses({ sit, jump, glad: jump, shade: false });
 
@@ -42,13 +42,14 @@ export const map: Theme = {
   words: {
     app: 'Dragons Need Room',
     title: 'Dragons\nNeed Room',
-    tagline: 'One in every row, column and land. None touching.',
+    tagline: 'Every dragon needs its own row, column and land, and room all round.',
     piece: { one: 'dragon', many: 'dragons', One: 'Dragon' },
-    region: { one: 'land', many: 'lands' },
+    region: { one: 'land', One: 'Land', many: 'lands' },
+    needs: { title: 'A dragon needs', rules: ['its own row and column', 'its own land', 'no neighbours, corners too'] },
     wrong: 'No dragon there',
     life: 'flame',
     outOfLives: { title: 'No flames left', body: 'Tap Keep going for three new ones. They are free.' },
-    praise: ['Nice one', 'On fire', 'Unstoppable'],
+    praise: ['Toasty', 'On fire', 'Roarsome'],
     won: ['Room for everyone', 'Peace at last', 'All settled in', 'Not one squabble'],
   },
   colours: {
@@ -59,6 +60,7 @@ export const map: Theme = {
   regions,
   board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
+  Marker: marker(regions),
   Scene: mapScene(Body, { size: 0.42, up: 0.5 }),
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },
   type: { title: { fontFamily: 'LondrinaSolid_900Black' }, body: { fontFamily: 'AtkinsonHyperlegibleNext_500Medium' }, number: { fontFamily: 'AtkinsonHyperlegibleNext_700Bold' } },

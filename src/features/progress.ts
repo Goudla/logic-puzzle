@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { load, save } from '../lib/storage';
 
 const KEY = 'progress.v1';
-const Result = z.object({ seconds: z.number().min(0), helps: z.number().int().min(0), /** When each piece went down, in seconds. */ placed: z.array(z.number()).optional() });
+const Result = z.object({ seconds: z.number().min(0), helps: z.number().int().min(0) });
 const Settings = z.object({ sound: z.boolean(), vibration: z.boolean(), patterns: z.boolean(), noteAround: z.boolean(), lessMovement: z.boolean() });
 const Saved = z.object({
   /** The level the player is on. */

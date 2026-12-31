@@ -31,6 +31,8 @@ export type Theme = {
   };
   /** The board without its pieces, drawn once for a whole board. `squares` and `map` make one. */
   readonly Ground: ComponentType<GroundProps>;
+  /** One region's drawing by itself, for the key. Has to read at 20 points. */
+  readonly Marker: ComponentType<{ region: number; size: number }>;
   /** The picture with the character in it, on the home screen and when a board is done. `alone` makes the simplest one. */
   readonly Scene: ComponentType<SceneProps>;
   readonly shape: {
@@ -101,7 +103,9 @@ export type Words = {
   readonly title: string;
   readonly tagline: string;
   readonly piece: { readonly one: string; readonly many: string; readonly One: string };
-  readonly region: { readonly one: string; readonly many: string };
+  readonly region: { readonly one: string; readonly One: string; readonly many: string };
+  /** The three rules as one sentence: row and column, region, and none touching. */
+  readonly needs: { readonly title: string; readonly rules: readonly [string, string, string] };
   readonly wrong: string;
   /** What one life is called. */
   readonly life: string;

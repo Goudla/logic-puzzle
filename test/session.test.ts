@@ -153,7 +153,7 @@ describe('why a try was wrong', () => {
   const s = game.place(game.start(board), board.solution[0]);
   const { size, regions } = board;
   const [row, col] = [Math.floor(board.solution[0] / size), board.solution[0] % size];
-  const how = (cell: number) => game.clash(game.place(s, cell))?.how;
+  const how = (cell: number) => game.clashes(game.place(s, cell))[0]?.by[0];
   const first = (is: (r: number, c: number, i: number) => boolean) => wrongCells.find((i) => is(Math.floor(i / size), i % size, i))!;
   const far = (r: number, c: number) => Math.abs(r - row) > 1 || Math.abs(c - col) > 1;
 
@@ -161,12 +161,20 @@ describe('why a try was wrong', () => {
     expect(how(first((r, c) => !far(r, c)))).toBe('touch');
     expect(how(first((r, c, i) => r === row && far(r, c) && regions[i] !== regions[board.solution[0]]))).toBe('row');
     expect(how(first((r, c, i) => c === col && far(r, c) && regions[i] !== regions[board.solution[0]]))).toBe('column');
-    expect(game.clash(game.place(s, first((r, c) => !far(r, c))))?.with).toBe(board.solution[0]);
+    expect(game.clashes(game.place(s, first((r, c) => !far(r, c)))).map((c) => c.with)).toEqual([board.solution[0]]);
+  });
+
+  test('it finds every piece and every rule at once, a touching one first', () => {
+    const all = game.place({ ...s, cells: [...s.cells].map((c, i) => (board.solution.slice(0, 3).includes(i) ? 'p' : c)).join('') }, wrongCells.find((i) => Math.floor(i / size) === 1 && Math.abs((i % size) - col) < 2)!);
+    const found = game.clashes(all);
+    expect(found.map((c) => c.with)).toContain(board.solution[1]);
+    expect(found[0].by[0]).toBe('touch');
+    expect(found.find((c) => c.with === board.solution[1])!.by).toContain('row');
   });
 
   test('it says nothing when no piece shows it, so it gives nothing away', () => {
     const seen = new Set(game.blockedNow(s));
     expect(how(wrongCells.find((c) => !seen.has(c))!)).toBeUndefined();
-    expect(game.clash(s)).toBeNull();
+    expect(game.clashes(s)).toEqual([]);
   });
 });

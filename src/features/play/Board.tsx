@@ -17,8 +17,8 @@ type Props = {
   readonly cells: string;
   readonly width: number;
   readonly event: GameEvent;
-  /** The piece that a wrong try clashed with, for as long as that shows. */
-  readonly upset?: number;
+  /** The pieces that a wrong try clashed with, for as long as that shows. */
+  readonly upset?: readonly number[];
   readonly pointer: Pointer | null;
   readonly patterns: boolean;
   readonly still: boolean;
@@ -46,7 +46,7 @@ export function Board({ board, cells, width, event, upset, pointer, patterns, st
         <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} />
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
-          <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={i === upset ? 'wrong' : moodOf(i, cells, event, won)} still={still}
+          <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={upset?.includes(i) ? 'wrong' : moodOf(i, cells, event, won)} still={still}
             just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} />
         ))}
         {pointer && <Pointing pointer={pointer} regions={board.regions} size={board.size} width={width} theme={theme} />}

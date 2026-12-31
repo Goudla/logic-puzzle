@@ -163,18 +163,19 @@ export function blockedNow(s: Session): number[] {
   return [...seen].filter((c) => s.cells[c] === '.');
 }
 
-/** Why the last wrong try can't be right, as far as the board shows it: the piece it clashes with, and how. */
-export function clash(s: Session): { readonly with: number; readonly how: 'touch' | 'row' | 'column' | 'region' } | null {
-  if (s.event.kind !== 'wrong' && s.event.kind !== 'outOfLives') return null;
+export type Rule = 'touch' | 'region' | 'row' | 'column';
+
+/** Why the last wrong try can't be right, as far as the board shows it: every piece it clashes with, and by which rules. A piece that touches it comes first. */
+export function clashes(s: Session): readonly { readonly with: number; readonly by: readonly Rule[] }[] {
+  if (s.event.kind !== 'wrong' && s.event.kind !== 'outOfLives') return [];
   const [cell] = s.event.cells;
   const { size, regions } = s.board;
-  const [row, col] = [rowOf(size, cell), colOf(size, cell)];
   const found = piecesOf(s).map((c) => {
-    const [down, across] = [Math.abs(rowOf(size, c) - row), Math.abs(colOf(size, c) - col)];
-    const how = down < 2 && across < 2 ? 'touch' : regions[c] === regions[cell] ? 'region' : !down ? 'row' : !across ? 'column' : null;
-    return how && { with: c, how } as const;
-  }).filter((x) => x !== null);
-  return found.find((x) => x.how === 'touch') ?? found[0] ?? null;
+    const [down, across] = [Math.abs(rowOf(size, c) - rowOf(size, cell)), Math.abs(colOf(size, c) - colOf(size, cell))];
+    const broken = { touch: down < 2 && across < 2, region: regions[c] === regions[cell], row: !down, column: !across };
+    return { with: c, by: (['touch', 'region', 'row', 'column'] as const).filter((rule) => broken[rule]) };
+  }).filter(({ by }) => by.length);
+  return found.sort((x, y) => Number(y.by[0] === 'touch') - Number(x.by[0] === 'touch'));
 }
 
 /** Regions that still need a piece, for the row of regions under the rules. */

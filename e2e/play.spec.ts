@@ -11,9 +11,9 @@ async function finish(page: Page, level: number) {
 }
 
 /** Starts as a player who is on this level and has met every helper. */
-const at = (page: Page, level: number) => page.addInitScript((n) => {
-  if (!localStorage.getItem('progress.v1')) localStorage.setItem('progress.v1', JSON.stringify({ level: n, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
-}, level);
+const at = (page: Page, level: number, days = {}) => page.addInitScript(([n, days]) => {
+  if (!localStorage.getItem('progress.v1')) localStorage.setItem('progress.v1', JSON.stringify({ level: n, score: 0, streak: 0, bestStreak: 0, days, seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
+}, [level, days] as const);
 
 test('a new player finishes two levels and comes back to the third', async ({ page }) => {
   const problems: string[] = [];
@@ -122,7 +122,7 @@ test('a mistake that was taken back is not forgotten, and words by the board nev
   await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
   await expect(marks).toHaveCSS('opacity', '0');
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByText('Tap Undo', { exact: true }).click();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
   await expect(marks).toHaveCSS('opacity', '1');
   await finish(page, 12);
@@ -193,8 +193,8 @@ test('settings open over the board, and starting again clears it', async ({ page
   await state(page, free, 'empty');
 });
 
-test("finishing today's board shows the time, and home remembers it", async ({ page }) => {
-  await at(page, 12);
+test("finishing today's board shows the time beside earlier ones, and home remembers it", async ({ page }) => {
+  await at(page, 12, { '2027-03-07': { seconds: 143, helps: 0 }, '2027-03-08': { seconds: 95, helps: 1 }, '2027-03-10': { seconds: 5, helps: 0 } });
   await page.clock.install({ time: new Date('2027-03-09T09:00:00') });
   await page.goto('/daily/2027-03-09');
   await expect(page.getByTestId('board')).toBeVisible();
@@ -203,7 +203,7 @@ test("finishing today's board shows the time, and home remembers it", async ({ p
   for (const c of board.solution) if (!board.givens.includes(c)) await place(page, c);
   await page.clock.runFor(4000);
   await expect(page.getByText('your time')).toBeVisible();
-  await expect(page.getByLabel(/placed at 1:01/)).toBeVisible();
+  await expect(page.getByLabel(/^Your times\. .* 2:23, .* 1:35, Today 1:01$/)).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('button', { name: /^Daily/ })).toContainText('1:01');
 });
