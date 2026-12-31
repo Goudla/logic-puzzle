@@ -46,7 +46,7 @@ export const it: Sentences = {
     livesLeft: (n) => `Vite: ${n}.`, livesOf: (n, all) => `Vite: ${n} su ${all}`,
     rules: 'Le regole.', broken: (rules) => `Ora non è rispettato: ${rules}.`, toDo: (lands) => `Mancano: ${lands}`, nothing: 'nessuna',
     notHere: 'Qui no', tooClose: 'Troppo vicino!', rowTaken: 'Riga occupata!', columnTaken: 'Colonna occupata!', tapUndo: 'Tocca Annulla',
-    runOf: (n) => `${n} giusti di fila`, right: (n) => `${n} giusti`, soFar: (n) => `${n} senza errori`, noMistakes: 'senza errori', allCrossed: 'Tutto barrato', oneCrossed: 'Questo è a posto',
+    runOf: (n) => `${n} giusti di fila`, noMistakes: 'senza errori', allCrossed: 'Tutto barrato', oneCrossed: 'Questo è a posto',
     goOn: 'Continua', keepGoing: 'Continua', sameBoard: 'Stesso schema', startAgain: 'Ricomincia', emptyBoard: 'Schema vuoto',
     clears: 'Questo svuota tutto lo schema.', price: (now, was) => `La prossima vittoria nella sfida varrà ×${now}, non ×${was}.`, clearIt: 'Sì, svuota', keepPlaying: 'Continua',
   },

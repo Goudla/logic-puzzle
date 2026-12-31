@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { dailyBoard, today } from '../../content/boards';
 import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
 import { Banner } from '../../ui/Banner';
 import { Button, Card, Header, IconButton, Screen, Words } from '../../ui/kit';
+import { useLessMotion } from '../../ui/less-motion';
 import { useNow } from '../../ui/use-now';
 import { useWords } from '../../words';
 import { clock, dateOf, headingOf } from '../play/clock';
@@ -22,7 +22,7 @@ export function DailyScreen() {
   const board = dailyBoard(now);
   const times = Object.values(days).map((d) => d.seconds);
   const { height } = useWindowDimensions();
-  const still = useReducedMotion() || lessMovement;
+  const still = useLessMotion() || lessMovement;
   return (
     <Screen scroll top={<Header title={w.days.title} back={() => router.dismissTo('/')} />}>
       {height > 700 && <View style={{ marginTop: 8 }}><Banner mood={days[now] ? 'happy' : 'calm'} still={still} /></View>}

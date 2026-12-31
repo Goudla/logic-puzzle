@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import Animated, { ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Hint, clashes, findHint, starved, takeHint } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
@@ -9,6 +9,7 @@ import { say, useReader } from '../../lib/say';
 import { useTheme } from '../../theme';
 import { Life } from '../../ui/Icon';
 import { Button, Panel, Screen, Words } from '../../ui/kit';
+import { useLessMotion } from '../../ui/less-motion';
 import { motion } from '../../ui/motion';
 import { useAfter } from '../../ui/use-after';
 import { Board, type Pointer } from '../play/Board';
@@ -29,7 +30,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const { colours, words, Piece, shape } = theme;
   const { w } = useWords();
   const { settings, change, rulesSeen } = useProgress();
-  const still = useReducedMotion() || settings.lessMovement;
+  const still = useLessMotion() || settings.lessMovement;
   const screen = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [lesson, setLesson] = useState(begin);

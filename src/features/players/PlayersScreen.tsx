@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { go } from '../../lib/go';
 import { say, useReadFrom } from '../../lib/say';
 import { useTheme } from '../../theme';
@@ -9,6 +8,7 @@ import { Banner } from '../../ui/Banner';
 import { GrownUp } from '../../ui/GrownUp';
 import { Icon } from '../../ui/Icon';
 import { Button, Header, Popup, Screen, Tag, Words } from '../../ui/kit';
+import { useLessMotion } from '../../ui/less-motion';
 import { levelsOf, playAs, playAsNew, useProgress } from '../progress';
 import { useWords } from '../../words';
 import { Avatar } from './Avatar';
@@ -20,7 +20,7 @@ export function PlayersScreen() {
   const { w } = useWords();
   const { list, now, remove } = usePlayers();
   const { settings } = useProgress();
-  const still = useReducedMotion() || settings.lessMovement;
+  const still = useLessMotion() || settings.lessMovement;
   const [levels, setLevels] = useState<Readonly<Record<string, number>>>({});
   const [asking, setAsking] = useState<'add' | 'remove' | null>(null);
   const [gone, setGone] = useState(0);

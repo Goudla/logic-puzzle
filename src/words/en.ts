@@ -49,7 +49,7 @@ export const en = {
     livesLeft: (n: number) => `Lives left: ${n}.`, livesOf: (n: number, all: number) => `${n} of ${all} lives left`,
     rules: 'The rules.', broken: (rules: string) => `Broken now: ${rules}.`, toDo: (lands: string) => `Still to do: ${lands}`, nothing: 'none',
     notHere: 'Not here', tooClose: 'Too close!', rowTaken: 'Row taken!', columnTaken: 'Column taken!', tapUndo: 'Tap Undo',
-    runOf: (n: number) => `${n} right in a row`, right: (n: number) => `${n} right`, soFar: (n: number) => `${n}, no mistakes`, noMistakes: 'no mistakes', allCrossed: 'All crossed out', oneCrossed: 'This one is done',
+    runOf: (n: number) => `${n} right in a row`, noMistakes: 'no mistakes', allCrossed: 'All crossed out', oneCrossed: 'This one is done',
     goOn: 'Go on', keepGoing: 'Keep going', sameBoard: 'Same board', startAgain: 'Start again', emptyBoard: 'Empty board',
     clears: 'This clears the whole board.', price: (now: number, was: number) => `Your next contest win is worth ×${now}, not ×${was}.`, clearIt: 'Yes, clear it', keepPlaying: 'Keep playing',
   },

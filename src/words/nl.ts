@@ -46,7 +46,7 @@ export const nl: Sentences = {
     livesLeft: (n) => `Levens: ${n}.`, livesOf: (n, all) => `Levens: ${n} van ${all}`,
     rules: 'De regels.', broken: (rules) => `Klopt nu niet: ${rules}.`, toDo: (lands) => `Nog te doen: ${lands}`, nothing: 'niets',
     notHere: 'Niet hier', tooClose: 'Te dichtbij!', rowTaken: 'Rij is bezet!', columnTaken: 'Kolom is bezet!', tapUndo: 'Tik op Herstel',
-    runOf: (n) => `${n} goed na elkaar`, right: (n) => `${n} goed`, soFar: (n) => `${n} zonder fout`, noMistakes: 'zonder fout', allCrossed: 'Alles weggestreept', oneCrossed: 'Deze is klaar',
+    runOf: (n) => `${n} goed na elkaar`, noMistakes: 'zonder fout', allCrossed: 'Alles weggestreept', oneCrossed: 'Deze is klaar',
     goOn: 'Verder', keepGoing: 'Verder', sameBoard: 'Zelfde bord', startAgain: 'Opnieuw', emptyBoard: 'Leeg bord',
     clears: 'Dit maakt het hele bord leeg.', price: (now, was) => `Je volgende winst in de wedstrijd telt ×${now}, niet ×${was}.`, clearIt: 'Ja, leegmaken', keepPlaying: 'Verder spelen',
   },

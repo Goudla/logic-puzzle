@@ -1,14 +1,15 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, memo, useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type Session, regionsLeft } from '../../engine/session';
 import { useTheme } from '../../theme';
-import { Icon, Life } from '../../ui/Icon';
-import { Words } from '../../ui/kit';
+import { Life } from '../../ui/Icon';
+import { Words, oneThing } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { useWords } from '../../words';
 import { heights } from './fit';
+import type { Places } from './use-stories';
 
 export const CORNER = 16;
 const SWATCH = 23;
@@ -17,16 +18,19 @@ const BETWEEN = 3;
 const SIDE = 5 * SWATCH + 4 * BETWEEN;
 
 /** Something just happened, in a few words. */
-export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A long run, which gets its own look. */ readonly grand?: boolean };
+export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, news, broken = [], undo, room = 0 }: { session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; undo(): void; /** Height to spare for large text. */ room?: number }) {
+export function Key({ session, waiting, uncounted, places, still, news, broken = [], undo, room = 0 }: { /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; undo(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
+  const reading = useAway(!!news && !news.sad);
   return (
     <View style={{ height: heights.key + room, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 7, borderRadius: CORNER, borderWidth: shape.edge, borderColor: colours.ink, backgroundColor: colours.card }}>
-      <View accessible accessibilityLabel={[playing.rules, `${words.needs.title} ${words.needs.rules.join(', ')}.`, broken.length && playing.broken(words.needs.rules.filter((_, i) => broken.includes(i)).join(', '))].filter(Boolean).join(' ')} style={{ flex: 1 }}>
+      <View style={{ flex: 1, alignSelf: 'stretch', justifyContent: 'center' }}>
+        <Animated.View style={reading}>
+        <View accessible accessibilityRole={oneThing} accessibilityLabel={[playing.rules, `${words.needs.title} ${words.needs.rules.join(', ')}.`, broken.length && playing.broken(words.needs.rules.filter((_, i) => broken.includes(i)).join(', '))].filter(Boolean).join(' ')}>
         <Title>{words.needs.title}</Title>
         {words.needs.rules.map((rule, i) => {
           const lit = broken.includes(i);
@@ -37,11 +41,15 @@ export function Key({ session, news, broken = [], undo, room = 0 }: { session: S
             </View>
           );
         })}
+        </View>
+        </Animated.View>
+        {/* Praise covers what everybody knows by now, and never what was just found. */}
+        {news && !news.sad && <Said key={news.title} news={news} still={still} undo={undo} />}
       </View>
       <View style={{ alignSelf: 'stretch', width: shape.edge ? 2 : 1, marginVertical: 7, borderRadius: 1, backgroundColor: colours.line }} />
       <View style={{ width: SIDE, alignSelf: 'stretch', justifyContent: 'center' }}>
-        <Regions session={session} away={!!news} columns={Math.ceil(size / 2)} />
-        {news && <Said key={news.title + news.more} news={news} undo={undo} />}
+        <Regions session={session} waiting={waiting} uncounted={uncounted} places={places} still={still} away={!!news?.sad} columns={Math.ceil(size / 2)} />
+        {news?.sad && <Said key={news.title + news.more} news={news} still={still} undo={undo} />}
       </View>
     </View>
   );
@@ -49,38 +57,108 @@ export function Key({ session, news, broken = [], undo, room = 0 }: { session: S
 
 const Title = ({ children, colour }: { children: ReactNode; colour?: string }) => <Words kind="heading" as="text" maxScale={1.15} oneLine colour={colour} style={{ fontSize: 18, lineHeight: 21, letterSpacing: 0.4 }}>{children}</Words>;
 
+/** What a word covers goes out before the word comes in, and comes back after it has gone, so the two never mix. */
+const useAway = (away: boolean) => useAnimatedStyle(() => ({ opacity: withDelay(away ? 0 : motion.leave / 2, withTiming(away ? 0 : 1, { duration: motion.leave })) }), [away]);
+
 /** They go out before a word comes in, and come back after it has gone, so the two never mix. */
-function Regions({ session, away, columns }: { session: Session; away: boolean; columns: number }) {
-  const { regions, colours, words, Marker } = useTheme();
+function Regions({ session, waiting, uncounted, places, still, away, columns }: { session: Session; waiting: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
+  const { words } = useTheme();
   const { playing } = useWords().w;
   const left = regionsLeft(session);
-  const fading = useAnimatedStyle(() => ({ opacity: withDelay(away ? 0 : motion.leave, withTiming(away ? 0 : 1, { duration: motion.leave })) }), [away]);
+  const found = session.board.size - left.length - uncounted;
+  const giving = useSwell(found, still, found === session.board.size ? 1.42 : 1.28);
+  const fading = useAway(away);
   return (
-    <Animated.View testID="marks" accessible accessibilityLabel={playing.toDo(left.map((r) => words.regions[r]).join(', ') || playing.nothing)} style={[{ alignItems: 'center', gap: 6 }, fading]}>
-      <Title>{words.regionsDone(session.board.size - left.length, session.board.size)}</Title>
+    <Animated.View testID="marks" accessible accessibilityRole={oneThing} accessibilityLabel={`${words.regionsDone(session.board.size - left.length, session.board.size)}. ${playing.toDo(left.map((r) => words.regions[r]).join(', ') || playing.nothing)}`} style={[{ alignItems: 'center', gap: 6 }, fading]}>
+      <Animated.View style={giving}><Title>{words.regionsDone(found, session.board.size)}</Title></Animated.View>
       <View style={{ width: columns * SWATCH + (columns - 1) * BETWEEN, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: BETWEEN }}>
         {Array.from({ length: session.board.size }, (_, r) => (
-          <View key={r} style={{ width: SWATCH, height: SWATCH, borderRadius: 7, borderWidth: 1.5, borderColor: colours.ink, backgroundColor: regions[r].fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            {/* Until it is ticked off it shows its drawing, so nobody has to go by the colour alone. */}
-            {left.includes(r) ? <Marker region={r} size={SWATCH - 3} /> : <Icon name="tick" size={18} colour={colours.ink} />}
-          </View>
+          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} coming={waiting.includes(r)} still={still} put={places.put(`mark-${r}`)} />
         ))}
       </View>
     </Animated.View>
   );
 }
 
-/** A word on what just happened. It takes the place of the markers, never of a square, and goes away by itself. A sad one can be pressed to take the try back, as the Undo button does. */
-function Said({ news: { title, more, sad, grand }, undo }: { news: News; undo(): void }) {
-  const { colours, life } = useTheme();
-  const ink = sad || grand ? colours.key : colours.onAction;
+/** Grows for a moment each time a number goes up. */
+function useSwell(number: number, still: boolean, much: number) {
+  const size = useSharedValue(1);
+  const before = useRef(number);
+  useEffect(() => {
+    if (number > before.current && !still) size.value = withSequence(withTiming(much, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 260, easing: Easing.out(Easing.back(2.2)) }));
+    before.current = number;
+  }, [number, still, much, size]);
+  return useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+}
+
+const { story } = motion;
+/** When an ember is so near its marker that nobody can take it for another's. */
+const NEAR = story.ember + story.flight * 0.5;
+
+/** One region's place in the key. While its ember comes near it leans in with a bright edge, so the eye knows where to look. When the ember is home it lights up, swells, and has someone asleep in it. */
+const Mark = memo(function Mark({ region, found, coming, still, put }: { region: number; found: boolean; /** Its ember is on the way. */ coming: boolean; still: boolean; put: ReturnType<Places['put']> }) {
+  const { regions, colours, Marker, Found } = useTheme();
+  const [size, bright, asleep] = [useSharedValue(1), useSharedValue(0), useSharedValue(1)];
+  const [light, was] = [useSharedValue(0), useRef(found)];
+  useEffect(() => {
+    if (still || found === was.current) {
+      size.value = coming && !still ? withDelay(NEAR, withTiming(1.15, { duration: story.flight * 0.3 })) : 1;
+      bright.value = coming && !still ? withDelay(NEAR, withTiming(1, { duration: 120 })) : 0;
+      was.current = found;
+      return;
+    }
+    was.current = found;
+    if (!found) { size.value = 1; bright.value = 0; return; }
+    size.value = withSequence(withTiming(1.42, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 260, easing: Easing.out(Easing.back(2.2)) }));
+    bright.value = withDelay(260, withTiming(0, { duration: 220 }));
+    light.value = withSequence(withTiming(0.9, { duration: 0 }), withTiming(0, { duration: 140 }));
+    asleep.value = withSequence(withTiming(0.5, { duration: 0 }), withTiming(1, { duration: 240, easing: Easing.out(Easing.back(2)) }));
+  }, [found, coming, still, light, was, size, bright, asleep]);
+  const swelling = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  // While it is large it lies over its neighbours.
+  const lifting = useAnimatedStyle(() => ({ zIndex: size.value > 1.01 ? 1 : 0 }));
+  const edging = useAnimatedStyle(() => ({ opacity: bright.value }));
+  const popping = useAnimatedStyle(() => ({ transform: [{ scale: asleep.value }] }));
+  const shining = useAnimatedStyle(() => ({ opacity: light.value }));
   return (
-    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, marginVertical: 5, borderRadius: 10, backgroundColor: sad ? colours.wrong : grand ? colours.ink : colours.action }}>
-      <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-        {grand && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}
-        <Words kind="heading" as="text" maxScale={1.15} oneLine colour={ink} style={{ textAlign: 'center' }}>{title}</Words>
-        {more && <Words kind="small" maxScale={1.15} colour={ink} style={{ textAlign: 'center', lineHeight: 18 }}>{more}</Words>}
-      </Pressable>
+    <Animated.View style={lifting}>
+      <View ref={put} collapsable={false} style={{ width: SWATCH, height: SWATCH }}>
+        <Animated.View style={[{ width: SWATCH, height: SWATCH }, swelling]}>
+          <Animated.View style={[{ position: 'absolute', inset: -3.5, borderRadius: 10, backgroundColor: colours.life }, edging]} />
+          <View style={{ width: SWATCH, height: SWATCH, borderRadius: 7, borderWidth: 1.5, borderColor: colours.ink, backgroundColor: regions[region].fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            {/* Until it is found it shows its drawing, so nobody has to go by the colour alone. */}
+            {found ? <Animated.View testID={`found-${region}`} entering={still ? FadeIn.duration(motion.card) : undefined} style={popping}><Found region={region} size={SWATCH - 3} /></Animated.View> : <Marker region={region} size={SWATCH - 3} />}
+            <Animated.View style={[{ position: 'absolute', inset: 0, backgroundColor: colours.key }, shining]} />
+          </View>
+        </Animated.View>
+      </View>
+    </Animated.View>
+  );
+});
+
+/** A word on what just happened. Praise takes the place of the rules, and a mistake that of the markers, because the rule it broke has to be seen. Never on a square, and it goes away by itself. A sad one can be pressed to take the try back, as the Undo button does. */
+function Said({ news: { title, more, sad, hot, grand }, still, undo }: { news: News; still: boolean; undo(): void }) {
+  const { colours, life } = useTheme();
+  const fiery = hot || grand;
+  // Praise pops in. A mistake comes quietly.
+  const size = useSharedValue(sad || still ? 1 : 0.88);
+  useEffect(() => { size.value = withDelay(motion.leave, withSequence(withTiming(sad || still ? 1 : 1.03, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 140 }))); }, [size, sad, still]);
+  const before = useRef(more);
+  useEffect(() => {
+    if (more !== before.current && !still) size.value = withSequence(withTiming(1.03, { duration: 70 }), withTiming(1, { duration: 110 }));
+    before.current = more;
+  }, [more, still, size]);
+  const popping = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  const ink = sad || fiery ? colours.key : colours.onAction;
+  return (
+    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
+      <Animated.View style={[{ flex: 1, borderRadius: 10, backgroundColor: sad ? colours.wrong : fiery ? colours.ink : colours.action }, popping]}>
+        <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
+          {fiery && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}
+          <Words kind="heading" as="text" maxScale={1.15} oneLine colour={ink} style={{ textAlign: 'center' }}>{title}</Words>
+          {more && <Words kind="small" maxScale={1.15} colour={ink} style={{ textAlign: 'center', lineHeight: 18 }}>{more}</Words>}
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }

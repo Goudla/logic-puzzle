@@ -1,12 +1,12 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DAILY_FROM, levelIsHard, today } from '../../content/boards';
 import { go } from '../../lib/go';
 import { useTheme } from '../../theme';
 import { Button, IconButton, Lettering, Panel, Screen, Words } from '../../ui/kit';
+import { useLessMotion } from '../../ui/less-motion';
 import { motion } from '../../ui/motion';
 import { useNow } from '../../ui/use-now';
 import { useWords } from '../../words';
@@ -45,11 +45,11 @@ export function HomeScreen() {
   const hard = levelIsHard(level);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
-  const still = useReducedMotion() || settings.lessMovement || covered;
+  const still = useLessMotion() || settings.lessMovement || covered;
   const [poked, setPoked] = useState(false);
   useEffect(() => {
     if (!poked) return;
-    const timer = setTimeout(() => setPoked(false), motion.admire);
+    const timer = setTimeout(() => setPoked(false), motion.feeling);
     return () => clearTimeout(timer);
   }, [poked]);
   return (

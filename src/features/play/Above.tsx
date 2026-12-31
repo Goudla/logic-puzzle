@@ -1,26 +1,29 @@
 import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { LIVES } from '../../engine/session';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { BONUS, LIVES } from '../../engine/session';
 import { useTheme } from '../../theme';
 import { Life } from '../../ui/Icon';
-import { IconButton, Tag, Words } from '../../ui/kit';
+import { IconButton, Tag, Words, oneThing } from '../../ui/kit';
+import { useLessMotion } from '../../ui/less-motion';
 import { motion } from '../../ui/motion';
 import { useWords } from '../../words';
 import { useProgress } from '../progress';
 import { CORNER } from './Key';
+import { Rolling } from './Rolling';
 import { heights } from './fit';
 
 /** Back, how far you are, the lives between the two numbers, and settings. */
-export function Bar({ facts: [first, second], hard, lives, back, settings }: { facts: readonly [Fact, Fact]; hard: boolean; lives: number; back(): void; settings(): void }) {
+export function Bar({ fact, score, paid = Infinity, hard, still, lives, back, settings }: { fact: Fact; score: number; /** How many lives have paid their points at the end. */ paid?: number; still: boolean; hard: boolean; lives: number; back(): void; settings(): void }) {
   const { w } = useWords();
+  const { colours } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: heights.bar }}>
       <IconButton icon="back" label={w.home} own onPress={back} />
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
-        <Number fact={first} hard={hard} main />
-        <Lives left={lives} />
-        <Number fact={second} />
+        <Number fact={fact} hard={hard} main />
+        <Lives left={lives} paid={paid} />
+        <Number fact={[w.playing.score, score]}><Rolling value={score - (paid < lives ? (lives - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: 0, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} hot={colours.action} /></Number>
       </View>
       <IconButton icon="settings" label={w.settings} own onPress={settings} />
     </View>
@@ -29,27 +32,42 @@ export function Bar({ facts: [first, second], hard, lives, back, settings }: { f
 
 type Fact = readonly [name: string, value: string | number];
 
-function Number({ fact: [name, value], hard = false, main = false }: { fact: Fact; hard?: boolean; main?: boolean }) {
+function Number({ fact: [name, value], hard = false, main = false, children }: { /** Draws the value in its own way. */ children?: ReactNode; fact: Fact; hard?: boolean; main?: boolean }) {
   const { colours, shape } = useTheme();
   const { w } = useWords();
   const { width } = useWindowDimensions();
   return (
-    <View accessible accessibilityRole={main ? 'header' : undefined} accessibilityLabel={[`${name} ${value}`, hard && w.playing.aHardOne].filter(Boolean).join(', ')} style={{ alignItems: 'center', minWidth: 56 }}>
+    <View accessible accessibilityRole={main ? 'header' : oneThing} accessibilityLabel={[`${name} ${value}`, hard && w.playing.aHardOne].filter(Boolean).join(', ')} style={{ alignItems: 'center', minWidth: 56 }}>
       {hard ? <Tag light={shape.edge > 0}>{width < 390 || w.playing.hardLevel.length > 13 ? w.hard : w.playing.hardLevel}</Tag> : <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 20 }}>{name}</Words>}
-      <Words kind="heading" as="text" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 26 }}>{value}</Words>
+      {children ?? <Words kind="heading" as="text" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 26 }}>{value}</Words>}
     </View>
   );
 }
 
-function Lives({ left }: { left: number }) {
+function Lives({ left, paid }: { left: number; paid: number }) {
   const { colours, life, shape, words } = useTheme();
   const { w } = useWords();
   const last = left === 1;
   const one = (i: number) => <Life path={life} full={i < left} colour={i < left ? colours.life : colours.onTable} edge={shape.edge ? colours.onTable : undefined} size={!last || !i ? 30 : 22} />;
   return (
-    <View accessible accessibilityLabel={w.playing.livesOf(left, LIVES)} testID="lives" style={{ alignItems: 'center', paddingTop: last ? 3 : 0 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => (last && !i ? <Beat key={i}>{one(i)}</Beat> : <View key={i}>{one(i)}</View>))}</View>
+    <View accessible accessibilityRole={oneThing} accessibilityLabel={w.playing.livesOf(left, LIVES)} testID="lives" style={{ alignItems: 'center', paddingTop: last ? 3 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>{Array.from({ length: LIVES }, (_, i) => <Pays key={i} now={paid < Infinity && paid > i}>{last && !i ? <Beat>{one(i)}</Beat> : one(i)}</Pays>)}</View>
       {last && <Words kind="small" maxScale={1.15} colour={colours.onTable} style={{ lineHeight: 19 }}>{words.lastLife.title}</Words>}
+    </View>
+  );
+}
+
+/** A life that is left at the end gives its points: it swells, and what it is worth drops from it. */
+function Pays({ now, children }: { now: boolean; children: ReactNode }) {
+  const { colours } = useTheme();
+  const part = useSharedValue(0);
+  useEffect(() => { part.value = now ? withTiming(1, { duration: motion.bonus.stay }) : 0; }, [now, part]);
+  const swelling = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.32 * Math.sin(Math.min(1, part.value * 2.2) * Math.PI) }] }));
+  const dropping = useAnimatedStyle(() => ({ opacity: Math.min(1, part.value * 6, (1 - part.value) * 5), transform: [{ translateY: part.value * 7 }] }));
+  return (
+    <View>
+      <Animated.View style={swelling}>{children}</Animated.View>
+      {now && <Animated.View aria-hidden pointerEvents="none" style={[{ position: 'absolute', top: 27, left: -12, right: -12 }, dropping]}><Words kind="heading" as="text" maxScale={1} colour={colours.onTable} style={{ fontSize: 18, lineHeight: 20, textAlign: 'center' }}>{`+${BONUS}`}</Words></Animated.View>}
     </View>
   );
 }
@@ -57,7 +75,7 @@ function Lives({ left }: { left: number }) {
 /** Grows and shrinks a little, so the eye finds it. */
 function Beat({ children }: { children: ReactNode }) {
   const less = useProgress((p) => p.settings.lessMovement);
-  const still = useReducedMotion() || less;
+  const still = useLessMotion() || less;
   const size = useSharedValue(1);
   useEffect(() => { size.value = still ? 1 : withRepeat(withTiming(1.12, { duration: motion.beat }), -1, true); }, [still, size]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));

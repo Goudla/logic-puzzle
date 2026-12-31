@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Gesture } from 'react-native-gesture-handler';
+import { Gesture, PointerType } from 'react-native-gesture-handler';
 import { colOf, rowOf } from '../../engine/board';
 import { cellAt } from './cell-at';
 import type { Spot } from './two-taps';
@@ -81,6 +81,8 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
   let from: Spot = { x: 0, y: 0 };
   let since = 0;
   let fingers = 1;
+  // A browser makes a tap in the first square out of a key. Every square answers to its own keys already.
+  let key = false;
   let stroke: { cells: Set<number>; on: boolean; last: number } | null = null;
 
   const under = ({ x, y }: Spot) => cellAt(board().size, board().cell, x, y);
@@ -103,7 +105,9 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
       fingers = numberOfTouches;
       if (fingers > 1) press(null);
     },
-    down: ({ x, y }: Spot) => {
+    down: ({ x, y, pointerType }: Spot & { pointerType?: PointerType }) => {
+      key = pointerType === PointerType.KEY;
+      if (key) return;
       from = { x, y };
       since = Date.now();
       board().onTouch?.();
@@ -111,7 +115,7 @@ function followFinger(board: () => Board, show: (drag: Drag | null) => void, pre
     },
     tapped: (_: unknown, finished: boolean) => {
       const hit = under(from);
-      if (finished && fingers === 1 && hit !== null) board().onTap(hit, from, since);
+      if (!key && finished && fingers === 1 && hit !== null) board().onTap(hit, from, since);
     },
     dragged: (at: Spot) => {
       press(null);

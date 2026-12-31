@@ -16,7 +16,7 @@ Code flows one way, and the linter enforces it.
 | `src/app` | routes only | features |
 
 ## Changing the look
-A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. A theme brings its own board ground (`squares.tsx` or `map/lands.tsx`), home scene, character pictures and button shape. It can also bring music and a voice for the character: `npm run music` and `npm run voice` make the map's own from scratch, so nothing you hear needs a licence (they need `ffmpeg`). `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
+A theme is one folder in `src/theme` that fills in `types.ts`. Add it to `themes` in `src/theme/index.tsx` and build with `EXPO_PUBLIC_THEME=its-name`. A theme brings its own board ground (`squares.tsx` or `map/lands.tsx`), home scene, character pictures and button shape. It says what flies up when a piece lands and who is asleep in a found marker. It can also bring music, a voice for the character and a tune for the count: `npm run music`, `npm run voice` and `npm run tune` make the map's own from scratch, so nothing you hear needs a licence (they need `ffmpeg`). `plain` exists to prove that nothing else has to change. A test fails if a colour or a character is named anywhere outside `src/theme`.
 
 ## Languages
 The game follows the phone, or what a player picks in Settings. Sentences that name the character, the lands or the lives belong to the look, in `src/theme/<look>/words`. All others are in `src/words`. A missing sentence is a type error, and `test/words.test.ts` checks the rest: the numbers in it, the names of buttons, nothing left in English.

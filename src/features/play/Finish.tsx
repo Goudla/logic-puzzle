@@ -78,7 +78,7 @@ export function Finish({ session, seconds, slot, still, next, home }: { session:
     </View>
   );
   return (
-    <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} testID="finish" style={{ position: 'absolute', inset: 0, backgroundColor: colours.stage }}>
+    <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} testID="finish" style={{ position: 'absolute', inset: 0, zIndex: 4, backgroundColor: colours.stage }}>
       {/* As wide as the screen and up behind the clock, whatever this stands in. */}
       {free.height > 0 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0) - (flawless(session) ? HEAD * 0.4 : 0)} still={still} /></View>}
       {!still && ending !== 'hard' && <Confetti count={ending === 'slipped' ? 12 : undefined} />}

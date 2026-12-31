@@ -46,7 +46,7 @@ export const de: Sentences = {
     livesLeft: (n) => `Leben: ${n}.`, livesOf: (n, all) => `Leben: ${n} von ${all}`,
     rules: 'Die Regeln.', broken: (rules) => `Gerade verletzt: ${rules}.`, toDo: (lands) => `Es fehlen: ${lands}`, nothing: 'keine',
     notHere: 'Nicht hier', tooClose: 'Zu nah!', rowTaken: 'Reihe besetzt!', columnTaken: 'Spalte besetzt!', tapUndo: 'Tipp auf Zurück',
-    runOf: (n) => `${n} richtig in Folge`, right: (n) => `${n} richtig`, soFar: (n) => `${n} ohne Fehler`, noMistakes: 'ohne Fehler', allCrossed: 'Alles durchgestrichen', oneCrossed: 'Hier ist alles klar',
+    runOf: (n) => `${n} richtig in Folge`, noMistakes: 'ohne Fehler', allCrossed: 'Alles durchgestrichen', oneCrossed: 'Hier ist alles klar',
     goOn: 'Weiter', keepGoing: 'Weiter', sameBoard: 'Gleiche Karte', startAgain: 'Von vorn', emptyBoard: 'Leere Karte',
     clears: 'Die ganze Karte wird leer.', price: (now, was) => `Dein nächster Sieg im Wettkampf zählt ×${now}, nicht ×${was}.`, clearIt: 'Ja, leeren', keepPlaying: 'Weiterspielen',
   },

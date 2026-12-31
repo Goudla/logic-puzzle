@@ -38,6 +38,8 @@ export const LIVES = 3;
 /** A right piece is worth more the longer the run, up to a limit. */
 const LONGEST = 20;
 export const pointsFor = (run: number) => 100 + 10 * Math.min(run - 1, LONGEST);
+/** For each life left when a board is done. */
+export const BONUS = 50;
 
 /** Every so many right pieces in a row, the whole board celebrates. */
 export const PARTY = 10;
@@ -80,7 +82,7 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   const run = options.helped ? s.run : s.run + 1;
   const won = piecesOf({ cells }).length === s.board.size;
   const points = options.helped ? 0 : pointsFor(run);
-  return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? 50 * s.lives : 0) }, { kind: won ? 'won' : 'right', cells: [cell], ...(options.helped ? { helped: true } : null) });
+  return act(s, { cells, run, bestRun: Math.max(run, s.bestRun), score: s.score + points + (won ? BONUS * s.lives : 0) }, { kind: won ? 'won' : 'right', cells: [cell], ...(options.helped ? { helped: true } : null) });
 }
 
 /** Steps back over one act. A wrong try gives its life back, but not the run it broke. */

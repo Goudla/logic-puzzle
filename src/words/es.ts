@@ -46,7 +46,7 @@ export const es: Sentences = {
     livesLeft: (n) => `Vidas: ${n}.`, livesOf: (n, all) => `Vidas: ${n} de ${all}`,
     rules: 'Las reglas.', broken: (rules) => `Ahora no se cumple: ${rules}.`, toDo: (lands) => `Faltan: ${lands}`, nothing: 'nada',
     notHere: 'Aquí no', tooClose: '¡Muy cerca!', rowTaken: '¡Fila ocupada!', columnTaken: '¡Columna ocupada!', tapUndo: 'Toca Deshacer',
-    runOf: (n) => `${n} aciertos seguidos`, right: (n) => `${n} aciertos`, soFar: (n) => `${n} sin fallos`, noMistakes: 'sin fallos', allCrossed: 'Todo tachado', oneCrossed: 'Este ya está',
+    runOf: (n) => `${n} aciertos seguidos`, noMistakes: 'sin fallos', allCrossed: 'Todo tachado', oneCrossed: 'Este ya está',
     goOn: 'Continuar', keepGoing: 'Seguir', sameBoard: 'Mismo tablero', startAgain: 'Repetir', emptyBoard: 'Tablero vacío',
     clears: 'Esto borra todo el tablero.', price: (now, was) => `Tu próxima victoria en el reto valdrá ×${now}, no ×${was}.`, clearIt: 'Sí, borrar', keepPlaying: 'Seguir jugando',
   },
