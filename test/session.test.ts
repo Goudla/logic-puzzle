@@ -42,9 +42,20 @@ describe('placing', () => {
     expect(s).toMatchObject({ run: 10, bestRun: 10, score: game.pointsFor(10) });
     expect(game.isParty(s)).toBe(true);
     expect(game.isParty(game.placeOne(s))).toBe(false);
+    // Also when it is the last one of the board.
+    let last = game.start(board, 10 - board.solution.length);
+    for (const c of board.solution) last = game.place(last, c);
+    expect([last.status, game.isParty(last)]).toEqual(['won', true]);
     expect(game.restart(s)).toMatchObject({ run: 9, again: 1 });
     s = game.restart(game.place(s, wrongCells.find((c) => s.cells[c] === '.')!));
     expect(s).toMatchObject({ run: 0, bestRun: 0 });
+  });
+
+  test('a long run that is only brought along and then broken is not the best one of this board', () => {
+    let s = game.place(game.start(board, 12), wrongCells[3]);
+    expect(s).toMatchObject({ bestRun: 0, event: { broke: 12 } });
+    for (const c of board.solution.slice(0, 2)) s = game.place(s, c);
+    expect(s).toMatchObject({ run: 2, bestRun: 2 });
   });
 
   test('points grow with the run, up to a limit', () => {
@@ -258,4 +269,29 @@ describe('why a try was wrong', () => {
     expect(how(wrongCells.find((c) => !seen.has(c))!)).toBeUndefined();
     expect(game.clashes(s)).toEqual([]);
   });
+});
+
+test('a piece settles its region when that was the last open one beside its neighbours, and then the neighbours are named', () => {
+  let seen = 0;
+  for (let n = 20; n < 60; n++) {
+    const board = levelBoard(n, 8);
+    let s = game.start(board);
+    // In no order at all, as a player finds them.
+    for (const c of board.solution.filter((c) => !board.givens.includes(c)).sort((a, b) => ((a * 7919) % 101) - ((b * 7919) % 101))) {
+      s = game.place(s, c);
+      const round = game.settles(s);
+      const { size, regions } = board;
+      const mine = regions[c];
+      const near = new Set(regions.flatMap((r, i) => [[i, i % size < size - 1 ? i + 1 : i], [i, i + size < size * size ? i + size : i]]).filter(([a, b]) => regions[a] !== regions[b] && [regions[a], regions[b]].includes(mine)).map(([a, b]) => (regions[a] === mine ? regions[b] : regions[a])));
+      const open = game.regionsLeft(s);
+      // Never with the last piece, which has a feast of its own.
+      const due = s.status === 'playing' && near.size > 1 && [...near].every((r) => !open.includes(r));
+      expect(!!round).toBe(due);
+      if (round) { seen++; expect(new Set(round.map((i) => regions[i]))).toEqual(near); }
+    }
+    expect(game.settles(game.undo(s))).toBeNull();
+  }
+  // About once on a board, so that it stays something.
+  expect(seen).toBeGreaterThan(20);
+  expect(seen).toBeLessThan(70);
 });

@@ -21,7 +21,7 @@ export const pt: Words = {
   undoIt: 'Toque em Desfazer para recuperar sua chama.', undoNew: 'Novo! Toque em Desfazer para apagar esse erro e recuperar sua chama. São dois em cada tabuleiro.', how: 'Toque para riscar. Toque duas vezes para um dragão.', howSpoken: 'O toque duplo risca. A ação Colocar um dragão coloca um.',
   outOfLives: { title: 'Acabaram as chamas', body: 'Três novas são grátis, seja qual for sua escolha.', contest: 'Três novas são grátis. De qualquer jeito, uma tora da sua fogueira do desafio vira cinza.' },
   lastLife: { title: 'Última chama!', body: 'Vá com calma.' },
-  tidy: { one: 'Bem riscado!', all: 'Tudo limpo!' }, party: 'Pegando fogo!', hard: { title: 'Mapa difícil!', body: 'Vá com calma' }, praise: ['Quentinho!', 'Que rugido!', 'Em chamas!'],
+  tidy: { one: 'Bem riscado!', all: 'Tudo limpo!' }, party: 'Pegando fogo!', hard: { title: 'Mapa difícil!', body: 'Vá com calma' }, praise: ['Quentinho!', 'Que faísca!', 'Fervendo!', 'Que rugido!', 'Em chamas!', 'Vulcânico!'], snug: 'Bem juntinho!',
   won: { again: ['Sem desistir', 'De volta e melhor'], hard: ['Até os difíceis', 'Esse foi puxado'], alone: ['Nenhuma briga', 'Espaço para todos'], clean: ['Cada um no seu lugar', 'Todos acomodados'], slipped: ['Paz, enfim', 'Em casa, enfim'] },
   truths: { again: 'Você tentou de novo e conseguiu.', hard: 'Era difícil, e você conseguiu.', hardClean: 'Era difícil, e todos os dragões de primeira.', hardAlone: 'Um difícil, sem ajuda e sem erros.', alone: 'Sem ajuda e sem erros.', clean: 'Todos os dragões de primeira.', slippedAlone: 'Você fez tudo sem ajuda.', slipped: (n) => `Os ${n} dragões têm o seu espaço.` },
   hints: {

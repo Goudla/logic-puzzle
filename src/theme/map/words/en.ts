@@ -12,7 +12,7 @@ export const en = (regions: readonly string[]) => english({ piece: 'dragon', pie
     price: 'And a log burns off your contest campfire.', earned: (left, grown, n) => `${left} ${left === 1 ? 'flame' : 'flames'} kept and ${grown} ${grown === 1 ? 'log' : 'logs'} on the fire: ${n} contest ${n === 1 ? 'point' : 'points'}.`,
   },
   week: { to: (n) => `${n} ${n === 1 ? 'day' : 'days'} to the treasure`, got: 'Treasure found!', more: (n) => (n === 1 ? 'One more day, and you find this in the cave.' : `${n} more days, and you find this in the cave.`), found: 'You found it in the cave!' },
-  praise: ['Toasty!', 'Roarsome!', 'On fire!'],
+  praise: ['Toasty!', 'Crackling!', 'Sizzling!', 'Roarsome!', 'On fire!', 'Volcanic!'], snug: 'Snug!',
   lastLife: { title: 'Last flame!', body: 'Take your time.' },
   tidy: { one: 'Well crossed!', all: 'All clear!' },
   party: 'Blazing!',

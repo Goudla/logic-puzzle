@@ -12,11 +12,13 @@ import { useNow } from '../../ui/use-now';
 import { useWords } from '../../words';
 import { CONTEST_FROM, isOn, minutesLeft } from '../contest/contest';
 import { clock } from '../play/clock';
+import { usePlay } from '../play/store';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { Week, useWeek } from '../prizes/Week';
 import { WEEK } from '../prizes/earned';
 import { giftOf } from '../prizes/earned';
+import { keeps, placeOf, useComing } from '../prizes/Slipping';
 import { usePrizes } from '../prizes/use-prizes';
 import { aheadOf, useProgress } from '../progress';
 
@@ -24,6 +26,7 @@ import { aheadOf, useProgress } from '../progress';
 const WEEK_FROM = 2;
 const ME_FROM = 3;
 const FACE = 72;
+const put = (n: number) => keeps(placeOf('thing', n));
 
 export function HomeScreen() {
   const { words, Scene, colours, type } = useTheme();
@@ -38,6 +41,7 @@ export function HomeScreen() {
   // Whose game this is matters once there are more of them.
   const name = list.length > 1 || player.name ? nameOf(list, player.id, w) : '';
   const { shown, things, deeds } = usePrizes();
+  const coming = useComing();
   const now = useNow();
   const inContest = !!player.contest && isOn(player.contest, now);
   const fresh = shown.some((p) => p.fresh);
@@ -47,6 +51,9 @@ export function HomeScreen() {
   const hard = levelIsHard(level + ahead);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
+  // What the player is about to open is read before the tap.
+  const { prepare } = usePlay.getState();
+  useEffect(() => { if (!covered) void prepare({ kind: 'level', n: level }); }, [covered, level, player.id, prepare]);
   const still = useLessMotion() || settings.lessMovement || covered;
   const [poked, setPoked] = useState(false);
   useEffect(() => {
@@ -55,7 +62,7 @@ export function HomeScreen() {
     return () => clearTimeout(timer);
   }, [poked]);
   return (
-    <Screen colour={colours.stage} behind={free.height > 60 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} />}>
+    <Screen colour={colours.stage} behind={free.height > 60 && <Scene mood={poked ? 'happy' : 'calm'} width={width} top={top + free.top} height={free.height} still={still} things={things} coming={things.filter((n) => coming.includes(placeOf('thing', n)))} put={put} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ width: 56 }} />
         <View style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
@@ -73,7 +80,7 @@ export function HomeScreen() {
           {/* Beside the button that starts the game, because it says whose game that is. */}
           {(level > ME_FROM || list.length > 1) && (
             <Pressable accessibilityRole="button" accessibilityLabel={[w.main.you, name, fresh && w.main.somethingNew].filter(Boolean).join(', ')} onPress={() => go('/me')} style={({ pressed }) => ({ width: FACE, alignItems: 'center', opacity: pressed ? 0.8 : 1 })}>
-              <Avatar face={player.face} frame={player.frame} size={FACE} />
+              <View ref={keeps('player')} collapsable={false}><Avatar face={player.face} frame={player.frame} size={FACE} /></View>
               <Words kind="small" maxScale={1.2} style={{ marginTop: -2, textAlign: 'center' }}>{name || w.main.you}</Words>
               {fresh && <View style={{ position: 'absolute', left: -4, right: -4, top: -8, alignItems: 'center' }}><View style={{ paddingHorizontal: 7, borderRadius: 10, backgroundColor: colours.action, borderWidth: 2, borderColor: colours.ink }}><Words kind="small" maxScale={1.1} colour={colours.onAction} style={[type.number, { fontSize: 14, lineHeight: 17 }]}>{w.fresh}</Words></View></View>}
             </Pressable>

@@ -1,5 +1,5 @@
-import type { ComponentType } from 'react';
-import type { TextStyle } from 'react-native';
+import type { ComponentRef, ComponentType, Ref } from 'react';
+import type { TextStyle, View } from 'react-native';
 import type { Language } from '../words';
 import type { GroundProps } from './ground';
 
@@ -32,10 +32,8 @@ export type Theme = {
   };
   /** The board without its pieces, drawn once for a whole board. `squares` and `map` make one. */
   readonly Ground: ComponentType<GroundProps>;
-  /** One region's drawing by itself, for the key. Has to read at 20 points. */
-  readonly Marker: ComponentType<{ region: number; size: number }>;
-  /** What a region's marker becomes once its piece is found. It fills the marker. */
-  readonly Found: ComponentType<{ region: number; size: number }>;
+  /** One region's marker in the key, and what it becomes once its piece is found. */
+  readonly mark: MarkStyle;
   /** What grows with each win in a contest, from `at` nought up to `most`. A picture that gets larger, never a row of steps. */
   readonly Growing: ComponentType<{ size: number; at: number; most: number }>;
   /** Where the week's path leads. `found` once the player is there. */
@@ -58,7 +56,7 @@ export type Theme = {
   /** The piece on the board. Has to read at 34 points. */
   readonly Piece: ComponentType<{ mood: PieceMood; size: number; still?: boolean }>;
   /** The character at large size, on the home and finish screens. */
-  readonly Hero: ComponentType<{ mood: Mood; size: number; still?: boolean }>;
+  readonly Hero: ComponentType<HeroProps>;
   /** Things to earn, in the order of `content/prizes.ts`. A frame goes round a face and leaves its middle free. The things find their own places in the `Scene`. */
   readonly prizes: { readonly faces: readonly Drawn[]; readonly frames: readonly Drawn[]; readonly things: readonly Drawn[] };
   readonly sounds: Partial<Record<Moment, number>>;
@@ -82,12 +80,27 @@ export type Theme = {
 };
 
 /** `top` is where the free space starts under the name, and `height` how much of it there is above the buttons. */
-export type SceneProps = { readonly mood: Mood; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean; /** The things a player has earned, by number. */ readonly things?: readonly number[] };
+export type SceneProps = { readonly mood: Mood; /** How a board ended, for a character that takes each ending in its own way. */ readonly ending?: Ending; readonly width: number; readonly top: number; readonly height: number; readonly still?: boolean; /** Closer up, when a board is done. */ readonly near?: boolean; /** The things a player has earned, by number. */ readonly things?: readonly number[]; /** Those of them that are still on their way. Their places stay empty. */ readonly coming?: readonly number[]; /** Told where each of them stands, so that a new one can come to its place. */ put?(n: number): Ref<ComponentRef<typeof View>> };
+export type HeroProps = { readonly mood: Mood; readonly size: number; readonly still?: boolean; readonly ending?: Ending };
 /** `id` is for the code. What it is called is in the theme's words. */
 export type Drawn = { readonly id: string; readonly Draw: ComponentType<{ size: number }> };
 
+/** A marker breaks open in three steps: `cracked`, `open` while something flies out of it, and `found` from then on. */
+export type MarkStep = 'whole' | 'cracked' | 'open' | 'found';
+/** How a region's marker looks before, while and after its piece is found. */
+export type MarkStyle = {
+  /** `whole` and `found` have to differ in outline and not only in colour, and read at 20 points. */
+  readonly Draw: ComponentType<{ region: number; size: number; step: MarkStep }>;
+  /** What bursts off it as it opens. Without it nothing does. */
+  readonly Bit?: ComponentType<{ region: number; i: number; size: number }>;
+  /** It stands free, and its picture is this much larger than its place. Without it the key puts it on a tile of the region's colour. */
+  readonly free?: { readonly size: number };
+};
+
 /** The last three belong to a success: it comes down with a bump, draws a breath, and blows out the ember. */
-export type PieceMood = 'calm' | 'happy' | 'wrong' | 'landed' | 'inhale' | 'exhale';
+/** The five in the middle are the drawn steps of one hop. A look without pictures of them shows a happy face instead. */
+export type PieceMood = 'calm' | 'happy' | 'wrong' | HopStep;
+export type HopStep = 'gather' | 'rising' | 'top' | 'falling' | 'landed';
 export type Mood = PieceMood | 'sad' | 'asleep';
 /** `pass` is a finger sliding over one more cell. */
 export type Moment = 'note' | 'clear' | 'right' | 'wrong' | 'outOfLives' | 'won' | 'undo' | 'pass';
@@ -176,8 +189,10 @@ export type Words = {
   readonly party: string;
   /** Said on the way into a hard board. */
   readonly hard: { readonly title: string; readonly body: string };
-  /** Said now and then, for a run of right pieces. */
-  readonly praise: readonly string[];
+  /** For each right piece of a run from the second one on, warmer and warmer. The last two take turns when it goes on. */
+  readonly praise: readonly [string, string, string, string, string, string];
+  /** For a piece that closed the last gap among the regions beside it. One short word. */
+  readonly snug: string;
   /** The large words when a board is done, by how it went, and one true thing about it. */
   readonly won: Readonly<Record<Ending, readonly string[]>>;
   readonly truths: { readonly again: string; readonly hard: string; readonly hardClean: string; readonly hardAlone: string; readonly alone: string; readonly clean: string; readonly slippedAlone: string; readonly slipped: (n: number) => string };

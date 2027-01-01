@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type Hint, clashes, findHint, starved, takeHint } from '../../engine/session';
+import { type Hint, clashes, findHint, starved, takeHint, untouched } from '../../engine/session';
 import { feel, utter, warmUp } from '../../lib/feedback';
 import { say, useReader } from '../../lib/say';
 import { useTheme } from '../../theme';
@@ -13,16 +13,21 @@ import { useLessMotion } from '../../ui/less-motion';
 import { motion } from '../../ui/motion';
 import { useAfter } from '../../ui/use-after';
 import { Board, type Pointer } from '../play/Board';
+import { Builds, Comes, useBuild } from '../play/Building';
 import { hintButton, hintWords } from '../play/hint-words';
 import { pointerOf } from '../play/pointing';
-import { DOUBLE_TAP, SLOW_DOUBLE_TAP, type Spot, twoTaps } from '../play/two-taps';
+import { ANY_PAIR, DOUBLE_TAP, SLOW_DOUBLE_TAP, type Spot, twoTaps } from '../play/two-taps';
 import { brokenRules, places } from '../play/why';
 import { Sign } from '../play/Key';
 import { useForgivingBack } from '../play/use-back';
 import { useWords } from '../../words';
 import { useProgress } from '../progress';
+import { Switch } from '../settings/SettingRows';
 import { Finger } from './Finger';
 import { type Lesson, begin, crossOut, forgive, howFar, isDone, land, next, stepOf } from './lesson';
+
+/** What the row with the switch takes, with the gap under it. */
+const OFFER = 72;
 
 /** The first lesson, by doing: tiny boards, one thing at a time, and a wrong try costs nothing. */
 export function LearnScreen({ again }: { /** Opened from settings, over whatever was there. */ again: boolean }) {
@@ -40,12 +45,15 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const ready = useAfter(!!hint, motion.guard);
   const calm = useAfter(!hint, motion.guard);
   const ended = useAfter(over, motion.guard);
-  const touch = useForgivingBack();
+  const goBack = useForgivingBack();
   const { session, slip, half } = lesson;
+  const { now: building, stands, hurry: finish } = useBuild(session.board, untouched(session), still, !untouched(session));
+  const touch = () => { goBack(); finish(); };
   // It can still be the first of two, so nothing is said until that is known.
   const nearly = useAfter(half, DOUBLE_TAP + 60);
-  // Not every finger is quick. After two single taps where it takes a pair, a slow pair counts too, here and on every board.
+  // Not every finger is quick. After two single taps where it takes a pair, any pair counts in here. The boards keep their time unless the player asks for more at the end.
   const singles = useRef(0);
+  const [slow, setSlow] = useState(false);
   const [remind, setRemind] = useState(false);
   const [taps] = useState(() => twoTaps<Lesson>());
   const now = useRef(lesson);
@@ -90,12 +98,12 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
     // Where there is only crossing out to do, two quick taps are two taps.
     if (step.kind === 'cross') return cross([cell], true);
     const landing = step.kind === 'place' && step.cell === cell;
-    const first = taps.second(cell, spot, down, landing && singles.current > 1 ? SLOW_DOUBLE_TAP : settings.slowTaps ? SLOW_DOUBLE_TAP : DOUBLE_TAP);
-    if (first && landing && down - first.at >= DOUBLE_TAP) change({ slowTaps: true });
+    const first = taps.second(cell, spot, down, landing && (slow || singles.current > 1) ? ANY_PAIR : settings.slowerTaps ? SLOW_DOUBLE_TAP : DOUBLE_TAP);
+    if (first && landing && down - first.at >= DOUBLE_TAP) setSlow(true);
     if (!first && landing) singles.current += 1;
     // The first tap may have left a cross. The two are one act, so that goes.
     if (first) { now.current = { ...first.before, session: { ...first.before.session, turn: now.current.session.turn } }; return move(land(now.current, first.cell)); }
-    taps.first(cell, spot, Date.now(), now.current);
+    taps.first(cell, spot, Date.now(), now.current, down);
     cross([cell], now.current.session.cells[cell] === '.');
   };
   const leave = () => {
@@ -111,7 +119,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const { size } = session.board;
   // Large text takes more lines, and the board makes room for them.
   const larger = Math.min(tall < 640 ? 0.35 : 0.6, Math.max(0, screen.fontScale - 1)) * 300;
-  const width = Math.floor(Math.min(beside ? 560 : 420, screen.width - 48, beside ? tall - 60 : Math.max(tall < 640 ? 176 : 200, tall - (screen.fontScale < 1.25 ? 376 : 330) - larger - (both ? 108 : 0))));
+  const width = Math.floor(Math.min(beside ? 560 : 420, screen.width - 48, beside ? tall - 60 : Math.max(over && slow ? 120 : tall < 640 ? 176 : 200, tall - (screen.fontScale < 1.25 ? 376 : 330) - larger - (both ? 108 : over && slow ? OFFER : 0))));
   const cell = width / size;
   const alone = step.kind === 'alone';
   const todo = step.kind === 'cross' ? step.cells.filter((c) => session.cells[c] === '.') : [];
@@ -128,7 +136,8 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
     : lesson.astray ? w.learn.astray(step.kind === 'cross' && todo.length > 1)
     : hint ? hintWords(hint, words, w) : (reader && words.lesson.spoken[step.says]) || words.lesson.steps[step.says];
 
-  const pointer: Pointer | null = over || done ? null
+  // Squares light up on what is there.
+  const pointer: Pointer | null = over || done || !stands ? null
     : slip ? wrongPlace
     : hint ? pointerOf(hint, session)
     : step.kind === 'place' ? { lit: session.board.regions.flatMap((r, i) => (r === session.board.regions[step.cell] ? [i] : [])), look: [], out: [], gone: [], place: step.cell, fix: [], preview: false }
@@ -138,7 +147,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const hurries = done && !over && hurry && !reader && <Pressable accessible={false} onPress={onward} style={{ position: 'absolute', inset: 0, zIndex: 1 }} />;
   const board = (
     <View style={{ alignSelf: 'center' }}>
-      <Board board={session.board} cells={session.cells} width={width} event={session.event} pointer={pointer} patterns={settings.patterns} still={still} won={session.status === 'won'} locked={over || done}
+      <Board board={session.board} cells={session.cells} width={width} event={session.event} pointer={pointer} patterns={settings.patterns} still={still} rising={building !== 'no'} won={session.status === 'won'} locked={over || done}
         upset={slip ? clashing : undefined} glad={step.kind === 'cross' && done ? [step.by] : undefined}
         onTap={tap} onPlace={put} anywhere={step.kind === 'cross'} onNote={(cells, on) => { taps.forget(); cross(cells, on || step.kind === 'cross'); }} onPass={() => feel('pass', theme.sounds, settings)} onTouch={touch} />
       {pointer && !hint && !alone && <Finger still={still} key={at} path={step.kind === 'place' ? [step.cell] : step.says === 'drag' && todo.length === step.cells.length ? step.cells : todo.slice(0, 1)} twice={step.kind === 'place'} cell={cell} size={size} />}
@@ -146,7 +155,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
     </View>
   );
   const teacher = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+    <Comes at={motion.build.bar} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {/* Large words take the whole width instead. */}
       {screen.fontScale < 1.25 && <Piece mood={slip ? 'wrong' : done || over ? 'happy' : 'calm'} size={beside ? 72 : 86} still={still} />}
       <View style={{ flex: 1, minHeight: 132, justifyContent: 'center', borderRadius: 22, borderWidth: shape.edge || 2, borderColor: colours.ink, backgroundColor: colours.card, paddingHorizontal: 16, paddingVertical: 10 }}>
@@ -154,22 +163,28 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
         {over && !again && <View style={{ flexDirection: 'row', marginTop: 2, marginLeft: -4 }}>{[0, 1, 2].map((i) => <Life key={i} path={theme.life} full size={28} colour={colours.life} edge={colours.ink} />)}</View>}
       </View>
       {hurries}
-    </View>
+    </Comes>
   );
   const rules = <Learnt upTo={at} still={still} titled={both} />;
+  const offer = over && slow && (
+    <View style={beside && { borderRadius: 16, paddingHorizontal: 16, backgroundColor: colours.card }}>
+      <Switch name={w.options.slowTaps} about={w.options.slowTapsAbout} on={settings.slowerTaps} flip={() => change({ slowerTaps: !settings.slowerTaps })} />
+    </View>
+  );
   const button = over ? <Button big label={again ? w.learn.toGame : w.learn.toFirst} onPress={() => { if (ended) leave(); }} />
     : hint ? <Button big label={hintButton(hint, words, w)} onPress={() => { if (ready) move({ ...now.current, session: takeHint(now.current.session, hint) }); }} />
     : reader && done ? <Button big label={w.learn.next} onPress={onward} />
     : alone ? <Button big icon="hint" label={w.hint} off={done} onPress={() => { if (done || !calm) return; const l = forgive(now.current); move(l); setHint(findHint(l.session, true)); }} style={both ? undefined : { flex: 1 }} /> : null;
   const buttons = (
-    <Panel off={beside} style={{ minHeight: 94, justifyContent: 'center', gap: 12 }}>
-      {!button || both ? <>{rules}{button}</>
+    <Panel off={beside} style={{ minHeight: 94, justifyContent: 'center' }}><Comes at={motion.build.helpers} style={{ gap: 12 }}>
+      {!button || both ? <>{offer || rules}{button}</>
         : alone && !hint && !over && !(reader && done) ? <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><Signs beside={beside} tell={() => setRemind(true)} />{button}</View>
-        : button}
-    </Panel>
+        : <>{offer}{button}</>}
+    </Comes></Panel>
   );
-  const top = <Dots at={over ? of : at} of={of} close={over ? undefined : again ? w.close : w.skip} leave={leave} />;
+  const top = <Comes at={motion.build.bar}><Dots at={over ? of : at} of={of} close={over ? undefined : again ? w.close : w.skip} leave={leave} /></Comes>;
   return (
+    <Builds value={building}>
     <Screen wide={beside} colour={colours.table}>
       {beside ? (
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>{board}<View style={{ flex: 1, maxWidth: 440, gap: 18 }}>{top}{teacher}{buttons}</View></View>
@@ -177,6 +192,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
         <>{top}<View style={{ flex: 0.5, minHeight: 6 }} />{teacher}<View style={{ flex: 0.6, minHeight: 14 }} />{board}<View style={{ flex: 1, minHeight: 34 }} />{buttons}</>
       )}
     </Screen>
+    </Builds>
   );
 }
 

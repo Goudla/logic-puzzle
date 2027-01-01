@@ -13,7 +13,7 @@ import outOfLives from './sounds/outOfLives.wav';
 import won from './sounds/won.wav';
 
 const INK = '#1f2430';
-const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58', landed: 'M32 62H68', inhale: 'M44 64H56', exhale: 'M47 62H53V68H47Z' };
+const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58', gather: 'M32 62H68', rising: 'M36 60Q50 68 64 60', top: 'M32 58Q50 80 68 58', falling: 'M36 60Q50 68 64 60', landed: 'M32 58Q50 80 68 58' };
 
 /** A counter with a face: as little as a theme can get away with. */
 function Counter({ mood, size }: { mood: Mood; size: number }) {
@@ -40,6 +40,9 @@ const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'wa
 const regions = fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] }));
 const board = { corner: 6, gap: 2, round: 0.08, framed: true, dim: [INK, 0.55] as const };
 
+const Pattern = pattern(regions);
+const Tick = ({ size }: { size: number }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M5 13L10 18L19 7" stroke={INK} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>;
+
 export const plain: Look = {
   id: 'plain',
   words: {
@@ -55,7 +58,8 @@ export const plain: Look = {
         price: 'And your contest ring gets smaller.', earned: (left, grown, n) => `${left} ${left === 1 ? 'life' : 'lives'} kept and a ring of ${grown}: ${n} contest points.`,
       },
       week: { to: (n) => `${n} ${n === 1 ? 'day' : 'days'} to the star`, got: 'You got to the star!', more: (n) => `${n} more to go, and this is yours.`, found: 'You got to the star!' },
-      praise: ['Tidy!', 'Very tidy!', 'Spotless!'],
+      praise: ['Neat!', 'Tidy!', 'Very tidy!', 'Sparkling!', 'Spotless!', 'Flawless!'],
+      snug: 'All set!',
       lastLife: { title: 'Last life!', body: 'Take your time.' },
       tidy: { one: 'Neat!', all: 'All clear!' },
       party: 'What a run!',
@@ -69,8 +73,7 @@ export const plain: Look = {
   regions,
   board,
   Ground: squares(regions, board),
-  Marker: pattern(regions),
-  Found: ({ size }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M5 13L10 18L19 7" stroke={INK} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>,
+  mark: { Draw: ({ region, size, step }) => (step === 'found' ? <Tick size={size} /> : <Pattern region={region} size={size} />) },
   Growing: ({ size, at, most }) => <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden><Circle cx={50} cy={50} r={44} fill="none" stroke={INK} strokeWidth={3} strokeDasharray="4 6" /><Circle cx={50} cy={50} r={10 + (32 * at) / most} fill="#f3bd8b" stroke={INK} strokeWidth={5} /></Svg>,
   Place: ({ size, found }) => <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><Path d="M12 2L15 9L22 9.6L16.6 14.4L18.4 21.6L12 17.6L5.6 21.6L7.4 14.4L2 9.6L9 9Z" fill={found ? '#f3dd8c' : '#ffffff'} stroke={INK} strokeWidth={2} strokeLinejoin="round" /></Svg>,
   Scrap: ({ region, size }) => <View style={{ width: size * 0.7, height: size * 0.7, backgroundColor: regions[region].fill, borderWidth: 1, borderColor: INK }} />,

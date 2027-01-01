@@ -2,6 +2,7 @@ import Svg, { Path } from 'react-native-svg';
 
 /** All drawn for this app, on a 24 by 24 grid. */
 const paths = {
+  larger: 'M10.5 4A6.5 6.5 0 1 0 10.5 17A6.5 6.5 0 1 0 10.5 4M15.3 15.3L20.5 20.5M10.5 7.8V13.2M7.8 10.5H13.2',
   back: 'M15 5L8 12L15 19',
   undo: 'M8 5L4 9L8 13M4 9H14A5.5 5.5 0 0 1 14 20H9',
   hint: 'M9 21H15M9.5 17.5V16C7.5 14.8 6 12.7 6 10A6 6 0 0 1 18 10C18 12.7 16.5 14.8 14.5 16V17.5Z',

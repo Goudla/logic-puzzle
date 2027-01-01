@@ -24,8 +24,9 @@ async function finish(page: Page, level: number) {
 
 const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
 /** Does the lesson by hand, up to a step or to the end. */
-async function learn(page: Page, until = steps.length) {
+async function learn(page: Page, until = steps.length, from = 0) {
   for (const [n, { step, board }] of steps.slice(0, until).entries()) {
+    if (n < from) continue;
     await expect(page.getByLabel(`Step ${n + 1} of ${steps.length}`)).toBeVisible();
     if (step.kind === 'place') await place(page, step.cell);
     else if (step.kind === 'cross') for (const c of step.cells) await cell(page, c).click();
@@ -93,6 +94,30 @@ test('the lesson can be skipped, and a wrong try in it costs nothing', async ({ 
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
+});
+
+test('someone who taps slowly gets through the lesson, and only then chooses whether the boards wait longer', async ({ page }) => {
+  await page.goto('/play/1');
+  const first = steps[0].step;
+  if (first.kind !== 'place') throw new Error('the lesson begins with a pair of taps');
+  for (let n = 0; n < 3; n++) { await cell(page, first.cell).click(); await page.waitForTimeout(350); }
+  await state(page, first.cell, 'dragon');
+  await learn(page, steps.length, 1);
+  const more = page.getByRole('switch', { name: /^Slower double taps/ });
+  await expect(more).toHaveAttribute('aria-checked', 'false');
+  await more.click();
+  await expect(more).toHaveAttribute('aria-checked', 'true');
+  await more.click();
+  // Nobody has to answer. The boards keep their usual time. The button lets go of a press that was still meant for the board.
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Play level 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
+  const [empty] = levelBoard(1, 8).regions.map((_, i) => i).filter((i) => !levelBoard(1, 8).solution.includes(i));
+  await cell(page, empty).click();
+  await page.waitForTimeout(450);
+  await cell(page, empty).click();
+  await state(page, empty, 'empty');
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
 });
 
 test('the lesson can be opened again without losing a half-played board', async ({ page }) => {
@@ -219,6 +244,9 @@ test('a mistake that was taken back is not forgotten, and words by the board nev
   await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
   await expect(marks).toHaveCSS('opacity', '0');
+  // A short phone explains the try over the key first, and that can be put away.
+  const close = page.getByRole('button', { name: 'Close' });
+  if (await close.count()) await close.click();
   await page.getByText('Tap Undo', { exact: true }).click();
   await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
   await expect(marks).toHaveCSS('opacity', '1');
@@ -226,7 +254,7 @@ test('a mistake that was taken back is not forgotten, and words by the board nev
   await expect(page.getByText('You did it all without help.')).toBeVisible();
 });
 
-test('every success flies to the key, and the count is right whatever happens on the way', async ({ page }) => {
+test('every success breaks its marker in the key, and the count is right whatever happens on the way', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
@@ -248,16 +276,16 @@ test('every success flies to the key, and the count is right whatever happens on
   await expect(count(4)).toBeVisible();
 });
 
-test('small moments: a map that unrolls, a helper that hops, a line to what a mistake broke, and none of them in the way', async ({ page }) => {
+test('small moments: a board that builds itself, a helper that hops, a line to what a mistake broke, and none of them in the way', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   const board = levelBoard(16, 8);
   const todo = board.solution.filter((c) => !board.givens.includes(c));
-  // The first tap comes while the map still unrolls. It counts, and the rest of the map is there at once.
-  await expect(page.getByTestId('unrolling')).toBeVisible();
+  // The first tap comes while the lands still rise. It counts, and the rest of the board is there at once.
+  await expect(page.getByTestId('building')).toHaveCount(1);
   await place(page, todo[0]);
   await expect(cell(page, todo[0])).not.toHaveAttribute('aria-label', /(empty|crossed out)$/);
-  await expect(page.getByTestId('unrolling')).toHaveCount(0, { timeout: 1000 });
+  await expect(page.getByTestId('building')).toHaveCount(0, { timeout: 1000 });
   // The game has its three crosses at once, and the helper is gone soon after.
   await page.getByRole('button', { name: 'Cross 3' }).click();
   await expect(page.locator('[aria-label$="crossed out"]')).toHaveCount(3);
@@ -269,14 +297,14 @@ test('small moments: a map that unrolls, a helper that hops, a line to what a mi
   await expect(page.getByTestId('clash')).toHaveCount(0, { timeout: 6000 });
 });
 
-test('with less movement nothing unrolls, hops or curls, and the line to a mistake is simply there', async ({ page }) => {
+test('with less movement nothing builds itself, hops or curls, and the line to a mistake is simply there', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await at(page, 16);
   await page.goto('/play/16');
   const board = levelBoard(16, 8);
   const todo = board.solution.filter((c) => !board.givens.includes(c));
   await expect(page.getByTestId('board')).toBeVisible();
-  await expect(page.getByTestId('unrolling')).toHaveCount(0);
+  await expect(page.getByTestId('building')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cross 3' }).click();
   await expect(page.getByTestId('helper')).toHaveCount(0);
   await place(page, todo[0]);
@@ -285,16 +313,52 @@ test('with less movement nothing unrolls, hops or curls, and the line to a mista
   await expect(page.getByTestId('smoke')).toHaveCount(0);
 });
 
-test('three quick ones all fly at once, and each stays till it is home', async ({ page }) => {
+test('small moments: a marker breaks only for a right one, and a board that is opened again shows what is broken', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
-  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3)) await place(page, c);
-  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(3, { timeout: 600 });
+  const first = board.solution.find((c) => !board.givens.includes(c))!;
+  const found = page.locator('[data-testid^="found-"]');
+  // Who stood there from the start has come out already.
+  await expect(found).toHaveCount(board.givens.length);
+  await place(page, board.regions.findIndex((_, i) => !board.solution.includes(i)));
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await page.waitForTimeout(1200);
+  await expect(found).toHaveCount(board.givens.length);
+  await place(page, first);
+  await expect(page.getByTestId(`found-${board.regions[first]}`)).toHaveCount(1);
+  // Opened again it is all there at once, and nothing plays.
+  await page.reload();
+  await expect(page.getByTestId(`found-${board.regions[first]}`)).toHaveCount(1);
+  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(0);
 });
 
-test('praise comes even when the next cross is quicker than its ember', async ({ page }) => {
+test('after three quick ones there is never more than one number, and all three are counted', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  // Looked at in every frame, so that it holds on a slow machine too.
+  const most = await page.evaluateHandle(() => {
+    const seen = { numbers: 0 };
+    const look = () => {
+      const all = [...document.querySelectorAll('[data-testid="points"]')].filter((e) => Number(getComputedStyle(e).opacity) > 0.5);
+      seen.numbers = Math.max(seen.numbers, all.length);
+      requestAnimationFrame(look);
+    };
+    look();
+    return seen;
+  });
+  const three = board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3);
+  for (const c of three) await place(page, c);
+  await expect(page.locator('[data-testid^="found-"]')).toHaveCount(board.givens.length + 3);
+  await expect(page.getByText(`${board.givens.length + 3} of ${board.size} lands`)).toBeVisible();
+  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(0);
+  expect((await most.jsonValue()).numbers).toBe(1);
+});
+
+test('praise comes with the points, also when a cross follows at once', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
@@ -303,29 +367,35 @@ test('praise comes even when the next cross is quicker than its ember', async ({
   await place(page, todo[0]);
   await place(page, todo[1]);
   await page.getByTestId(`cell-${board.regions.findIndex((_, i) => !board.solution.includes(i))}`).click();
-  await expect(page.getByTestId('said')).toBeVisible({ timeout: 2500 });
+  await expect(page.getByTestId('said')).toContainText('2 right in a row', { timeout: 700 });
 });
 
-test('at an easy pace each praise can be read, and the next one takes its place', async ({ page }) => {
+/** Every praise word from now on, frame by frame: how long it was there, and how many were there at once. */
+const praises = (page: Page) => page.evaluateHandle(() => {
+  const spans: { text: string; since: number; long: number; many: number }[] = [];
+  const look = () => {
+    const all = document.querySelectorAll('[data-testid="said"]');
+    const text = all[0]?.textContent ?? '';
+    const last = spans.at(-1);
+    // A frame stands until the next one is drawn, so that is when a word ends.
+    if (last) last.long = performance.now() - last.since;
+    if (last?.text === text) last.many = Math.max(last.many, all.length); else spans.push({ text, since: performance.now(), long: 0, many: all.length });
+    requestAnimationFrame(look);
+  };
+  look();
+  return spans;
+});
+
+test('every one of a run has a praise word of its own in the same place, and it is gone before the next one at an easy pace', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
-  const seen = await page.evaluateHandle(() => {
-    const spans: { text: string; since: number; long: number }[] = [];
-    const look = () => {
-      const text = document.querySelector('[data-testid="said"]')?.textContent?.replace(/\d+/, '') ?? ''; // Its number goes on in place.
-      const last = spans.at(-1);
-      if (last?.text === text) last.long = performance.now() - last.since; else spans.push({ text, since: performance.now(), long: 0 });
-      requestAnimationFrame(look);
-    };
-    look();
-    return spans;
-  });
-  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 4)) { await place(page, c); await page.waitForTimeout(1500); }
+  const seen = await praises(page);
+  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 4)) { await place(page, c); await page.waitForTimeout(1900); }
   const shown = (await seen.jsonValue()).filter((s) => s.text);
-  expect(shown.length).toBeGreaterThan(1);
-  for (const { long } of shown.slice(0, -1)) expect(long).toBeGreaterThan(900);
+  expect(shown.map((s) => s.text)).toEqual(['Toasty!2 right in a row', 'Crackling!3 right in a row', 'Sizzling!4 right in a row']);
+  for (const { long, many } of shown) { expect(long).toBeGreaterThan(600); expect(many).toBe(1); }
 });
 
 for (const movement of ['with', 'without'] as const) test(`big praise goes away by itself ${movement} movement, also when more pieces come`, async ({ page }) => {
@@ -347,13 +417,13 @@ for (const movement of ['with', 'without'] as const) test(`quick fingers get the
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
+  const seen = await praises(page);
   for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 5)) await place(page, c);
-  // The one before it may still be on its way out.
-  const said = page.getByTestId('said').last();
-  await expect(said).toContainText('5 right in a row', { timeout: 5000 });
-  await page.waitForTimeout(700);
-  await expect(said).toContainText('5 right in a row');
-  await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.getByTestId('said')).not.toHaveCount(0, { timeout: 5000 });
+  await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 5500 });
+  const last = (await seen.jsonValue()).filter((s) => s.text).at(-1)!;
+  expect(last.text).toContain('5 right in a row');
+  expect(last.long).toBeGreaterThan(600);
 });
 
 test('a helper that places one is told where it went, and not praised for it', async ({ page }) => {
@@ -387,21 +457,29 @@ test('without movement the points and the marker still show, and nothing flies',
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
   await place(page, board.solution.find((c) => !board.givens.includes(c))!);
-  await expect(page.getByText(`${board.givens.length + 1} of ${board.size} lands`, { exact: true })).toBeVisible({ timeout: 400 });
+  // The same order as with movement: the points, and when they are gone the count.
   await expect(page.getByTestId('points')).toHaveCSS('opacity', '1');
+  await expect(page.getByText(`${board.givens.length} of ${board.size} lands`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${board.givens.length + 1} of ${board.size} lands`, { exact: true })).toBeVisible();
   await expect(page.getByTestId('points')).toHaveCSS('opacity', '0');
 });
 
 test('less movement that is switched on in the middle also holds on the next screen', async ({ page }) => {
   await at(page, 16, {}, 3);
   await page.goto('/play/16');
-  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  await expect(page.getByTestId('building')).toHaveCount(1);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.getByTestId('warmth')).toHaveCount(0);
+  await expect(page.getByTestId('building')).toHaveCount(0);
+  // The glow that says how the run stands is no movement. It stays, and simply is there.
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
   await page.getByRole('button', { name: 'Home' }).click();
   await page.getByRole('button', { name: /^Play/ }).click();
   await expect(page.getByTestId('board')).toBeVisible();
-  await expect(page.getByTestId('warmth')).toHaveCount(0);
+  await expect(page.getByTestId('building')).toHaveCount(0);
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await expect(page.locator('[aria-label$="crossed out"]')).toHaveCount(3);
+  await expect(page.getByTestId('helper')).toHaveCount(0);
 });
 
 test('a half-played board is still there after closing', async ({ page }) => {
@@ -614,8 +692,8 @@ test('the way on is in sight on the smallest phone, with something new and conte
   await finish(page, 15);
   await expect(page.getByLabel(/1 log on the fire: 8 contest points/)).toBeVisible();
   await expect(page.getByText('New on your map!', { exact: true })).toBeVisible();
-  const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!;
-  expect(button.y + button.height).toBeLessThanOrEqual(600);
+  // It rises into its place.
+  await expect.poll(async () => { const button = (await page.getByRole('button', { name: 'Next level' }).boundingBox())!; return button.y + button.height; }).toBeLessThanOrEqual(600);
 });
 
 /** Does the sum that stands before anything a child shouldn't do alone. */
@@ -728,4 +806,166 @@ for (const [id, w] of Object.entries(spoken)) test(`nothing is cut off or out of
   await expect(page.getByRole('button', { name: w.playing.keepGoing }).first()).toBeVisible();
   await fits('out of lives');
   await inSight(w.playing.startAgain);
+});
+
+test('the finish comes in parts, a tap brings in the rest, and what was earned goes home with the player', async ({ page }) => {
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toLocaleDateString('sv');
+  await at(page, 16);
+  await page.goto('/');
+  await page.evaluate((played) => localStorage.setItem('progress.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('progress.v1')!), level: 16, played })), [1, 2, 3, 4, 5, 6].map(day));
+  await page.reload();
+  await page.getByRole('button', { name: /^Play Level 16/ }).click();
+  await finish(page, 16);
+  await expect(page.getByTestId('finish')).toBeVisible({ timeout: 8000 });
+  // Whatever is still on its way: a tap on an empty place, and all of it counts to its end at once.
+  const size = page.viewportSize()!;
+  await page.mouse.click(size.width / 2, size.height * 0.3);
+  await expect(page.getByLabel('900 score')).toHaveText(/^900/, { timeout: 400 });
+  await expect(page.getByTestId('finish').getByText('Treasure chest')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('slipping')).toHaveCount(1);
+  // It is asleep to every finger, and gone when it is home.
+  await expect(page.getByTestId('slipping')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.locator('[data-testid^="thing-"]').last()).toBeVisible();
+});
+
+test('with less movement the whole finish is there at once, and nothing slips or climbs', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const now = Date.now();
+  await at(page, 16);
+  await page.addInitScript((start) => { if (!localStorage.getItem('players.v1')) localStorage.setItem('players.v1', JSON.stringify({ now: '1', list: [{ id: '1', name: 'Pip', face: 0, frame: 0, contest: { start: start - 1000, points: 3, grown: 1, levels: 1 }, best: [{ start: start - 9e8, points: 5 }] }] })); }, now);
+  await page.goto('/contest');
+  await expect(page.getByLabel(/^2\. Pip, 3 points, now$/)).toBeVisible();
+  await page.getByRole('button', { name: /^Play level 16/ }).click();
+  await finish(page, 16);
+  await expect(page.getByTestId('finish')).toBeVisible();
+  await expect(page.getByLabel('900 score')).toHaveText(/^900/, { timeout: 100 });
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('slipping')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Contest/ }).click();
+  const row = page.getByLabel(/^1\. Pip, 11 points, now$/);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveText(/^1/, { timeout: 100 });
+});
+
+test('a finger that comes down while the helper is still at work never rubs out what it brings', async ({ page }) => {
+  // The clock stands still while the test looks for a cross that can't be seen yet, so a slow machine finds one too.
+  await page.clock.install();
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('building')).toHaveCount(1);
+  await expect(page.getByTestId('building')).toHaveCount(0, { timeout: 3000 });
+  await page.clock.pauseAt(new Date(Date.now() + 5000));
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await page.clock.runFor(300);
+  const crossed = page.locator('[aria-label$="crossed out"]');
+  await expect(crossed).toHaveCount(3);
+  await expect(page.getByTestId('helper')).toBeVisible();
+  // All three are crossed out for the game, and at least one of them still looks empty.
+  const hidden = page.getByTestId((await crossed.evaluateAll((all) => all.find((one) => !one.querySelector('svg'))!.getAttribute('data-testid')))!);
+  await hidden.click();
+  await page.clock.runFor(100);
+  await expect(hidden.locator('svg').first()).toBeVisible();
+  await expect(page.getByTestId('helper')).toHaveCount(0);
+  await page.clock.runFor(1500);
+  await expect(crossed).toHaveCount(3);
+  // From now on it is a cross like any other.
+  await hidden.click();
+  await page.clock.runFor(100);
+  await expect(crossed).toHaveCount(2);
+});
+
+test('the question about bigger boards takes no finger before it can be seen', async ({ page }) => {
+  await page.goto('/');
+  await at(page, 16);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('progress.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('progress.v1')!), level: 16, flawless: 4, declined: 0, played: [new Date().toLocaleDateString('sv')] })));
+  await page.reload();
+  await page.getByRole('button', { name: /^Play Level 16/ }).click();
+  await finish(page, 16);
+  await expect(page.getByTestId('finish')).toBeVisible({ timeout: 8000 });
+  const yes = page.getByRole('button', { name: 'Yes, bigger ones' });
+  const spot = (await yes.boundingBox())!;
+  // Two eager taps where it is about to come up. The first brings everything in, and the second does nothing yet.
+  await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await page.waitForTimeout(100);
+  await expect(page.getByTestId('finish')).toBeVisible();
+  await yes.click();
+  await expect(page.getByRole('heading', { name: 'Level 17' })).toBeVisible();
+});
+
+test('a run is told as it grows, and when a mistake ends it', async ({ page }) => {
+  await at(page, 16, {}, 4);
+  await page.goto('/play/16');
+  const board = levelBoard(16, 8);
+  // In words under the buttons, or as a number at the key where there is no room for them.
+  await expect(page.getByTestId('warmth')).toHaveCount(1);
+  await expect(page.getByText('4 right in a row').or(page.getByTestId('run'))).toBeVisible();
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByText('Your run starts again.', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('[aria-live]').last()).toContainText('Your run starts again.');
+  // What a next one says is true of this board too.
+  const right = board.solution.filter((c) => !board.givens.includes(c));
+  await place(page, right[0]);
+  await page.waitForTimeout(300);
+  await place(page, right[1]);
+  await expect(page.getByText('2 right in a row').first()).toBeVisible();
+  await expect(page.getByText(/no mistakes/i)).toHaveCount(0);
+});
+
+test('taking a mistake back says that the run is not back', async ({ page }) => {
+  await at(page, 31, {}, 5);
+  await page.goto('/play/31');
+  const board = levelBoard(31, 8);
+  await place(page, board.regions.map((_, i) => i).find((i) => !board.solution.includes(i))!);
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
+  await expect(page.getByTestId('said').filter({ hasText: /Taken back.*Your run starts again\./ })).toBeVisible();
+});
+
+for (const [name, width, height] of [['short', 375, 667], ['turned', 740, 360]] as const) test(`on a ${name} phone too the run is counted, and a try that breaks no rule is explained`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await at(page, 16, {}, 4);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('run')).toHaveAttribute('aria-label', '4 right in a row');
+  const board = levelBoard(16, 8);
+  const alone = board.regions.map((_, i) => i).find((i) => !board.solution.includes(i) && !board.givens.some((g) => board.regions[g] === board.regions[i] || Math.floor(g / board.size) === Math.floor(i / board.size) || g % board.size === i % board.size || (Math.abs((g % board.size) - (i % board.size)) < 2 && Math.abs(Math.floor(g / board.size) - Math.floor(i / board.size)) < 2)))!;
+  await place(page, alone);
+  await expect(page.getByText(/No rule is broken yet, but then the others won’t fit\. Your run starts again\./)).toBeVisible();
+  await expect(page.getByTestId('run')).toHaveCount(0);
+  // It can be put away, and the board goes on at once either way.
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText(/^Not here/).last()).toBeVisible();
+});
+
+test('a board builds itself once, and one that was begun is simply there', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Play/ }).click();
+  const building = page.getByTestId('building');
+  await expect(building).toHaveCount(1);
+  await expect(building).toHaveCount(0, { timeout: 3000 });
+  await page.getByRole('button', { name: 'Cross 3' }).click();
+  await expect(page.locator('[aria-label$="crossed out"]')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Home' }).click();
+  await page.getByRole('button', { name: /^Play/ }).click();
+  await expect(page.locator('[aria-label$="crossed out"]')).toHaveCount(3);
+  await expect(building).toHaveCount(0);
+});
+
+test('the lesson builds itself too, and takes a finger at once', async ({ page }) => {
+  await page.goto('/learn');
+  await expect(page.getByTestId('board')).toBeVisible();
+  await page.getByTestId('cell-1').dblclick();
+  await expect(cell(page, 1)).not.toHaveAttribute('aria-label', /(empty|crossed out)$/);
+});
+
+test('the daily builds itself too', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-09T12:00:00') });
+  await at(page, 16);
+  await page.goto('/daily/2027-03-09');
+  await expect(page.getByTestId('building')).toHaveCount(1);
 });

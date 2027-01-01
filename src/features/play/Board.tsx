@@ -1,16 +1,19 @@
-import { type ReactNode, memo, useEffect, useId, useState } from 'react';
+import { type ReactNode, memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type AccessibilityActionEvent, Platform, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, ReduceMotion, FadeIn, FadeOut, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, FadeIn, FadeOut, ZoomIn, ZoomOut, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { G, Mask, Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type Clash, type GameEvent, isPiece } from '../../engine/session';
-import { type PieceMood, type Theme, useTheme } from '../../theme';
+import { type HopStep, type PieceMood, type Theme, useTheme } from '../../theme';
 import { useWords } from '../../words';
 import { motion } from '../../ui/motion';
+import { clockOf } from './use-stories';
 import { useAfter } from '../../ui/use-after';
 import type { Spot } from './two-taps';
 import { useBoardTouch } from './useBoardTouch';
+import { Comes, GroundComes, landed } from './Building';
+import { inTurn } from '../../theme/ground';
 
 /** `lit` stays bright, `look` gets a ring, `gone` can't be used any more, `out` is about to be crossed out and `place` to get a piece. */
 export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number; /** Crosses that are in the wrong place. */ readonly fix: readonly number[]; /** Shows the crosses and the piece it would add. Without it the squares wait empty for a finger. */ readonly preview: boolean };
@@ -33,6 +36,8 @@ type Props = {
   readonly pointer: Pointer | null;
   readonly patterns: boolean;
   readonly still: boolean;
+  /** The regions are only just rising, so what stands on them waits for its own. */
+  readonly rising?: boolean;
   /** A piece acts out its success when it lands: a bump, a breath, and out with the ember. */
   readonly tells?: boolean;
   readonly won: boolean;
@@ -47,28 +52,40 @@ type Props = {
 };
 
 const web = Platform.OS === 'web';
+const SAME_TOUCH = 60;
 
-export const Board = memo(function Board({ board, cells, width, event, upset, clash, ripple, glad, party = false, pointer, patterns, still, tells = false, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
+export const Board = memo(function Board({ board, cells, width, event, upset, clash, ripple, glad, party = false, pointer, patterns, still, rising = false, tells = false, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
-  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass, onTouch, anywhere });
-
   const opened = useAfter(true, 0);
+  const turns = useMemo(() => new Map(inTurn(board.size, board.regions).map(({ region, turn }) => [region, landed(turn)])), [board]);
   // The crosses are there at once for the game. The picture lets the helper bring them one by one.
-  const brought = !still && event.kind === 'note' && event.helped && theme.Helper ? event.cells : null;
+  const bringing = !still && event.kind === 'note' && event.helped && theme.Helper ? event.cells : null;
+  const brought = useMemo(() => bringing && shortest(bringing, board.size), [bringing, board.size]);
+  // A finger doesn't wait for the helper: what it was still to bring is there at once. The square under it may have looked empty, so that touch does nothing to it.
+  const [hurried, setHurried] = useState<readonly number[] | null>(null);
+  const begun = useRef({ cells: brought, at: 0, shown: Infinity });
+  if (begun.current.cells !== brought) begun.current = { cells: brought, at: Date.now(), shown: Infinity };
+  const unseen = (c: number) => {
+    const [k, now, { at, shown }] = [brought?.indexOf(c) ?? -1, Date.now(), begun.current];
+    // One touch is told of twice, as the start of a tap and of a drag.
+    return k >= 0 && now - at < broughtAt(k) && now - shown < SAME_TOUCH;
+  };
+  const touched = () => { if (brought && hurried !== brought) { begun.current.shown = Date.now(); setHurried(brought); } onTouch?.(); };
+  const { gesture, drag, pressed } = useBoardTouch({ size: board.size, cell, cells, locked, onTap, onNote, onPass, unseen, onTouch: touched, anywhere });
   const letterOf = (i: number) => (drag?.cells.includes(i) && cells[i] === (drag.on ? '.' : 'n') ? (drag.on ? 'n' : '.') : cells[i]);
 
   return (
     <GestureDetector gesture={gesture}>
       <View testID="board" style={{ width, height: width }} accessibilityRole="none">
-        <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} />
+        <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} Part={GroundComes} />
         {clash?.length && event.kind === 'wrong' ? <Clashing key={event.cells[0]} cell={event.cells[0]} clash={clash} board={board} side={cell} width={width} theme={theme} still={still} /> : null}
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={upset?.includes(i) ? 'wrong' : party || glad?.includes(i) ? 'happy' : moodOf(i, cells, event, won)} still={still}
-            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} tells={tells} opened={opened} late={brought?.includes(i) ? broughtAt(brought.indexOf(i)) : 0} ripple={still ? undefined : ripple?.get(i)} />
+            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} tells={tells} hurries={isPiece(cells[i]) && (event.kind === 'right' || event.kind === 'won') && !event.cells.includes(i)} opened={opened} late={brought && hurried !== brought && brought.includes(i) ? broughtAt(brought.indexOf(i)) : 0} ripple={still ? undefined : ripple?.get(i)} waits={rising ? turns.get(board.regions[i]) : undefined} />
         ))}
-        {brought && <Hopping key={brought.join()} cells={brought} size={board.size} side={cell} theme={theme} />}
+        {brought && hurried !== brought && <Hopping key={brought.join()} cells={brought} size={board.size} side={cell} theme={theme} />}
         {pointer && <Pointing key={`${pointer.out} ${pointer.place} ${pointer.look}`} still={still} pointer={pointer} regions={board.regions} size={board.size} width={width} theme={theme} />}
       </View>
     </GestureDetector>
@@ -76,7 +93,7 @@ export const Board = memo(function Board({ board, cells, width, event, upset, cl
 });
 
 const moodOf = (i: number, cells: string, event: GameEvent, won: boolean): PieceMood =>
-  won || (event.kind === 'right' && event.cells.includes(i)) ? 'happy' : cells[i] === 'w' ? 'wrong' : 'calm';
+  won || ((event.kind === 'right' || event.kind === 'won') && event.cells.includes(i)) ? 'happy' : cells[i] === 'w' ? 'wrong' : 'calm';
 
 /** The square under the finger answers at once, before it is known whether this is a tap or a drag. */
 const Pressed = ({ index, size, cell, theme }: { index: number; size: number; cell: number; theme: Theme }) => {
@@ -149,11 +166,11 @@ function Pointing({ pointer, still, regions, size, width, theme }: { pointer: Po
 }
 
 type CellProps = {
-  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** The board has been there for a moment, so what comes now is new. */ opened: boolean; /** A cross that somebody has to bring first. */ late: number; ripple?: number; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; tells: boolean; still: boolean; locked: boolean;
+  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** The board has been there for a moment, so what comes now is new. */ opened: boolean; /** A cross that somebody has to bring first. */ late: number; ripple?: number; /** When the region under it has risen. */ waits?: number; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; tells: boolean; /** The next piece has landed, so what this one still has to do comes now. */ hurries: boolean; still: boolean; locked: boolean;
   onNote(cells: readonly number[], on: boolean): void; onPlace(cell: number): void;
 };
 
-const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, opened, late, ripple, asked, won, party, tells, still, locked, onNote, onPlace }: CellProps) {
+const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, opened, late, ripple, waits, asked, won, party, tells, hurries, still, locked, onNote, onPlace }: CellProps) {
   const { w, locale } = useWords();
   const { size, regions } = board;
   const [row, col] = [rowOf(size, index), colOf(size, index)];
@@ -175,7 +192,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
-      {theme.board.busy && (letter === 'n' || isPiece(letter)) && <Late by={letter === 'n' ? late : 0}><View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} /></Late>}
+      {theme.board.busy && (letter === 'n' || isPiece(letter)) && <Late by={letter === 'n' ? late : 0}><Comes grows at={waits ?? 0} style={{ pointerEvents: 'none', position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }}>{null}</Comes></Late>}
       {letter === 'n' && (
         <Late by={late}>
         <Animated.View entering={opened && !still ? undefined : arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.6} theme={theme} fresh={opened && !still} ripple={ripple} /></Animated.View>
@@ -183,8 +200,8 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       )}
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
-        <Animated.View entering={just ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} order={row + col} wait={won && tells ? story.ember + story.flight : hop.wait}><Land on={just && !still} much={tells ? 0.5 : 1}><Acting on={tells && just && !still}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop>
+        <Animated.View entering={just || waits !== undefined ? undefined : arriving} exiting={leaving} pointerEvents="none">
+          <Comes grows at={waits ?? 0} takes={motion.build.rise * 0.8}><Hop high={cell * 0.24} times={still ? 0 : won ? hop.times : party ? 1 : 0} after={hop.wait + (row + col) * (won ? hop.step : hop.party)}>{(hop) => <Land on={just && !still}><Acting on={tells && just && !still} hurries={hurries}>{(act) => <Piece mood={hop ?? act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land>}</Hop></Comes>
         </Animated.View>
       )}
     </View>
@@ -231,7 +248,17 @@ function Swelling({ after, children }: { after?: number; children: ReactNode }) 
 function Late({ by, children }: { by: number; children: ReactNode }) {
   const [wait] = useState(by);
   const now = useAfter(true, wait);
-  return wait && !now ? null : children;
+  // It may be told on the way that there is nothing to wait for any more.
+  return wait && by && !now ? null : children;
+}
+
+/** The squares in the order that takes the fewest steps, so that nobody goes back over what is done. */
+function shortest(cells: readonly number[], size: number): readonly number[] {
+  if (cells.length > 5) return cells;
+  const step = (a: number, b: number) => Math.hypot(colOf(size, a) - colOf(size, b), rowOf(size, a) - rowOf(size, b));
+  const orders = (left: readonly number[]): number[][] => (left.length ? left.flatMap((c) => orders(left.filter((x) => x !== c)).map((rest) => [c, ...rest])) : [[]]);
+  const long = (order: readonly number[]) => order.slice(1).reduce((sum, c, k) => sum + step(order[k], c), 0);
+  return orders(cells).reduce((best, order) => (long(order) < long(best) - 0.01 ? order : best));
 }
 
 /** When the helper has drawn its cross in a square, counting from nought. */
@@ -244,7 +271,8 @@ function Hopping({ cells, size, side, theme: { Helper } }: { cells: readonly num
   const [x, y, high, big] = [useSharedValue(0), useSharedValue(0), useSharedValue(0), useSharedValue(0.4)];
   const over = useAfter(true, cells.length * (jump + draw) + leave);
   useEffect(() => {
-    const spot = (k: number) => ({ x: colOf(size, cells[k]) * side, y: rowOf(size, cells[k]) * side });
+    const spot = (k: number) => ({ x: colOf(size, cells[k]) * side, // Beside its cross, so that the cross is seen. On the top row it stands below, or the key would cover it.
+      y: rowOf(size, cells[k]) * side + side * (rowOf(size, cells[k]) ? -0.42 : 0.5) });
     x.value = spot(0).x; y.value = spot(0).y;
     big.value = withSequence(withTiming(1, { duration: jump }), withDelay((cells.length - 1) * (jump + draw) + draw, withTiming(0, { duration: leave })));
     const timers = cells.flatMap((_, k) => {
@@ -260,8 +288,7 @@ function Hopping({ cells, size, side, theme: { Helper } }: { cells: readonly num
   }, [cells, size, side, jump, draw, leave, x, y, high, big]);
   const going = useAnimatedStyle(() => ({ opacity: Math.min(1, big.value * 1.6), transform: [{ translateX: x.value }, { translateY: y.value - high.value * side * 0.55 }, { scale: big.value }] }));
   if (over || !Helper) return null;
-  // It stands beside its cross, so that the cross is seen.
-  return <Animated.View testID="helper" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: side * 0.28, top: -side * 0.42, width: side, height: side }, going]}><Helper size={side} busy={at.busy} /></Animated.View>;
+  return <Animated.View testID="helper" aria-hidden pointerEvents="none" style={[{ position: 'absolute', left: side * 0.45, top: 0, width: side, height: side }, going]}><Helper size={side} busy={at.busy} /></Animated.View>;
 }
 
 /** One stroke grows out of the corner where the pen comes down. */
@@ -313,6 +340,8 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
   const moving = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value * size * 0.1 }] }));
   return (
     <Animated.View pointerEvents="none" style={moving}>
+      {/* On a light square of its own, or a red face in a red frame is lost on red land. */}
+      {face && <View style={{ position: 'absolute', inset: -size * 0.05, borderRadius: size * 0.22, backgroundColor: colours.key }} />}
       {face
         ? <Piece mood="wrong" size={size * 0.94} />
         : <View style={{ width: size * 0.62, height: size * 0.62, borderRadius: size, backgroundColor: colours.key, alignItems: 'center', justifyContent: 'center' }}><Svg width={size * 0.44} height={size * 0.44} viewBox="0 0 20 20"><Path d="M4 4L16 16M16 4L4 16" stroke={colours.wrong} strokeWidth={3.8} strokeLinecap="round" /></Svg></View>}
@@ -323,40 +352,55 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
 }
 
 const { hop, drop, story } = motion;
-const PLAY: readonly (readonly [at: number, act: PieceMood | null])[] = [[story.land, 'landed'], [story.land + 120, 'happy'], [story.inhale, 'inhale'], [story.ember - 30, 'exhale'], [story.ember + story.face, null]];
+const { breaks: BREAKS, home: HOME, next: NEXT } = clockOf(false);
+const PLAY: readonly (readonly [at: number, act: PieceMood | null])[] = [[story.land, 'landed'], [story.land + 120, 'happy'], ...(BREAKS > story.land ? [[BREAKS, 'calm'], [HOME, 'happy']] as const : []), [HOME + story.glad, null]];
 
-/** The faces of a success, one after another. It goes on to the end whatever happens on the rest of the board. */
-function Acting({ on, children }: { on: boolean; children: (act: PieceMood | null) => ReactNode }) {
+/** The faces of a success, one after another, and a swell for joy as the light from its marker comes home to it. It goes on to the end whatever happens on the rest of the board, only sooner when the next piece has landed. */
+function Acting({ on, hurries, children }: { on: boolean; hurries: boolean; children: (act: PieceMood | null) => ReactNode }) {
   const [acts] = useState(on);
-  const [act, setAct] = useState<PieceMood | null>(null);
+  const [act, setAct] = useState<PieceMood | null>(on ? 'falling' : null);
+  const size = useSharedValue(1);
+  const began = useRef(0);
   useEffect(() => {
     if (!acts) return;
-    const timers = PLAY.map(([after, next]) => setTimeout(() => setAct(next), after));
+    const now = Date.now();
+    began.current ||= now;
+    const gone = now - began.current;
+    const from = hurries ? Math.max(gone, NEXT) : gone;
+    const timers = PLAY.filter(([at]) => at >= from).map(([at, next]) => setTimeout(() => setAct(next), at - from));
+    if (HOME >= from) size.value = withDelay(HOME - from, withSequence(withTiming(1.2, { duration: 90, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 240, easing: Easing.out(Easing.back(1.8)) })));
     return () => timers.forEach(clearTimeout);
-  }, [acts]);
-  return children(act);
+  }, [acts, hurries, size]);
+  const swelling = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  return <Animated.View style={swelling}>{children(act)}</Animated.View>;
 }
 
-/** A placed piece falls the last little way and gives when it lands, so it has weight. */
-function Land({ on, much, children }: { on: boolean; /** Less where its picture is squashed already. */ much: number; children: ReactNode }) {
-  const [up, give] = [useSharedValue(on ? 1 : 0), useSharedValue(0)];
-  useEffect(() => {
-    if (!on) return;
-    up.value = withTiming(0, { duration: drop.fall, easing: Easing.in(Easing.quad) });
-    give.value = withSequence(withTiming(-0.12, { duration: drop.fall }), withTiming(0.22 * much, { duration: drop.squash }), withTiming(-0.1, { duration: drop.back }), withTiming(0.05, { duration: drop.back }), withTiming(0, { duration: drop.back }));
-  }, [on, much, up, give]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -26 }, { scaleX: 1 + give.value }, { scaleY: 1 - give.value }] }));
-  return <Animated.View style={[{ transformOrigin: '50% 95%' }, style]}>{children}</Animated.View>;
-}
-
-/** One after another, every piece jumps: when the board is done, and once in the middle of a long run. */
-function Hop({ times, order, wait, children }: { times: number; order: number; wait: number; children: ReactNode }) {
-  const up = useSharedValue(0);
-  useEffect(() => {
-    if (times) up.value = withDelay(wait + order * hop.step, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
-  }, [times, order, wait, up]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -9 }, { scaleY: 1 + up.value * 0.05 }] }));
+/** A placed piece falls the last little way. What the landing does to it is drawn, and never made by bending its picture. */
+function Land({ on, children }: { on: boolean; children: ReactNode }) {
+  const up = useSharedValue(on ? 1 : 0);
+  useEffect(() => { if (on) up.value = withTiming(0, { duration: drop.fall, easing: Easing.in(Easing.quad) }); }, [on, up]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -26 }] }));
   return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/** The steps of one hop, from the moment it begins. */
+const HOP: readonly (readonly [at: number, step: HopStep])[] = [[0, 'gather'], [hop.gather, 'rising'], [hop.gather + hop.high, 'top'], [hop.gather + hop.falls, 'falling']];
+const ONE_HOP = hop.gather + hop.up + hop.down;
+
+/** One after another, every piece jumps: when the board is done, and once in the middle of a long run. Tells which drawn step it is at. */
+export function Hop({ high, times, after, children }: { /** In points. */ high: number; times: number; after: number; children: (step: HopStep | null) => ReactNode }) {
+  const up = useSharedValue(0);
+  const [step, setStep] = useState<HopStep | null>(null);
+  useEffect(() => {
+    if (!times) return;
+    up.value = withDelay(after, withRepeat(withSequence(withDelay(hop.gather, withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) })), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
+    const end = after + times * ONE_HOP;
+    const timers = Array.from({ length: times }, (_, n) => HOP.map(([at, next]) => setTimeout(() => setStep(next), after + n * ONE_HOP + at))).flat();
+    timers.push(setTimeout(() => setStep('landed'), end), setTimeout(() => setStep(null), end + hop.landed));
+    return () => { timers.forEach(clearTimeout); setStep(null); cancelAnimation(up); up.value = 0; };
+  }, [times, after, up]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -high }] }), [high]);
+  return <Animated.View style={style}>{children(step)}</Animated.View>;
 }
 
 /** Arrow keys move, space crosses out, enter places. */

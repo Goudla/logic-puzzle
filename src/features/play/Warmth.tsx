@@ -17,7 +17,7 @@ const FLAME = 34;
 
 const { warm } = motion;
 
-type Props = { session: Session; width: number };
+type Props = { session: Session; width: number; /** It is simply there, at its low glow, for as long as the run lasts. */ still?: boolean };
 type Colour = 'action' | 'life';
 
 /** Rings round the edge, the innermost first, each a little wider than the one before. More heat brings in more of them: it grows wider and never fades into the sea. */
@@ -27,25 +27,26 @@ const RINGS: readonly { readonly wide: number; readonly colour: Colour; /** The 
   { wide: 34, colour: 'life', from: 1, to: 2 },
   { wide: 42, colour: 'life', from: 2, to: 3 },
 ];
-/** High when the piece lands, low while its ember flies, and high again when the praise for it comes. */
+/** High when the piece lands, and down again as its ember flies. */
 const { flames } = warm;
-const BURNING = motion.story.land + warm.rise + flames.hold + flames.fall + flames.low + warm.rise + flames.high + flames.fall;
+const BURNING = motion.story.land + warm.rise + flames.hold + flames.fall;
 
 /** What stays between one piece and the next, for as long as the run lasts: a line, a wider one, and one with fire round it. */
 const LOW = [0, 0.5, 1.3, 2];
 
 /** Flares up once for each right piece of a run, falls back to a low glow within a second, and goes out with a mistake. One that comes while it is up only keeps it up, so it never flickers. */
-function useHeat({ event, run, turn }: Session, low: readonly number[]) {
+function useHeat({ event, run, turn }: Session, low: readonly number[], still: boolean) {
   const level = heatOf(run);
   const rest = low[level];
   const heat = useSharedValue(rest);
   useEffect(() => {
     if (event.kind === 'note' || event.kind === 'clear') return;
+    if (still) { heat.value = rest; return; }
     const flares = (event.kind === 'right' || event.kind === 'won') && !event.helped && level > 0;
     heat.value = flares
       ? withDelay(motion.story.land, withSequence(withTiming(level, { duration: warm.rise }), withTiming(level, { duration: warm.hold }), withTiming(rest, { duration: warm.fall, easing: Easing.inOut(Easing.quad) })))
       : withTiming(rest, { duration: warm.cool });
-  }, [turn]);
+  }, [turn, still]);
   return heat;
 }
 
@@ -55,15 +56,15 @@ function useBurn({ event, run, turn }: Session) {
     if (event.kind === 'note' || event.kind === 'clear') return;
     const to = (level: number, duration: number) => withTiming(level * BURNS, { duration });
     burn.value = (event.kind === 'right' || event.kind === 'won') && !event.helped && heatOf(run) >= BURNS
-      ? withDelay(motion.story.land, withSequence(to(1, warm.rise), to(1, flames.hold), to(0.42, flames.fall), to(0.42, flames.low), to(0.9, warm.rise), to(0.9, flames.high), to(0, flames.fall)))
+      ? withDelay(motion.story.land, withSequence(to(1, warm.rise), to(1, flames.hold), to(0, flames.fall)))
       : to(0, warm.cool);
   }, [turn]);
   return burn;
 }
 
 /** Lies under the board and shows round its edge. */
-export const Warmth = memo(function Warmth({ session, width }: Props) {
-  const heat = useHeat(session, LOW);
+export const Warmth = memo(function Warmth({ session, width, still = false }: Props) {
+  const heat = useHeat(session, LOW, still);
   return <View pointerEvents="none" aria-hidden testID="warmth">{RINGS.map((ring) => <Ring key={ring.wide} {...ring} heat={heat} size={session.board.size} width={width} />).reverse()}</View>;
 });
 

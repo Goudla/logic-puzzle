@@ -12,16 +12,17 @@ export type Snapshot = {
   readonly lives: number;
   /** Mistakes on this go at the board that were not taken back. Free lives after running out don't make up for them. */
   readonly lost: number;
-  readonly run: number; readonly bestRun: number;
+  readonly run: number; /** The longest run that grew on this board. One that was only brought along doesn't count. */ readonly bestRun: number;
   readonly score: number;
 };
 export type Help = 'hint' | 'ruleOut' | 'placeOne';
 export type Status = 'playing' | 'outOfLives' | 'won';
 
 export type GameEvent =
-  | { readonly kind: 'start' | 'undo' | 'goOn' | 'restart' }
+  | { readonly kind: 'start' | 'goOn' | 'restart' }
+  | { readonly kind: 'undo'; /** It brought a life back. */ readonly life?: boolean }
   | { readonly kind: 'note' | 'clear'; readonly cells: readonly number[]; /** A helper did it. */ readonly helped?: boolean }
-  | { readonly kind: 'wrong' | 'outOfLives'; readonly cells: readonly number[] }
+  | { readonly kind: 'wrong' | 'outOfLives'; readonly cells: readonly number[]; /** How long the run was that it broke. */ readonly broke: number }
   | { readonly kind: 'right' | 'won'; readonly cells: readonly number[]; /** What the piece itself was worth. */ readonly points: number; /** A helper did it. */ readonly helped?: boolean };
 
 export type Session = Snapshot & {
@@ -57,7 +58,7 @@ export const kept = ({ lives, lost }: Pick<Snapshot, 'lives' | 'lost'>) => Math.
 
 /** Every so many right pieces in a row, the whole board celebrates. */
 export const PARTY = 10;
-export const isParty = ({ event, run }: Pick<Session, 'event' | 'run'>) => event.kind === 'right' && !event.helped && run % PARTY === 0;
+export const isParty = ({ event, run }: Pick<Session, 'event' | 'run'>) => (event.kind === 'right' || event.kind === 'won') && !event.helped && run % PARTY === 0;
 
 export type Hint =
   /** Something noted is wrong, so sort that out first. */
@@ -66,7 +67,7 @@ export type Hint =
 
 export function start(board: PlayBoard, from = 0): Session {
   const cells = board.regions.map((_, i) => (board.givens.includes(i) ? 'g' : '.')).join('');
-  return { board, cells, lives: LIVES, lost: 0, run: from, bestRun: from, score: 0, past: [], undos: UNDOS, helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
+  return { board, cells, lives: LIVES, lost: 0, run: from, bestRun: 0, score: 0, past: [], undos: UNDOS, helps: { hint: 0, ruleOut: 0, placeOne: 0 }, slips: 0, from, again: 0, status: 'playing', event: { kind: 'start' }, turn: 0 };
 }
 
 export const isPiece = (letter: string) => letter === 'p' || letter === 'g';
@@ -86,7 +87,7 @@ export function place(s: Session, cell: number, options: { noteAround?: boolean;
   if (s.status !== 'playing' || isPiece(s.cells[cell]) || s.cells[cell] === 'w') return s;
   if (!s.board.solution.includes(cell)) {
     const lives = s.lives - 1;
-    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, lost: s.lost + 1, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell] }), slips: s.slips + 1, from: 0 };
+    return { ...act(s, { cells: write(s.cells, [cell], 'w'), lives, lost: s.lost + 1, run: 0 }, { kind: lives ? 'wrong' : 'outOfLives', cells: [cell], broke: s.run }), slips: s.slips + 1, from: 0 };
   }
   let cells = write(s.cells, [cell], 'p');
   if (options.noteAround) {
@@ -112,7 +113,7 @@ export function undo(s: Session): Session {
   const takes = takesBack(s);
   if (takes !== 'crosses' && takes !== 'mistake') return s;
   const back = s.past.at(-1)!;
-  return { ...s, ...back, run: s.run, undos: s.undos - Number(takes === 'mistake'), past: s.past.slice(0, -1), event: { kind: 'undo' }, turn: s.turn + 1 };
+  return { ...s, ...back, run: s.run, undos: s.undos - Number(takes === 'mistake'), past: s.past.slice(0, -1), event: { kind: 'undo', ...(takes === 'mistake' ? { life: true } : null) }, turn: s.turn + 1 };
 }
 
 /** Three new lives, free, on the same board. */
@@ -122,7 +123,7 @@ export function goOn(s: Session): Session {
 
 export function restart(s: Session): Session {
   const fresh = start(s.board);
-  return { ...settled(act(s, { cells: fresh.cells, lives: LIVES, lost: 0, run: s.from, bestRun: s.from, score: 0 }, { kind: 'restart' })), undos: UNDOS, again: s.again + 1 };
+  return { ...settled(act(s, { cells: fresh.cells, lives: LIVES, lost: 0, run: s.from, bestRun: 0, score: 0 }, { kind: 'restart' })), undos: UNDOS, again: s.again + 1 };
 }
 
 /** What to look at next. The same board always gives the same hint. Teaching shows every blocked cell first. */
@@ -190,6 +191,21 @@ export function tidied(s: Session): { readonly pieces: readonly number[]; readon
   const all = piecesOf(s);
   const pieces = all.filter((p) => open(before.cells, p) && !open(s.cells, p));
   return pieces.length ? { pieces, all: all.every((p) => !open(s.cells, p)) } : null;
+}
+
+/** Regions that share a side with this one. */
+function beside({ size, regions }: Session['board'], region: number): readonly number[] {
+  const near = new Set<number>();
+  regions.forEach((r, i) => { for (const j of [i % size < size - 1 ? i + 1 : -1, i + size < size * size ? i + size : -1]) if (j >= 0 && regions[j] !== r) { if (r === region) near.add(regions[j]); if (regions[j] === region) near.add(r); } });
+  return [...near];
+}
+
+/** The pieces round the newest one, if its region was the last open one among all those beside it. It happens about once on a board, and never with the last piece, which has a feast of its own. */
+export function settles(s: Session): readonly number[] | null {
+  if (s.event.kind !== 'right' || s.event.helped) return null;
+  const left = regionsLeft(s);
+  const near = beside(s.board, s.board.regions[s.event.cells[0]]);
+  return near.length > 1 && near.every((r) => !left.includes(r)) ? piecesOf(s).filter((c) => near.includes(s.board.regions[c])) : null;
 }
 
 /** Empty squares that a piece already rules out. A hint counts them as gone, so it has to show them. */

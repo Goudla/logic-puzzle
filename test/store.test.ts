@@ -18,7 +18,7 @@ test('two quick taps place one piece as one act', () => {
 
 test('a finger that stays down long still makes a double tap', () => {
   play().tap(right(), undefined, 1000, 1400);
-  play().tap(right(), undefined, 1650, 2300);
+  play().tap(right(), undefined, 1600, 2250);
   expect(play().session!.cells[right()]).toBe('p');
 });
 

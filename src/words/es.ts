@@ -45,7 +45,7 @@ export const es: Sentences = {
     livesLeft: (n) => `Vidas: ${n}.`, livesOf: (n, all) => `Vidas: ${n} de ${all}`,
     rules: 'Las reglas.', broken: (rules) => `Ahora no se cumple: ${rules}.`, toDo: (lands) => `Faltan: ${lands}`, nothing: 'nada',
     notHere: 'Aquí no', tooClose: '¡Muy cerca!', rowTaken: '¡Fila ocupada!', columnTaken: '¡Columna ocupada!', tapUndo: 'Toca Deshacer', halfway: '¡A la mitad!', nothingToUndo: 'Nada que deshacer', undosUsed: 'Ya usaste los dos',
-    runOf: (n) => `${n} aciertos seguidos`, noMistakes: 'sin fallos', allCrossed: 'Todo tachado', oneCrossed: 'Este ya está',
+    runOf: (n) => `${n} aciertos seguidos`, runOver: 'Tu racha vuelve a empezar.', noRule: 'Aún no rompe ninguna regla, pero así los demás no caben.', larger: 'Reglas más grandes', allCrossed: 'Todo tachado', oneCrossed: 'Este ya está',
     goOn: 'Continuar', keepGoing: 'Seguir', sameBoard: 'Mismo tablero', startAgain: 'Repetir', emptyBoard: 'Tablero vacío',
     clears: 'Esto borra todo el tablero.', clearIt: 'Sí, borrar', keepPlaying: 'Seguir jugando',
   },

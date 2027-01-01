@@ -21,7 +21,7 @@ export const nl: Words = {
   undoIt: 'Tik op Herstel om je vlam terug te krijgen.', undoNew: 'Nieuw! Tik op Herstel, dan is de fout weg en krijg je je vlam terug. Dat kan twee keer per bord.', how: 'Tik om weg te strepen. Tik dubbel voor een draak.', howSpoken: 'Dubbeltikken streept weg. De actie ‘Zet een draak neer’ plaatst er een.',
   outOfLives: { title: 'Geen vlammen meer', body: 'Drie nieuwe zijn gratis, wat je ook kiest.', contest: 'Drie nieuwe zijn gratis. Hoe dan ook verbrandt er een blok van je wedstrijdvuur.' },
   lastLife: { title: 'Laatste vlam!', body: 'Neem de tijd.' },
-  tidy: { one: 'Netjes gedaan!', all: 'Alles duidelijk!' }, party: 'Vlammend!', hard: { title: 'Moeilijke kaart!', body: 'Neem de tijd' }, praise: ['Lekker warm!', 'Brulgoed!', 'Vurig!'],
+  tidy: { one: 'Netjes gedaan!', all: 'Alles duidelijk!' }, party: 'Vlammend!', hard: { title: 'Moeilijke kaart!', body: 'Neem de tijd' }, praise: ['Lekker warm!', 'Het knettert!', 'Gloeiend!', 'Brulgoed!', 'Vurig!', 'Vulkanisch!'], snug: 'Knus!',
   won: { again: ['Nooit opgegeven', 'Terug, en beter'], hard: ['Zelfs de moeilijke', 'Dat was een pittige'], alone: ['Geen enkele ruzie', 'Plek voor iedereen'], clean: ['Ieder zijn plek', 'Allemaal op hun plek'], slipped: ['Eindelijk rust', 'Eindelijk thuis'] },
   truths: { again: 'Je probeerde het nog eens, en het lukte.', hard: 'Een moeilijke, en het is je gelukt.', hardClean: 'Een moeilijke, en elke draak in één keer goed.', hardAlone: 'Een moeilijke, zonder hulp en zonder fouten.', alone: 'Zonder hulp en zonder fouten.', clean: 'Elke draak in één keer goed.', slippedAlone: 'Je deed het helemaal zonder hulp.', slipped: (n) => `Alle ${n} draken hebben hun eigen plek.` },
   hints: {

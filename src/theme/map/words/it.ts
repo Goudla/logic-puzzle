@@ -21,7 +21,7 @@ export const it: Words = {
   undoIt: 'Tocca Annulla per riavere la fiamma.', undoNew: 'Nuovo! Tocca Annulla per togliere quell’errore e riavere la fiamma. Puoi farlo due volte per ogni schema.', how: 'Tocca per barrare. Tocca due volte per un drago.', howSpoken: 'Il doppio tocco barra la casella. L’azione Metti un drago ne mette uno.',
   outOfLives: { title: 'Fiamme finite', body: 'Tre nuove sono gratis, qualunque cosa scegli.', contest: 'Tre nuove sono gratis. In ogni caso, un ceppo del falò della sfida si consuma.' },
   lastLife: { title: 'Ultima fiamma!', body: 'Fai con calma.' },
-  tidy: { one: 'Ben barrato!', all: 'Tutto a posto!' }, party: 'Che fiammata!', hard: { title: 'Mappa difficile!', body: 'Fai con calma' }, praise: ['Che calduccio!', 'Da ruggito!', 'Che fuoco!'],
+  tidy: { one: 'Ben barrato!', all: 'Tutto a posto!' }, party: 'Che fiammata!', hard: { title: 'Mappa difficile!', body: 'Fai con calma' }, praise: ['Che calduccio!', 'Che scintille!', 'Bollente!', 'Da ruggito!', 'Che fuoco!', 'Vulcanico!'], snug: 'Comodo!',
   won: { again: ['Mai arrendersi', 'Di ritorno, e meglio'], hard: ['Anche quelle difficili', 'Questa era tosta'], alone: ['Nemmeno un litigio', 'Spazio per tutti'], clean: ['Ognuno al suo posto', 'Tutti sistemati'], slipped: ['Pace, finalmente', 'A casa, finalmente'] },
   truths: { again: 'Hai riprovato, e ce l’hai fatta.', hard: 'Era difficile, e ce l’hai fatta.', hardClean: 'Era difficile, e ogni drago al primo colpo.', hardAlone: 'Una difficile, senza aiuto e senza errori.', alone: 'Senza aiuto e senza errori.', clean: 'Ogni drago al primo colpo.', slippedAlone: 'Hai fatto tutto senza aiuto.', slipped: (n) => `Tutti e ${n} i draghi hanno il loro spazio.` },
   hints: {

@@ -3,13 +3,15 @@ import { Asset } from 'expo-asset';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { usePlayers } from '../features/players/store';
+import { Slipping } from '../features/prizes/Slipping';
 import { useProgress } from '../features/progress';
 import { useMusic } from '../lib/music';
 import { undoSwap } from '../lib/storage';
 import { ThemeProvider, useTheme } from '../theme';
+import { motion } from '../ui/motion';
 import { LanguageProvider, useWords } from '../words';
 
 /** Since iOS 26 a swipe anywhere goes back, which would end a drag across the board by leaving it. Home is a button. */
@@ -39,11 +41,13 @@ function Screens() {
   useMusic(music, ready && settings.music);
   if (!ready || !drawn || !(loaded || failed)) return null;
   return (
-    <>
+    // Android fades one screen out while the next fades in, so for a moment this shows through both.
+    <View style={{ flex: 1, backgroundColor: colours.page }}>
     <StatusBar style={statusBar} />
-    <Stack screenOptions={{ headerShown: false, title: words.app, contentStyle: { backgroundColor: colours.page }, animation: settings.lessMovement ? 'fade' : 'default' }}>
+    <Stack screenOptions={{ headerShown: false, title: words.app, contentStyle: { backgroundColor: colours.page }, animation: 'fade', animationDuration: motion.screens }}>
       {boards.map((name) => <Stack.Screen key={name} name={name} options={{ gestureEnabled: false, contentStyle: { backgroundColor: colours.table } }} />)}
     </Stack>
-    </>
+    <Slipping />
+    </View>
   );
 }

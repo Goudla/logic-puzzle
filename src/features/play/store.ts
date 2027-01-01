@@ -45,6 +45,8 @@ type Play = {
   hint: game.Hint | null;
   seconds: number;
   gains: Gains;
+  /** Reads ahead what was kept of a board, so that it is there in the first frame when it is opened. */
+  prepare(slot: Slot): Promise<void>;
   open(slot: Slot, largest: number): Promise<void>;
   tap(cell: number, spot?: Spot, down?: number, up?: number): void;
   place(cell: number): void;
@@ -63,6 +65,7 @@ type Play = {
 export const usePlay = create<Play>((set, get) => {
   const taps = twoTaps<game.Session>();
   let room = 0;
+  let read: { readonly place: string; readonly saved: z.infer<typeof Saved> | null } | null = null;
 
   const move = (change: (s: game.Session) => game.Session) => {
     const { session, slot, seconds } = get();
@@ -95,11 +98,20 @@ export const usePlay = create<Play>((set, get) => {
     hint: null,
     seconds: 0,
     gains: NOTHING,
+    prepare: async (slot) => {
+      const place = placeOf(slot);
+      read = null;
+      const saved = await load(place, Saved);
+      read = { place, saved };
+    },
     open: async (slot, largest) => {
       taps.forget();
       room = largest;
       set({ slot, session: null, hint: null, seconds: 0, gains: NOTHING });
-      const saved = await load(placeOf(slot), Saved);
+      const known = read?.place === placeOf(slot) ? read : null;
+      read = null;
+      // Nothing is waited for when it was read ahead, so there is no empty frame.
+      const saved = known ? known.saved : await load(placeOf(slot), Saved);
       const usual = boardFor(slot);
       if (get().slot !== slot || !usual) return;
       // One that was begun before the switch was moved stays till it is done. So the switch is no way round what starting again costs.
@@ -117,13 +129,14 @@ export const usePlay = create<Play>((set, get) => {
       if (!session) return;
       // While a hint has the screen, a tap on the board only puts it away. It can still be the first of two.
       if (hint) {
-        taps.first(cell, spot, up, session);
+        taps.first(cell, spot, up, session, down);
         return set({ hint: null });
       }
-      const first = taps.second(cell, spot, down, useProgress.getState().settings.slowTaps ? SLOW_DOUBLE_TAP : undefined);
+      const first = taps.second(cell, spot, down, useProgress.getState().settings.slowerTaps ? SLOW_DOUBLE_TAP : undefined);
       // The first tap already noted the cell. Take that back, so the two taps are one act.
       if (first) return move(() => ({ ...game.place(first.before, first.cell, options()), turn: session.turn + 1 }));
-      taps.first(cell, spot, up, session);
+      if (taps.justNow(cell, down) && session.cells[cell] === 'n') taps.forget();
+      else taps.first(cell, spot, up, session, down);
       move((s) => game.note(s, [cell], s.cells[cell] === '.'));
     },
     place: (cell) => move((s) => game.place(s, cell, options())),

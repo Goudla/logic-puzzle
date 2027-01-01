@@ -22,7 +22,7 @@ export const de: Words = {
   undoIt: 'Tipp auf Zurück, dann hast du deine Flamme wieder.', undoNew: 'Neu! „Zurück“ nimmt den Fehler weg und gibt dir die Flamme wieder, zweimal pro Karte.', how: 'Tippen streicht durch. Doppelt tippen setzt einen Drachen.', howSpoken: 'Doppeltippen streicht durch. Die Aktion „Drachen setzen“ setzt einen.',
   outOfLives: { title: 'Keine Flammen mehr', body: 'Drei neue gibt es umsonst, egal was du wählst.', contest: 'Drei neue sind umsonst. In beiden Fällen verbrennt ein Scheit deines Wettkampf-Lagerfeuers.' },
   lastLife: { title: 'Letzte Flamme!', body: 'Lass dir Zeit.' },
-  tidy: { one: 'Sauber gemacht!', all: 'Alles klar!' }, party: 'Feurig!', hard: { title: 'Schwere Karte!', body: 'Lass dir Zeit' }, praise: ['Schön warm!', 'Fauchstark!', 'Du glühst!'],
+  tidy: { one: 'Sauber gemacht!', all: 'Alles klar!' }, party: 'Feurig!', hard: { title: 'Schwere Karte!', body: 'Lass dir Zeit' }, praise: ['Schön warm!', 'Es knistert!', 'Du glühst!', 'Fauchstark!', 'Feuer frei!', 'Vulkanisch!'], snug: 'Kuschelig!',
   won: { again: ['Nie aufgegeben', 'Zurück und besser'], hard: ['Sogar die schweren', 'Das war knifflig'], alone: ['Kein einziger Streit', 'Platz für alle'], clean: ['Jeder an seinem Platz', 'Alle gut verteilt'], slipped: ['Endlich Ruhe', 'Endlich daheim'] },
   truths: { again: 'Du hast es noch mal versucht und geschafft.', hard: 'Das war schwer, und du hast es geschafft.', hardClean: 'Das war schwer, und jeder Drache saß sofort.', hardAlone: 'Ein schweres, ohne Hilfe und ohne Fehler.', alone: 'Ohne Hilfe und ohne Fehler.', clean: 'Jeder Drache saß sofort.', slippedAlone: 'Du hast alles ohne Hilfe geschafft.', slipped: (n) => `Alle ${n} Drachen haben ihren Platz.` },
   hints: {

@@ -10,7 +10,7 @@ export const KEY = 'progress.v1';
 /** Where something of the player who is playing is kept. */
 export const own = (key: string) => placeFor(usePlayers.getState().now, key);
 const Result = z.object({ seconds: z.number().min(0), helps: z.number().int().min(0) });
-const Settings = z.object({ sound: z.boolean(), music: z.boolean().default(true), voice: z.boolean().default(true), vibration: z.boolean(), patterns: z.boolean(), noteAround: z.boolean(), lessMovement: z.boolean(), slowTaps: z.boolean().default(false), /** Off puts someone who went ahead back on the usual boards. */ bigger: z.boolean().default(true), /** Left out while the game follows the phone. */ language: z.custom<Language>(isLanguage).optional().catch(undefined) });
+const Settings = z.object({ sound: z.boolean(), music: z.boolean().default(true), voice: z.boolean().default(true), vibration: z.boolean(), patterns: z.boolean(), noteAround: z.boolean(), lessMovement: z.boolean(), /** It was called `slowTaps` while the lesson could turn it on by itself. The new name puts it back to off once for everyone. */ slowerTaps: z.boolean().default(false), /** Off puts someone who went ahead back on the usual boards. */ bigger: z.boolean().default(true), /** Left out while the game follows the phone. */ language: z.custom<Language>(isLanguage).optional().catch(undefined) });
 export const Saved = z.object({
   /** The level the player is on. */
   level: z.number().int().min(1),
@@ -40,7 +40,7 @@ export type Settings = z.infer<typeof Settings>;
 export type DayResult = z.infer<typeof Result>;
 export type Saved = z.infer<typeof Saved>;
 
-const fresh: Saved = { level: 1, score: 0, streak: 0, bestStreak: 0, run: 0, bestRun: 0, ahead: 0, flawless: 0, declined: 0, days: {}, played: [], seen: [], seenRules: false, met: [], settings: { sound: true, music: true, voice: true, vibration: true, patterns: true, noteAround: false, lessMovement: false, slowTaps: false, bigger: true } };
+const fresh: Saved = { level: 1, score: 0, streak: 0, bestStreak: 0, run: 0, bestRun: 0, ahead: 0, flawless: 0, declined: 0, days: {}, played: [], seen: [], seenRules: false, met: [], settings: { sound: true, music: true, voice: true, vibration: true, patterns: true, noteAround: false, lessMovement: false, slowerTaps: false, bigger: true } };
 
 type Progress = Saved & {
   ready: boolean;

@@ -45,7 +45,7 @@ export const zh: Sentences = {
     livesLeft: (n) => `还剩 ${n} 次。`, livesOf: (n, all) => `还剩 ${n} 次，共 ${all} 次`,
     rules: '规则。', broken: (rules) => `现在违反了：${rules}。`, toDo: (lands) => `还没完成：${lands}`, nothing: '无',
     notHere: '不是这里', tooClose: '太近了！', rowTaken: '这一行已经有了！', columnTaken: '这一列已经有了！', tapUndo: '点“撤销”', halfway: '完成一半！', nothingToUndo: '没有可撤销的', undosUsed: '两次都用完了',
-    runOf: (n) => `连对 ${n} 个`, noMistakes: '没出错', allCrossed: '全部打好叉了', oneCrossed: '这里都打好叉了',
+    runOf: (n) => `连对 ${n} 个`, runOver: '连对要重新开始数了。', noRule: '还没有违反规则，但这样其他的就放不下了。', larger: '放大规则', allCrossed: '全部打好叉了', oneCrossed: '这里都打好叉了',
     goOn: '继续', keepGoing: '继续', sameBoard: '接着这一盘', startAgain: '重新开始', emptyBoard: '从空盘开始',
     clears: '整个棋盘会清空。', clearIt: '好，清空', keepPlaying: '继续玩',
   },

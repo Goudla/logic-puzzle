@@ -4,20 +4,26 @@ import { LondrinaSolid_900Black } from '@expo-google-fonts/londrina-solid/900Bla
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { fromPoses } from '../body';
-import { extra, fromSheet } from '../pictures';
+import { fromSheet } from '../pictures';
 import { plain } from '../plain';
 import type { Look, RegionStyle } from '../types';
 import { mapScene } from './Scene';
-import { map as asMap, marker } from './lands';
+import { mark } from './eggs';
+import { map as asMap } from './lands';
 import { around } from './outline';
 import { PLACES, facesOf, framesOf, thingsOf } from './prizes';
 import headsLarge from './pictures/heads-large.webp';
 import heads from './pictures/heads.webp';
+import cheer from './pictures/placeholder-cheer.webp';
 import crab from './pictures/placeholder-crab.webp';
 import jump from './pictures/jump.webp';
 import picture from './pictures/map.webp';
+import glad from './pictures/placeholder-glad.webp';
+import glum from './pictures/placeholder-glum.webp';
 import posesLarge from './pictures/placeholder-heads-large.webp';
 import poses from './pictures/placeholder-heads.webp';
+import proud from './pictures/placeholder-proud.webp';
+import surprised from './pictures/placeholder-surprised.webp';
 import sit from './pictures/sit.webp';
 import { campfire, cave } from './places';
 import { scrapsOf } from './scraps';
@@ -59,11 +65,17 @@ const SEA = '#1c4e7a';
 
 // Changing the character means new pictures and nothing else.
 const Head = fromSheet({ small: heads, large: headsLarge, more: { small: poses, large: posesLarge }, fills: 1, sharp: 144 });
-/** Asleep and glad. Its fins may leave the marker, so that the face is as large as it can be. */
-const Asleep = extra(poses, 'tiny');
 /** Two pictures side by side: in the air with its brush up, and drawing. */
 const Crab = ({ size, busy }: { size: number; busy: boolean }) => <View aria-hidden style={{ width: size, height: size, overflow: 'hidden' }}><Image source={crab} transition={0} style={{ width: size * 2, height: size, marginLeft: busy ? -size : 0 }} /></View>;
-const Body = fromPoses({ sit, jump, glad: jump, shade: false });
+/** The head comes up out of the curl, so these pictures reach further to the left and up than the curled ones. The body lies in the same place. */
+const taken = { size: 1400 / 1100, left: 260 / 1100, top: 260 / 1100, takes: {
+  alone: { faces: [glad], high: 0.14 },
+  clean: { faces: [proud], high: 0.05 },
+  slipped: { faces: [surprised, proud], high: 0.08 },
+  hard: { faces: [cheer], high: 0.2 },
+  again: { faces: [glum, surprised, glad], high: 0.14 },
+} } as const;
+const Body = fromPoses({ sit, jump, glad: jump, shade: false, endings: taken });
 
 // Chosen by search, near the inks of the printed map, so that no two look alike with any of the three kinds of colour blindness.
 const regions: readonly RegionStyle[] = [
@@ -94,8 +106,7 @@ export const map: Look = {
   regions,
   board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
-  Marker: marker(regions),
-  Found: ({ size }) => <View style={{ margin: -size * 0.01 }}><Asleep size={size * 1.02} /></View>,
+  mark,
   Growing: campfire(inks),
   Place: cave(inks),
   Scrap: scrapsOf(regions, { ink: INK, paper: PAPER }),
@@ -113,6 +124,6 @@ export const map: Look = {
   tune: [found1, found2, found3, found4, found5, found6, found7, found8, found9, found10],
   music: [{ source: harbour, lasts: 76.8 }, { source: openWater, lasts: 76 }, { source: highGround, lasts: 71.04 }],
   fonts: { LondrinaSolid_900Black, AtkinsonHyperlegibleNext_500Medium, AtkinsonHyperlegibleNext_700Bold },
-  pictures: [heads, headsLarge, poses, posesLarge, crab, sit, jump, picture],
+  pictures: [heads, headsLarge, poses, posesLarge, crab, sit, jump, glad, proud, cheer, surprised, glum, picture],
   statusBar: 'light',
 };

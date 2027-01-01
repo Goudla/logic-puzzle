@@ -11,7 +11,11 @@ import { useWords } from '../../words';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { useProgress } from '../progress';
+import { Climbing, useClimb } from './Climbing';
 import { CONTEST_FROM, EACH, MOST, isOn, minutesLeft, table, worth } from './contest';
+
+/** Between two rows of the table. */
+const ROWS = 8;
 
 /** 24 hours of points over the usual levels, against the players on this device and yourself. */
 export function ContestScreen() {
@@ -31,8 +35,9 @@ export function ContestScreen() {
   // It may have run out just now, or while nobody was looking.
   useEffect(() => settleContest(Date.now()), [settleContest, on]);
   useEffect(() => () => usePlayers.getState().seenOver(), []);
-  if (level <= CONTEST_FROM) return <Redirect href="/" />;
   const rows = table(list, who, now);
+  const climb = useClimb(rows, who, still);
+  if (level <= CONTEST_FROM) return <Redirect href="/" />;
   const left = on ? minutesLeft(on, now) : 0;
   const time = w.hours(Math.floor(left / 60), left % 60);
   const play = () => router.replace(`/play/${level}`);
@@ -75,19 +80,22 @@ export function ContestScreen() {
         </Card>
       </View>
       {!!rows.length && (
-        <View style={{ marginTop: 24, gap: 8 }}>
+        <View style={{ marginTop: 24, gap: ROWS }}>
           <Words kind="heading">{w.contest.best}</Words>
           {rows.map((row, i) => {
             const player = list.find((p) => p.id === row.player)!;
             const when = row.start === null ? w.now : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(row.start);
             const current = row.player === who && row.start === null;
+            const from = !climb.by ? 0 : i === climb.now ? climb.by : i > climb.now && i <= climb.now + climb.by ? -1 : 0;
             return (
-              <View key={`${row.player}-${row.start}`} accessible accessibilityLabel={`${i + 1}. ${nameOf(list, row.player, w)}, ${w.points(row.points)}, ${when}`} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, borderRadius: 18, backgroundColor: current ? colours.key : 'transparent', borderWidth: current ? 3 : 0, borderColor: colours.ink }}>
-                <Words kind="number" style={{ width: 24, textAlign: 'center' }}>{i + 1}</Words>
+              <Climbing key={`${row.player}-${row.start}`} from={from} gap={ROWS} still={still}>
+              <View accessible accessibilityLabel={`${i + 1}. ${nameOf(list, row.player, w)}, ${w.points(row.points)}, ${when}`} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, borderRadius: 18, backgroundColor: current ? colours.key : 'transparent', borderWidth: current ? 3 : 0, borderColor: colours.ink }}>
+                <Words kind="number" style={{ width: 24, textAlign: 'center' }}>{i + 1 + (climb.there ? 0 : from)}</Words>
                 <Avatar face={player.face} frame={player.frame} size={44} />
                 <View style={{ flex: 1 }}><Words>{nameOf(list, row.player, w)}</Words><Words kind="small" colour={colours.quiet}>{when}</Words></View>
                 <Words kind="number">{row.points}</Words>
               </View>
+              </Climbing>
             );
           })}
         </View>

@@ -1,18 +1,25 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useEffect } from 'react';
 import { AccessibilityInfo, DeviceEventEmitter, Linking, Platform, Share } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
+import { usePlay } from '../../src/features/play/store';
 import { usePlayers } from '../../src/features/players/store';
 import { useProgress } from '../../src/features/progress';
+import { BUILT, useBuild } from '../../src/features/play/Building';
 import { themes } from '../../src/theme';
+import { motion } from '../../src/ui/motion';
 import { touch } from './finger';
 
 afterEach(async () => { await AsyncStorage.clear(); usePlayers.setState({ now: '1', list: [{ id: '1', name: '', face: 0, frame: 0, contest: null, best: [], over: null }] }); });
 
 /** A player who is past the lesson. */
 const taught = () => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 3, score: 0, streak: 0, bestStreak: 0, days: {}, seenRules: true, settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false } }));
+
+/** A player far enough on for everything to be open. */
+const far = (over = {}) => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 20, score: 0, streak: 0, bestStreak: 0, days: {}, played: ['2027-01-04', '2027-01-06'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false }, ...over }));
 
 test('a new player is taught first, and two taps land the first piece', async () => {
   await renderRouter('./src/app', { initialUrl: '/play/1' });
@@ -24,13 +31,13 @@ test('a new player is taught first, and two taps land the first piece', async ()
   expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.en.piece}$`));
 });
 
-test('slow double taps are allowed for after two misses, and from then on', async () => {
+test('slow double taps are allowed for in the lesson after two misses, and change nothing on the boards', async () => {
   await renderRouter('./src/app', { initialUrl: '/learn' });
   const cell = (await screen.findByTestId('board')).props.style.width / 4;
   const slowly = () => act(async () => { jest.advanceTimersByTime(600); });
   for (let n = 0; n < 3; n++) { await touch([{ x: cell * 1.5, y: cell / 2 }]); await slowly(); }
   expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.en.piece}$`));
-  expect(useProgress.getState().settings.slowTaps).toBe(true);
+  expect(useProgress.getState().settings.slowerTaps).toBe(false);
 });
 
 test('skipping the lesson opens level 1', async () => {
@@ -48,6 +55,50 @@ test.each(['/play/3', '/learn', `/daily/${today()}`])('a swipe across the screen
   expect(front.props.gestureEnabled).toBe(false);
 });
 
+test('no screen slides in from the side', async () => {
+  await far();
+  await renderRouter('./src/app', { initialUrl: '/' });
+  const { router } = require('expo-router') as typeof import('expo-router');
+  for (const page of ['/play/3', '/learn', `/daily/${today()}`, '/daily', '/me', '/settings', '/about'] as const) await act(async () => router.push(page));
+  const all = screen.container.queryAll((part) => part.props.stackAnimation !== undefined);
+  expect(all.length).toBeGreaterThan(1);
+  for (const one of all) expect(one.props).toMatchObject({ stackAnimation: 'fade', transitionDuration: motion.screens });
+});
+
+test('a board that was read ahead is there without a wait, so nothing stays empty after the tap', async () => {
+  const slot = { kind: 'level', n: 20 } as const;
+  const { prepare, open } = usePlay.getState();
+  await prepare(slot);
+  void open(slot, 8);
+  expect(usePlay.getState()).toMatchObject({ slot, session: { turn: 0 } });
+  // It is read once. What is on the phone by then counts the next time.
+  const again = open(slot, 8);
+  expect(usePlay.getState().session).toBeNull();
+  await again;
+  expect(usePlay.getState().session).not.toBeNull();
+});
+
+test('a board stops building itself in time, and at once when a finger comes', async () => {
+  const board = {};
+  const now: string[] = [];
+  let finger = () => {};
+  function Shows() { const { now: is, hurry } = useBuild(board, true, false, false); useEffect(() => { now.push(is); finger = hurry; }); return null; }
+  const after = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
+  await render(<Shows />);
+  await after(40);
+  await after(BUILT - 60);
+  expect(now.at(-1)).toBe('on');
+  await after(60);
+  expect(now.at(-1)).toBe('no');
+  await screen.unmount();
+  await render(<Shows key="again" />);
+  expect(now.at(-1)).toBe('soon');
+  await act(async () => finger());
+  expect(now.at(-1)).toBe('quick');
+  await after(motion.build.quick);
+  expect(now.at(-1)).toBe('no');
+});
+
 test('a back swipe that starts as a drag across the board is let go once', async () => {
   if (Platform.OS !== 'android') return;
   await taught();
@@ -63,8 +114,6 @@ test('a back swipe that starts as a drag across the board is let go once', async
   expect(screen.queryByTestId('board')).toBeNull();
 });
 
-/** A player far enough on for everything to be open. */
-const far = (over = {}) => AsyncStorage.setItem('progress.v1', JSON.stringify({ level: 20, score: 0, streak: 0, bestStreak: 0, days: {}, played: ['2027-01-04', '2027-01-06'], seenRules: true, met: ['hint', 'ruleOut', 'placeOne'], settings: { sound: true, vibration: true, patterns: true, noteAround: false, lessMovement: false }, ...over }));
 
 test('new things on the home screen come one at a time', async () => {
   const seen: [number, boolean[]][] = [];
