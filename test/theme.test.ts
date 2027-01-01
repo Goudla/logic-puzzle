@@ -14,6 +14,17 @@ test('nothing outside the theme names a character or a colour', () => {
   }
 });
 
+// A character moves by swapping drawn poses and by moving a whole drawing. What isn't a character, the flames, the coast and the lands' drawings, may.
+test('no character is ever bent, squashed, mirrored or cross-faded into another pose', () => {
+  for (const f of files('src').filter((f) => /\.tsx?$/.test(f) && ![join('play', 'Warmth.tsx'), join('map', 'Scene.tsx'), join('map', 'lands.tsx')].some((known) => f.endsWith(known)))) {
+    const text = readFileSync(f, 'utf8');
+    expect(text, f).not.toMatch(/\b(scaleX|scaleY|skewX|skewY|matrix|matrix3d)\b/);
+    expect(text, f).not.toMatch(/contentFit="fill"|resizeMode="stretch"/);
+    // Two poses that are both half there show as a ghost.
+    expect(text, f).not.toMatch(/<Image[^>]*transition=\{(?!0\})/);
+  }
+});
+
 // A theme holds React Native parts that need a phone or a browser, so its colours are read from the text.
 test('the ten lands of the map stay apart too, where a border and a drawing help, and every one has its drawing', () => {
   const text = readFileSync(join('src', 'theme', 'map', 'index.tsx'), 'utf8');

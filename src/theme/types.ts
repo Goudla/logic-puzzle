@@ -177,8 +177,10 @@ export type Words = {
   readonly party: string;
   /** Said on the way into a hard board. */
   readonly hard: { readonly title: string; readonly body: string };
-  /** Said now and then, for a run of right pieces. */
-  readonly praise: readonly string[];
+  /** For each right piece of a run from the second one on, warmer and warmer. The last two take turns when it goes on. */
+  readonly praise: readonly [string, string, string, string, string, string];
+  /** For a piece that closed the last gap among the regions beside it. One short word. */
+  readonly snug: string;
   /** The large words when a board is done, by how it went, and one true thing about it. */
   readonly won: Readonly<Record<Ending, readonly string[]>>;
   readonly truths: { readonly again: string; readonly hard: string; readonly hardClean: string; readonly hardAlone: string; readonly alone: string; readonly clean: string; readonly slippedAlone: string; readonly slipped: (n: number) => string };

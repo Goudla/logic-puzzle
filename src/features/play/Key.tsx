@@ -21,7 +21,7 @@ const SIDE = 5 * SWATCH + 4 * BETWEEN;
 export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** Neither praise nor a mistake. */ readonly plain?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, waiting, uncounted, places, still, news, lamps, broken = [], undo, open, run = 0, room = 0 }: { /** How many are right in a row, where nothing else says so. */ run?: number; /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but whose ember is still in the air. */ waiting: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
+export function Key({ session, waiting, flying, uncounted, places, still, news, lamps, broken = [], undo, open, run = 0, room = 0 }: { /** How many are right in a row, where nothing else says so. */ run?: number; /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but aren't ticked off yet. */ waiting: readonly number[]; /** Those whose ember is in the air. */ flying: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, life, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
@@ -45,11 +45,11 @@ export function Key({ session, waiting, uncounted, places, still, news, lamps, b
         </Animated.View>
         {open && <Pressable accessibilityRole="button" accessibilityLabel={playing.larger} hitSlop={10} onPress={open} style={{ position: 'absolute', right: 0, top: 4, width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: 15, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Icon name="larger" size={18} colour={colours.ink} /></Pressable>}
         {/* Praise covers what everybody knows by now, and never what was just found. */}
-        {news && !news.sad && <Said key={news.title} news={news} still={still} undo={undo} />}
+        {news && !news.sad && <Said news={news} still={still} undo={undo} />}
       </View>
       <View style={{ alignSelf: 'stretch', width: shape.edge ? 2 : 1, marginVertical: 7, borderRadius: 1, backgroundColor: colours.line }} />
       <View style={{ width: SIDE, alignSelf: 'stretch', justifyContent: 'center' }}>
-        <Regions session={session} waiting={waiting} uncounted={uncounted} places={places} still={still} lamps={lamps} away={!!news?.sad} columns={Math.ceil(size / 2)} />
+        <Regions session={session} waiting={waiting} flying={flying} uncounted={uncounted} places={places} still={still} lamps={lamps} away={!!news?.sad} columns={Math.ceil(size / 2)} />
         {run > 1 && !news?.sad && <View testID="run" accessible accessibilityLabel={playing.runOf(run)} style={{ position: 'absolute', right: -14, top: -16, flexDirection: 'row', alignItems: 'center', paddingLeft: 3, paddingRight: 8, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Life path={life} full colour={colours.life} edge={colours.ink} size={18} /><Words kind="number" maxScale={1.15} style={{ fontSize: 15, lineHeight: 20 }}>{run}</Words></View>}
         {news?.sad && <Said key={news.title + news.more} news={news} still={still} undo={undo} />}
       </View>
@@ -62,7 +62,7 @@ const Title = ({ children, colour }: { children: ReactNode; colour?: string }) =
 /** What a word covers goes out as the word comes in over it, and the other way round, so the place is never empty. */
 const useAway = (away: boolean) => useAnimatedStyle(() => ({ opacity: withTiming(away ? 0 : 1, { duration: motion.leave }) }), [away]);
 
-function Regions({ session, waiting, uncounted, places, still, lamps, away, columns }: { lamps: boolean; session: Session; waiting: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
+function Regions({ session, waiting, flying, uncounted, places, still, lamps, away, columns }: { lamps: boolean; session: Session; waiting: readonly number[]; flying: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
   const { words } = useTheme();
   const { playing } = useWords().w;
   const left = regionsLeft(session);
@@ -74,7 +74,7 @@ function Regions({ session, waiting, uncounted, places, still, lamps, away, colu
       <Animated.View style={giving}><Title>{words.regionsDone(found, session.board.size)}</Title></Animated.View>
       <View style={{ width: columns * SWATCH + (columns - 1) * BETWEEN, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: BETWEEN }}>
         {Array.from({ length: session.board.size }, (_, r) => (
-          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} coming={waiting.includes(r)} still={still} lamp={lamps && !still ? r : -1} put={places.put(`mark-${r}`)} />
+          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} coming={flying.includes(r)} still={still} lamp={lamps && !still ? r : -1} put={places.put(`mark-${r}`)} />
         ))}
       </View>
     </Animated.View>
@@ -93,8 +93,8 @@ function useSwell(number: number, still: boolean, much: number) {
 }
 
 const { story } = motion;
-/** When an ember is so near its marker that nobody can take it for another's. */
-const NEAR = story.ember + story.flight * 0.5;
+/** An ember in the air is so near its marker by then that nobody can take it for another's. */
+const NEAR = story.flight * 0.5;
 
 /** One region's place in the key. While its ember comes near it leans in with a bright edge, so the eye knows where to look. When the ember is home it lights up, swells, and has someone asleep in it. */
 const Mark = memo(function Mark({ region, found, coming, still, lamp, put }: { /** Its turn to light up at the end, counted from nought. -1 while there is none. */ lamp: number; region: number; found: boolean; /** Its ember is on the way. */ coming: boolean; still: boolean; put: ReturnType<Places['put']> }) {
@@ -150,16 +150,17 @@ function Said({ news: { title, more, sad, hot, grand, plain }, still, undo }: { 
   const fiery = hot || grand;
   // Praise pops in. A mistake comes quietly.
   const size = useSharedValue(sad || still ? 1 : 0.88);
-  useEffect(() => { size.value = withDelay(motion.leave, withSequence(withTiming(sad || still ? 1 : 1.03, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 140 }))); }, [size, sad, still]);
-  const before = useRef(more);
+  useEffect(() => { size.value = withDelay(sad ? motion.leave : 0, withSequence(withTiming(sad || still ? 1 : 1.07, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 140 }))); }, [size, sad, still]);
+  // The next word comes in the same place, with a jump of its own.
+  const before = useRef(title);
   useEffect(() => {
-    if (more !== before.current && !still) size.value = withSequence(withTiming(1.03, { duration: 70 }), withTiming(1, { duration: 110 }));
-    before.current = more;
-  }, [more, still, size]);
+    if (title !== before.current && !still) size.value = withSequence(withTiming(1.09, { duration: 90, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 200, easing: Easing.out(Easing.back(2)) }));
+    before.current = title;
+  }, [title, still, size]);
   const popping = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
   const ink = plain ? colours.ink : sad || fiery ? colours.key : colours.onAction;
   return (
-    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(motion.leave / 3).duration(motion.leave)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad && undo ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
+    <Animated.View testID="said" aria-hidden entering={FadeIn.delay(sad ? motion.leave / 3 : 0).duration(sad ? motion.leave : 60)} exiting={FadeOut.duration(motion.leave)} pointerEvents={sad && undo ? 'auto' : 'none'} style={{ position: 'absolute', inset: 0, left: sad ? 0 : -4, marginVertical: 5 }}>
       <Animated.View style={[{ flex: 1, borderRadius: 10, borderWidth: plain ? 2 : 0, borderColor: colours.ink, backgroundColor: plain ? colours.key : sad ? colours.wrong : fiery ? colours.ink : colours.action }, popping]}>
         <Pressable accessible={false} focusable={false} onPress={undo} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
           {fiery && <View style={{ flexDirection: 'row', marginBottom: -3 }}>{[16, 21, 16].map((size, i) => <View key={i} style={{ justifyContent: 'flex-end' }}><Life path={life} full size={size} colour={colours.life} edge={colours.key} /></View>)}</View>}

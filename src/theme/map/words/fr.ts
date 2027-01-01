@@ -21,7 +21,7 @@ export const fr: Words = {
   undoIt: 'Touche Annuler pour retrouver ta flamme.', undoNew: 'Nouveau ! « Annuler » efface l’erreur et te rend ta flamme, deux fois par grille.', how: 'Touche pour barrer. Touche deux fois pour un dragon.', howSpoken: 'Un double toucher barre la case. L’action Placer un dragon en pose un.',
   outOfLives: { title: 'Plus de flammes', body: 'Trois nouvelles sont gratuites, quel que soit ton choix.', contest: 'Trois nouvelles sont gratuites. De toute façon, une bûche de ton feu de camp du défi part en fumée.' },
   lastLife: { title: 'Dernière flamme !', body: 'Prends ton temps.' },
-  tidy: { one: 'Bien barré !', all: 'Tout est clair !' }, party: 'Ça flambe !', hard: { title: 'Carte difficile !', body: 'Prends ton temps' }, praise: ['Ça chauffe !', 'Rugissant !', 'En feu !'],
+  tidy: { one: 'Bien barré !', all: 'Tout est clair !' }, party: 'Ça flambe !', hard: { title: 'Carte difficile !', body: 'Prends ton temps' }, praise: ['Ça chauffe !', 'Ça crépite !', 'Brûlant !', 'Rugissant !', 'En feu !', 'Volcanique !'], snug: 'Bien calé !',
   won: { again: ['Jamais abandonné', 'De retour, en mieux'], hard: ['Même les difficiles', 'C’était du costaud'], alone: ['Pas une dispute', 'De la place pour tous'], clean: ['Chacun à sa place', 'Tous bien installés'], slipped: ['Enfin la paix', 'Enfin chez soi'] },
   truths: { again: 'Tu as réessayé, et tu as réussi.', hard: 'C’était difficile, et tu as réussi.', hardClean: 'C’était difficile, et chaque dragon du premier coup.', hardAlone: 'Une difficile, sans aide et sans erreur.', alone: 'Sans aide et sans erreur.', clean: 'Chaque dragon du premier coup.', slippedAlone: 'Tu as tout fait sans aide.', slipped: (n) => `Les ${n} dragons ont tous leur place.` },
   hints: {

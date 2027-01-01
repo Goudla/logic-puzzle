@@ -8,16 +8,19 @@ import { motion } from '../../ui/motion';
 import { type Box, NOTHING_SEEN, type Story, follow } from './story';
 
 const { story } = motion;
-/** When the ember is home, when the count goes up, and when nothing of the story moves any more. */
-export const HOME = story.ember + story.flight;
-export const COUNTED = HOME + story.count;
-export const OVER = Math.max(HOME + story.trail, story.points + story.read);
+/** When the ember leaves, when it is home, when the count goes up, and when nothing of the story moves any more. Without movement it is the same order, and only the flight is left out. */
+export const clockOf = (still: boolean) => {
+  const leaves = still ? story.points + story.calm : story.ember;
+  const home = still ? leaves : leaves + story.flight;
+  return { leaves, home, counted: home + story.count, over: home + story.trail };
+};
 
-/** The successes that are being told, the regions that aren't ticked off yet because their ember is still in the air, and how many the count still leaves out. */
+/** The successes that are being told, the regions that aren't ticked off yet, those whose ember is in the air, and how many the count still leaves out. */
 export function useStories(session: Session | null, { still, sound, vibration }: { still: boolean; sound: boolean; vibration: boolean }) {
   const { tune } = useTheme();
   const { width, height } = useWindowDimensions();
   const [seen, setSeen] = useState(NOTHING_SEEN);
+  const [flying, setFlying] = useState<readonly number[]>([]);
   const [home, setHome] = useState<readonly number[]>([]);
   const [counted, setCounted] = useState<readonly number[]>([]);
   // Worked out while drawing, so that the key never shows a region found for one frame before its ember has even left.
@@ -25,32 +28,43 @@ export function useStories(session: Session | null, { still, sound, vibration }:
   if (now !== seen) setSeen(now);
   const { stories } = now;
 
-  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>[]>());
-  const stop = useCallback((id: number) => { timers.current.get(id)?.forEach(clearTimeout); timers.current.delete(id); }, []);
+  const running = useRef(new Map<number, { readonly began: number; readonly timers: ReturnType<typeof setTimeout>[] }>());
   const on = useRef({ tune, sound, vibration });
   useEffect(() => { on.current = { tune, sound, vibration }; });
   useEffect(() => {
-    const running = timers.current;
-    for (const id of running.keys()) if (!stories.some((s) => s.id === id)) stop(id);
-    for (const { id, nth } of stories) {
-      if (running.has(id)) continue;
-      running.set(id, [
-        setTimeout(() => { setHome((all) => [...all.slice(-20), id]); if (!still) touchDown(on.current); }, HOME),
-        setTimeout(() => { setCounted((all) => [...all.slice(-20), id]); arrive(nth, on.current.tune, on.current); }, still ? story.points : COUNTED),
-        setTimeout(() => setSeen((s) => ({ ...s, stories: s.stories.filter((x) => x.id !== id) })), OVER),
-      ]);
+    const all = running.current;
+    const clock = clockOf(still);
+    const stop = (id: number) => all.get(id)?.timers.forEach(clearTimeout);
+    for (const id of all.keys()) if (!stories.some((s) => s.id === id)) { stop(id); all.delete(id); }
+    /** Plays what is left of it from a moment of its clock on. */
+    const tell = ({ id, nth }: Story, from: number) => {
+      const then = (at: number, what: () => void) => setTimeout(what, Math.max(0, at - from));
+      const known = (ids: readonly number[]) => [...ids.slice(-20), id];
+      stop(id);
+      all.set(id, { began: Date.now() - from, timers: [
+        then(clock.leaves, () => setFlying(known)),
+        then(clock.home, () => { setHome(known); arrive(nth, on.current.tune, on.current); }),
+        then(clock.counted, () => { setCounted(known); touchDown(on.current); }),
+        then(clock.over, () => setSeen((s) => ({ ...s, stories: s.stories.filter((x) => x.id !== id) }))),
+      ] });
+    };
+    for (const told of stories) {
+      const known = all.get(told.id);
+      if (!known) tell(told, 0);
+      // The next one has landed, so the ember of this one leaves now. Nobody has to wait for it.
+      else if (told !== stories.at(-1) && Date.now() - known.began < clock.leaves) tell(told, clock.leaves);
     }
-  }, [stories, still, stop]);
-  useEffect(() => { const running = timers.current; return () => { running.forEach((all) => all.forEach(clearTimeout)); running.clear(); }; }, []);
+  }, [stories, still]);
+  useEffect(() => { const all = running.current; return () => { all.forEach(({ timers }) => timers.forEach(clearTimeout)); all.clear(); }; }, []);
 
   // Everything has moved, so nothing would arrive where it should.
   const end = useCallback(() => setSeen((s) => (s.stories.length ? { ...s, stories: [] } : s)), []);
   const [shape, setShape] = useState(`${width} ${height}`);
   if (shape !== `${width} ${height}`) { setShape(`${width} ${height}`); end(); }
 
-  const waiting = still ? [] : stories.filter((s) => !home.includes(s.id)).map((s) => s.region);
-  const uncounted = still ? 0 : stories.filter((s) => !counted.includes(s.id)).length;
-  return { stories: stories as readonly Story[], waiting, uncounted, end };
+  const waiting = stories.filter((s) => !home.includes(s.id));
+  const uncounted = stories.filter((s) => !counted.includes(s.id)).length;
+  return { stories, waiting: waiting.map((s) => s.region), flying: waiting.filter((s) => flying.includes(s.id)).map((s) => s.region), uncounted, end };
 }
 
 /** How many of the lives that were kept have paid their points so far, at the end. All of them, unless a board has just been won here. `together` is for where they are counted one by one on the next screen. */
@@ -60,7 +74,7 @@ export function useBonus(session: Session | null, still: boolean, together = fal
   useEffect(() => {
     setPaid(0);
     if (!left) return;
-    const timers = together ? [setTimeout(() => setPaid(left), COUNTED)] : Array.from({ length: left }, (_, i) => setTimeout(() => setPaid(i + 1), COUNTED + motion.bonus.wait + i * motion.bonus.step));
+    const timers = together ? [setTimeout(() => setPaid(left), clockOf(false).counted)] : Array.from({ length: left }, (_, i) => setTimeout(() => setPaid(i + 1), clockOf(false).counted + motion.bonus.wait + i * motion.bonus.step));
     return () => timers.forEach(clearTimeout);
   }, [left, together]);
   return left ? Math.min(paid, left) : Infinity;

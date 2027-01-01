@@ -193,6 +193,21 @@ export function tidied(s: Session): { readonly pieces: readonly number[]; readon
   return pieces.length ? { pieces, all: all.every((p) => !open(s.cells, p)) } : null;
 }
 
+/** Regions that share a side with this one. */
+function beside({ size, regions }: Session['board'], region: number): readonly number[] {
+  const near = new Set<number>();
+  regions.forEach((r, i) => { for (const j of [i % size < size - 1 ? i + 1 : -1, i + size < size * size ? i + size : -1]) if (j >= 0 && regions[j] !== r) { if (r === region) near.add(regions[j]); if (regions[j] === region) near.add(r); } });
+  return [...near];
+}
+
+/** The pieces round the newest one, if its region was the last open one among all those beside it. It happens about once on a board, and never with the last piece, which has a feast of its own. */
+export function settles(s: Session): readonly number[] | null {
+  if (s.event.kind !== 'right' || s.event.helped) return null;
+  const left = regionsLeft(s);
+  const near = beside(s.board, s.board.regions[s.event.cells[0]]);
+  return near.length > 1 && near.every((r) => !left.includes(r)) ? piecesOf(s).filter((c) => near.includes(s.board.regions[c])) : null;
+}
+
 /** Empty squares that a piece already rules out. A hint counts them as gone, so it has to show them. */
 export function blockedNow(s: Session): number[] {
   const { sees } = new Reasoner(s.board);

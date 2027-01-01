@@ -2,7 +2,7 @@ import type { Unit, Words } from './types';
 
 type Nouns = { readonly piece: string; readonly pieces: string; readonly region: string; readonly lands: string; readonly life: string; readonly lives: string; readonly regions: readonly string[] };
 /** What a theme says in its own way. */
-type Own = Pick<Words, 'app' | 'title' | 'credits' | 'wrong' | 'outOfLives' | 'lastLife' | 'tidy' | 'party' | 'hard' | 'praise' | 'won' | 'prizes' | 'week'> & { readonly contest: Omit<Words['contest'], 'win' | 'sum'>; readonly share: Words['share'] };
+type Own = Pick<Words, 'app' | 'title' | 'credits' | 'wrong' | 'outOfLives' | 'lastLife' | 'tidy' | 'party' | 'hard' | 'praise' | 'snug' | 'won' | 'prizes' | 'week'> & { readonly contest: Omit<Words['contest'], 'win' | 'sum'>; readonly share: Words['share'] };
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const and = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);

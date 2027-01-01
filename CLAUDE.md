@@ -5,3 +5,4 @@ Read AGENTS.md (Expo) and README.md (layout) first.
 - Nothing outside `src/theme` may name a character, a colour or a font.
 - Every board comes from our own generator. Never copy one from another game.
 - Collect nothing. No network calls after the first load.
+- A character is animated with drawn poses only, never by squashing, stretching, bending or mirroring a picture (see README, How a character moves).

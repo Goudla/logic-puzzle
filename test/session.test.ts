@@ -270,3 +270,28 @@ describe('why a try was wrong', () => {
     expect(game.clashes(s)).toEqual([]);
   });
 });
+
+test('a piece settles its region when that was the last open one beside its neighbours, and then the neighbours are named', () => {
+  let seen = 0;
+  for (let n = 20; n < 60; n++) {
+    const board = levelBoard(n, 8);
+    let s = game.start(board);
+    // In no order at all, as a player finds them.
+    for (const c of board.solution.filter((c) => !board.givens.includes(c)).sort((a, b) => ((a * 7919) % 101) - ((b * 7919) % 101))) {
+      s = game.place(s, c);
+      const round = game.settles(s);
+      const { size, regions } = board;
+      const mine = regions[c];
+      const near = new Set(regions.flatMap((r, i) => [[i, i % size < size - 1 ? i + 1 : i], [i, i + size < size * size ? i + size : i]]).filter(([a, b]) => regions[a] !== regions[b] && [regions[a], regions[b]].includes(mine)).map(([a, b]) => (regions[a] === mine ? regions[b] : regions[a])));
+      const open = game.regionsLeft(s);
+      // Never with the last piece, which has a feast of its own.
+      const due = s.status === 'playing' && near.size > 1 && [...near].every((r) => !open.includes(r));
+      expect(!!round).toBe(due);
+      if (round) { seen++; expect(new Set(round.map((i) => regions[i]))).toEqual(near); }
+    }
+    expect(game.settles(game.undo(s))).toBeNull();
+  }
+  // About once on a board, so that it stays something.
+  expect(seen).toBeGreaterThan(20);
+  expect(seen).toBeLessThan(70);
+});

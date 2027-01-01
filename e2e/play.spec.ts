@@ -295,9 +295,11 @@ test('three quick ones all fly at once, and each stays till it is home', async (
   const board = levelBoard(16, 8);
   for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3)) await place(page, c);
   await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(3, { timeout: 600 });
+  // Three embers may be up at once, but never more than one number.
+  await expect.poll(() => page.getByTestId('points').evaluateAll((all) => all.filter((e) => Number(getComputedStyle(e).opacity) > 0.5).length)).toBe(1);
 });
 
-test('praise comes even when the next cross is quicker than its ember', async ({ page }) => {
+test('praise comes with the points, also when a cross follows at once', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
@@ -306,29 +308,30 @@ test('praise comes even when the next cross is quicker than its ember', async ({
   await place(page, todo[0]);
   await place(page, todo[1]);
   await page.getByTestId(`cell-${board.regions.findIndex((_, i) => !board.solution.includes(i))}`).click();
-  await expect(page.getByTestId('said')).toBeVisible({ timeout: 2500 });
+  await expect(page.getByTestId('said')).toContainText('2 right in a row', { timeout: 700 });
 });
 
-test('at an easy pace each praise can be read, and the next one takes its place', async ({ page }) => {
+test('every one of a run has a praise word of its own in the same place, and it is gone before the next one at an easy pace', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
   const seen = await page.evaluateHandle(() => {
-    const spans: { text: string; since: number; long: number }[] = [];
+    const spans: { text: string; since: number; long: number; many: number }[] = [];
     const look = () => {
-      const text = document.querySelector('[data-testid="said"]')?.textContent?.replace(/\d+/, '') ?? ''; // Its number goes on in place.
+      const all = document.querySelectorAll('[data-testid="said"]');
+      const text = all[0]?.textContent ?? '';
       const last = spans.at(-1);
-      if (last?.text === text) last.long = performance.now() - last.since; else spans.push({ text, since: performance.now(), long: 0 });
+      if (last?.text === text) { last.long = performance.now() - last.since; last.many = Math.max(last.many, all.length); } else spans.push({ text, since: performance.now(), long: 0, many: all.length });
       requestAnimationFrame(look);
     };
     look();
     return spans;
   });
-  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 4)) { await place(page, c); await page.waitForTimeout(1500); }
+  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 4)) { await place(page, c); await page.waitForTimeout(1900); }
   const shown = (await seen.jsonValue()).filter((s) => s.text);
-  expect(shown.length).toBeGreaterThan(1);
-  for (const { long } of shown.slice(0, -1)) expect(long).toBeGreaterThan(900);
+  expect(shown.map((s) => s.text)).toEqual(['Toasty!2 right in a row', 'Crackling!3 right in a row', 'Sizzling!4 right in a row']);
+  for (const { long, many } of shown) { expect(long).toBeGreaterThan(600); expect(many).toBe(1); }
 });
 
 for (const movement of ['with', 'without'] as const) test(`big praise goes away by itself ${movement} movement, also when more pieces come`, async ({ page }) => {
@@ -354,7 +357,7 @@ for (const movement of ['with', 'without'] as const) test(`quick fingers get the
   // The one before it may still be on its way out.
   const said = page.getByTestId('said').last();
   await expect(said).toContainText('5 right in a row', { timeout: 5000 });
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(300);
   await expect(said).toContainText('5 right in a row');
   await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 4000 });
 });
@@ -390,8 +393,10 @@ test('without movement the points and the marker still show, and nothing flies',
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
   await place(page, board.solution.find((c) => !board.givens.includes(c))!);
-  await expect(page.getByText(`${board.givens.length + 1} of ${board.size} lands`, { exact: true })).toBeVisible({ timeout: 400 });
+  // The same order as with movement: the points, and when they are gone the count.
   await expect(page.getByTestId('points')).toHaveCSS('opacity', '1');
+  await expect(page.getByText(`${board.givens.length} of ${board.size} lands`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${board.givens.length + 1} of ${board.size} lands`, { exact: true })).toBeVisible();
   await expect(page.getByTestId('points')).toHaveCSS('opacity', '0');
 });
 

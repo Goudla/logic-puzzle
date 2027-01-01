@@ -62,16 +62,16 @@ export function utter(what: Utterance, voice: Theme['voice'], on: { voice: boole
   setTimeout(() => void play(noises[pick]), what === 'look' ? 0 : 130);
 }
 
-/** An ember touches the key: the lightest tap there is, just before the count and its note. */
-export function touchDown(on: { vibration: boolean }): void {
-  if (on.vibration && Platform.OS !== 'web') void Haptics.selectionAsync().catch(nothing);
-}
-
-/** The count goes up: a light tap, and the next note of the board's tune. */
+/** An ember is home: a light tap, and the next note of the board's tune. */
 export function arrive(nth: number, tune: readonly number[], on: { sound: boolean; vibration: boolean }): void {
   if (on.vibration && Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(nothing);
   const note = tune[Math.min(nth, tune.length) - 1];
   if (on.sound && note !== undefined) void play(note);
+}
+
+/** The count goes up after it: the lightest tap there is. */
+export function touchDown(on: { vibration: boolean }): void {
+  if (on.vibration && Platform.OS !== 'web') void Haptics.selectionAsync().catch(nothing);
 }
 
 async function play(source: number): Promise<void> {

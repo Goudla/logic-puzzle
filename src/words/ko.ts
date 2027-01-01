@@ -45,7 +45,7 @@ export const ko: Sentences = {
     livesLeft: (n) => `${n}개 남았어요.`, livesOf: (n, all) => `${all}개 중 ${n}개 남음`,
     rules: '규칙.', broken: (rules) => `지금 어긴 규칙: ${rules}.`, toDo: (lands) => `남은 곳: ${lands}`, nothing: '없음',
     notHere: '여기는 아니에요', tooClose: '너무 붙음!', rowTaken: '가로 겹침!', columnTaken: '세로 겹침!', tapUndo: '되돌리기 누르기', halfway: '절반 왔어요!', nothingToUndo: '되돌릴 게 없어요', undosUsed: '두 번 다 썼어요',
-    runOf: (n) => `${n}번 연속 정답`, runOver: '연속 정답은 처음부터 다시 시작해요.', noRule: '아직 규칙은 어기지 않았지만, 이러면 나머지가 들어갈 자리가 없어요.', larger: '규칙 크게 보기', noMistakes: '실수 없이', allCrossed: '모두 표시했어요', oneCrossed: '여기는 다 됐어요',
+    runOf: (n) => `${n}번 연속 정답`, runOver: '연속 정답은 처음부터 다시 시작해요.', noRule: '아직 규칙은 어기지 않았지만, 이러면 나머지가 들어갈 자리가 없어요.', larger: '규칙 크게 보기', allCrossed: '모두 표시했어요', oneCrossed: '여기는 다 됐어요',
     goOn: '계속', keepGoing: '계속하기', sameBoard: '이 판 그대로', startAgain: '다시 하기', emptyBoard: '빈 판에서',
     clears: '판이 모두 비워져요.', clearIt: '네, 비울게요', keepPlaying: '계속하기',
   },

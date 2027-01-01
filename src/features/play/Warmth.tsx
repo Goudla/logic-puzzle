@@ -27,9 +27,9 @@ const RINGS: readonly { readonly wide: number; readonly colour: Colour; /** The 
   { wide: 34, colour: 'life', from: 1, to: 2 },
   { wide: 42, colour: 'life', from: 2, to: 3 },
 ];
-/** High when the piece lands, low while its ember flies, and high again when the praise for it comes. */
+/** High when the piece lands, and down again as its ember flies. */
 const { flames } = warm;
-const BURNING = motion.story.land + warm.rise + flames.hold + flames.fall + flames.low + warm.rise + flames.high + flames.fall;
+const BURNING = motion.story.land + warm.rise + flames.hold + flames.fall;
 
 /** What stays between one piece and the next, for as long as the run lasts: a line, a wider one, and one with fire round it. */
 const LOW = [0, 0.5, 1.3, 2];
@@ -56,7 +56,7 @@ function useBurn({ event, run, turn }: Session) {
     if (event.kind === 'note' || event.kind === 'clear') return;
     const to = (level: number, duration: number) => withTiming(level * BURNS, { duration });
     burn.value = (event.kind === 'right' || event.kind === 'won') && !event.helped && heatOf(run) >= BURNS
-      ? withDelay(motion.story.land, withSequence(to(1, warm.rise), to(1, flames.hold), to(0.42, flames.fall), to(0.42, flames.low), to(0.9, warm.rise), to(0.9, flames.high), to(0, flames.fall)))
+      ? withDelay(motion.story.land, withSequence(to(1, warm.rise), to(1, flames.hold), to(0, flames.fall)))
       : to(0, warm.cool);
   }, [turn]);
   return burn;

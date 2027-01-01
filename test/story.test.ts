@@ -2,8 +2,7 @@ import { expect, test } from 'vitest';
 import { levelBoard } from '../src/content/boards';
 import { BONUS, goOn, note, place, restart, start, undo } from '../src/engine/session';
 import { layout } from '../src/features/play/fit';
-import { NOTHING_SEEN, at, edgeOf, flightOf, follow, plan, turned } from '../src/features/play/story';
-import { around } from '../src/theme/map/outline';
+import { NOTHING_SEEN, at, flightOf, follow, plan, sizeOf, turned } from '../src/features/play/story';
 
 const board = levelBoard(16, 8);
 const right = board.solution.filter((c) => !board.givens.includes(c));
@@ -15,15 +14,15 @@ test('a success is told once, with what it was worth and which one it is', () =>
   expect(seen.stories).toEqual([]);
   session = place(session, right[0]);
   seen = follow(seen, session);
-  expect(seen.stories).toEqual([{ id: 1, cell: right[0], region: board.regions[right[0]], points: 100, more: 0, others: board.givens, place: 0, nth: board.givens.length + 1 }]);
+  expect(seen.stories).toEqual([{ id: 1, cell: right[0], region: board.regions[right[0]], points: 100, run: 1, settles: false, others: board.givens, place: 0, nth: board.givens.length + 1 }]);
   expect(follow(seen, session)).toBe(seen);
   // Three quick ones are three stories at once, and crosses in between change nothing.
   session = place(place(note(session, [wrong], true), right[1]), right[2]);
   seen = follow(follow(follow(seen, place(note(place(start(board), right[0]), [wrong], true), right[1])), session), session);
   expect(seen.stories.map((s) => s.nth - board.givens.length)).toEqual([1, 2, 3]);
-  // Each has a place of its own, and says what the run has added.
+  // Each has a place of its own, and knows how long the run is, which warms its number.
   expect(seen.stories.map((s) => s.place)).toEqual([0, 1, 2]);
-  expect(seen.stories.map((s) => s.more)).toEqual([0, 10, 20]);
+  expect(seen.stories.map((s) => [s.points, s.run])).toEqual([[100, 1], [110, 2], [120, 3]]);
 });
 
 test('a mistake taken back leaves the stories alone, and a new start ends them', () => {
@@ -80,15 +79,20 @@ test.each(screens)('on a screen of %i by %i every ember leaves its square, bends
 test.each(screens)('on a screen of %i by %i the points stay whole and clear of the key, and the ember goes round them', (width, height) => {
   const { board: wide, beside } = layout(width, height, { margin: 7, below: 26 });
   const box = { x: beside ? 20 : (width - wide) / 2, y: beside ? 12 : 190, width: wide, height: wide };
-  const words = { width: 104, height: 36 };
   let covered = 0;
   for (const size of [4, 6, 10]) for (let i = 0; i < size * size; i++) {
+    const large = sizeOf({ width, height }, size);
+    const words = { width: large * 2.3, height: large * 1.16 };
     const marker = { x: beside ? box.x + wide + 150 : width - 100, y: 110, width: 23, height: 23 };
     const { points: { x, y }, flight } = plan(i, [], size, box, marker, { width, height }, words);
     expect(x).toBeGreaterThanOrEqual(4);
     expect(x + words.width).toBeLessThanOrEqual(width - 4);
     expect(y).toBeGreaterThan(box.y - 12);
-    if (Array.from({ length: 30 }, (_, k) => at(flight!, k / 29)).filter((p) => p.x > x && p.x < x + words.width && p.y > y + 6 && p.y < y + 30).length > 1) covered++;
+    // Straight above its square, unless the screen ends there.
+    const middle = box.x + ((i % size) + 0.5) * (wide / size);
+    if (middle - words.width / 2 > 7 && middle + words.width / 2 < width - 7) expect(x + words.width / 2).toBeCloseTo(middle);
+    // The number is gone in the first sixth of the flight.
+    if (Array.from({ length: 6 }, (_, k) => at(flight!, k / 29)).filter((p) => p.x > x && p.x < x + words.width && p.y > y + 6 && p.y < y + words.height - 6).length > 1) covered++;
   }
   expect(covered).toBe(0);
 });
@@ -111,13 +115,4 @@ test('an ember goes round the points and the other pieces where there is a way',
   for (const y of [300, 360, 420, 480]) expect(inside({ x: 300, y, width: 60, height: 40 })).toBe(0);
   // The points right above a square in the corner.
   expect(inside({ x: 270, y: 490, width: 110, height: 50 })).toBeLessThan(2);
-});
-
-test('the light runs once all the way round any land', () => {
-  for (const region of new Set(board.regions)) {
-    const { x, y, length } = edgeOf(around(board.size, (c) => board.regions[c] === region), 48);
-    expect(Math.hypot(x[0] - x.at(-1)!, y[0] - y.at(-1)!)).toBeLessThan(1);
-    expect(length).toBeGreaterThan(48 * 3);
-    expect([...x, ...y].every(Number.isFinite)).toBe(true);
-  }
 });
