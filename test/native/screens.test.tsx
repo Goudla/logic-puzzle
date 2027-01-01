@@ -1,13 +1,14 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useEffect } from 'react';
 import { AccessibilityInfo, DeviceEventEmitter, Linking, Platform, Share } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
 import { usePlayers } from '../../src/features/players/store';
 import { useProgress } from '../../src/features/progress';
-import { Unrolling } from '../../src/features/play/Unrolling';
-import { ThemeProvider, themes } from '../../src/theme';
+import { BUILT, useBuild } from '../../src/features/play/Building';
+import { themes } from '../../src/theme';
 import { motion } from '../../src/ui/motion';
 import { touch } from './finger';
 
@@ -63,14 +64,25 @@ test('no screen slides in from the side', async () => {
   for (const one of all) expect(one.props).toMatchObject({ stackAnimation: 'fade', transitionDuration: 220 });
 });
 
-test('a board starts to unroll when its screen has faded in, not under it', async () => {
-  await render(<ThemeProvider language="en"><Unrolling width={300} fresh hurry={false} /></ThemeProvider>);
-  const there = () => screen.queryByTestId('unrolling', { includeHiddenElements: true });
+test('a board stops building itself in time, and at once when a finger comes', async () => {
+  const board = {};
+  const now: string[] = [];
+  let finger = () => {};
+  function Shows() { const { now: is, hurry } = useBuild(board, true, false, false); useEffect(() => { now.push(is); finger = hurry; }); return null; }
   const after = (ms: number) => act(async () => { jest.advanceTimersByTime(ms); });
-  await after(motion.screens + motion.unroll.open + 160);
-  expect(there()).toBeTruthy();
-  await after(motion.unroll.wait);
-  expect(there()).toBeNull();
+  await render(<Shows />);
+  await after(40);
+  await after(BUILT - 60);
+  expect(now.at(-1)).toBe('on');
+  await after(60);
+  expect(now.at(-1)).toBe('no');
+  await screen.unmount();
+  await render(<Shows key="again" />);
+  expect(now.at(-1)).toBe('soon');
+  await act(async () => finger());
+  expect(now.at(-1)).toBe('quick');
+  await after(motion.build.quick);
+  expect(now.at(-1)).toBe('no');
 });
 
 test('a back swipe that starts as a drag across the board is let go once', async () => {

@@ -11,6 +11,8 @@ import { motion } from '../../ui/motion';
 import { useAfter } from '../../ui/use-after';
 import type { Spot } from './two-taps';
 import { useBoardTouch } from './useBoardTouch';
+import { Comes, GroundComes, landed } from './Building';
+import { inTurn } from '../../theme/ground';
 
 /** `lit` stays bright, `look` gets a ring, `gone` can't be used any more, `out` is about to be crossed out and `place` to get a piece. */
 export type Pointer = { readonly lit: readonly number[]; readonly look: readonly number[]; readonly out: readonly number[]; readonly gone: readonly number[]; readonly place?: number; /** Crosses that are in the wrong place. */ readonly fix: readonly number[]; /** Shows the crosses and the piece it would add. Without it the squares wait empty for a finger. */ readonly preview: boolean };
@@ -33,6 +35,8 @@ type Props = {
   readonly pointer: Pointer | null;
   readonly patterns: boolean;
   readonly still: boolean;
+  /** The regions are only just rising, so what stands on them waits for its own. */
+  readonly rising?: boolean;
   /** A piece acts out its success when it lands: a bump, a breath, and out with the ember. */
   readonly tells?: boolean;
   readonly won: boolean;
@@ -49,10 +53,11 @@ type Props = {
 const web = Platform.OS === 'web';
 const SAME_TOUCH = 60;
 
-export const Board = memo(function Board({ board, cells, width, event, upset, clash, ripple, glad, party = false, pointer, patterns, still, tells = false, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
+export const Board = memo(function Board({ board, cells, width, event, upset, clash, ripple, glad, party = false, pointer, patterns, still, rising = false, tells = false, won, locked, onTap, onPlace, onNote, onPass, onTouch, anywhere }: Props) {
   const theme = useTheme();
   const cell = width / board.size;
   const opened = useAfter(true, 0);
+  const turns = useMemo(() => new Map(inTurn(board.size, board.regions).map(({ region, turn }) => [region, landed(turn)])), [board]);
   // The crosses are there at once for the game. The picture lets the helper bring them one by one.
   const bringing = !still && event.kind === 'note' && event.helped && theme.Helper ? event.cells : null;
   const brought = useMemo(() => bringing && shortest(bringing, board.size), [bringing, board.size]);
@@ -72,12 +77,12 @@ export const Board = memo(function Board({ board, cells, width, event, upset, cl
   return (
     <GestureDetector gesture={gesture}>
       <View testID="board" style={{ width, height: width }} accessibilityRole="none">
-        <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} />
+        <theme.Ground size={board.size} regions={board.regions} width={width} patterns={patterns} Part={GroundComes} />
         {clash?.length && event.kind === 'wrong' ? <Clashing key={event.cells[0]} cell={event.cells[0]} clash={clash} board={board} side={cell} width={width} theme={theme} still={still} /> : null}
         {pressed !== null && '.n'.includes(cells[pressed]) && <Pressed index={pressed} size={board.size} cell={cell} theme={theme} />}
         {[...cells].map((_, i) => (
           <Cell key={i} index={i} letter={letterOf(i)} board={board} cell={cell} theme={theme} mood={upset?.includes(i) ? 'wrong' : party || glad?.includes(i) ? 'happy' : moodOf(i, cells, event, won)} still={still}
-            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} tells={tells} opened={opened} late={brought && hurried !== brought && brought.includes(i) ? broughtAt(brought.indexOf(i)) : 0} ripple={still ? undefined : ripple?.get(i)} />
+            just={'cells' in event && event.cells.includes(i)} asked={pointer?.place === i ? 'place' : pointer?.fix.includes(i) ? 'fix' : pointer?.out.includes(i) ? 'out' : undefined} onNote={onNote} onPlace={onPlace} locked={locked} won={won} party={party} tells={tells} opened={opened} late={brought && hurried !== brought && brought.includes(i) ? broughtAt(brought.indexOf(i)) : 0} ripple={still ? undefined : ripple?.get(i)} waits={rising ? turns.get(board.regions[i]) : undefined} />
         ))}
         {brought && hurried !== brought && <Hopping key={brought.join()} cells={brought} size={board.size} side={cell} theme={theme} />}
         {pointer && <Pointing key={`${pointer.out} ${pointer.place} ${pointer.look}`} still={still} pointer={pointer} regions={board.regions} size={board.size} width={width} theme={theme} />}
@@ -160,11 +165,11 @@ function Pointing({ pointer, still, regions, size, width, theme }: { pointer: Po
 }
 
 type CellProps = {
-  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** The board has been there for a moment, so what comes now is new. */ opened: boolean; /** A cross that somebody has to bring first. */ late: number; ripple?: number; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; tells: boolean; still: boolean; locked: boolean;
+  index: number; letter: string; board: BoardShape; cell: number; theme: Theme; mood: PieceMood; just: boolean; /** The board has been there for a moment, so what comes now is new. */ opened: boolean; /** A cross that somebody has to bring first. */ late: number; ripple?: number; /** When the region under it has risen. */ waits?: number; /** What a hint points at here. */ asked?: 'out' | 'place' | 'fix'; won: boolean; party: boolean; tells: boolean; still: boolean; locked: boolean;
   onNote(cells: readonly number[], on: boolean): void; onPlace(cell: number): void;
 };
 
-const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, opened, late, ripple, asked, won, party, tells, still, locked, onNote, onPlace }: CellProps) {
+const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just, opened, late, ripple, waits, asked, won, party, tells, still, locked, onNote, onPlace }: CellProps) {
   const { w, locale } = useWords();
   const { size, regions } = board;
   const [row, col] = [rowOf(size, index), colOf(size, index)];
@@ -186,7 +191,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {...(web ? keyboard(index, size, toggle, onPlace) : null)}
       style={{ position: 'absolute', left: col * cell, top: row * cell, width: cell, height: cell, alignItems: 'center', justifyContent: 'center' }}
     >
-      {theme.board.busy && (letter === 'n' || isPiece(letter)) && <Late by={letter === 'n' ? late : 0}><View pointerEvents="none" style={{ position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }} /></Late>}
+      {theme.board.busy && (letter === 'n' || isPiece(letter)) && <Late by={letter === 'n' ? late : 0}><Comes grows at={waits ?? 0} style={{ pointerEvents: 'none', position: 'absolute', width: cell * 0.84, height: cell * 0.84, borderRadius: cell * 0.16, backgroundColor: region.fill }}>{null}</Comes></Late>}
       {letter === 'n' && (
         <Late by={late}>
         <Animated.View entering={opened && !still ? undefined : arriving} exiting={leaving} pointerEvents="none"><Cross size={cell * 0.6} theme={theme} fresh={opened && !still} ripple={ripple} /></Animated.View>
@@ -194,8 +199,8 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       )}
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
-        <Animated.View entering={just ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} order={row + col} wait={won && tells ? story.ember + story.flight : hop.wait}><Land on={just && !still} much={tells ? 0.5 : 1}><Acting on={tells && just && !still}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop>
+        <Animated.View entering={just || waits !== undefined ? undefined : arriving} exiting={leaving} pointerEvents="none">
+          <Comes grows at={waits ?? 0} takes={motion.build.rise * 0.8}><Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} order={row + col} wait={won && tells ? story.ember + story.flight : hop.wait}><Land on={just && !still} much={tells ? 0.5 : 1}><Acting on={tells && just && !still}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop></Comes>
         </Animated.View>
       )}
     </View>

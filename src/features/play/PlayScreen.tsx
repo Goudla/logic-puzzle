@@ -32,7 +32,7 @@ import { pointerOf } from './pointing';
 import { SEEN_RUN, brokenRules, lineOf, places, whyNot } from './why';
 import { useForgivingBack } from './use-back';
 import { Stories } from './Stories';
-import { Unrolling } from './Unrolling';
+import { Builds, Comes, Glows, JOINS, useBuild } from './Building';
 import { Flames, Warmth } from './Warmth';
 import { COUNTED, useBonus, usePlaces, useStories } from './use-stories';
 import { type Slot, isNext, keyOf, usePlay } from './store';
@@ -116,7 +116,9 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   }, [front, won, still, helped, hint, shape, session?.turn]);
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
-  const touch = useForgivingBack();
+  const forgive = useForgivingBack();
+  const { now, hurry } = useBuild(session?.board, !!session && untouched(session), still, !!session?.turn || !!hint);
+  const touch = useCallback(() => { forgive(); hurry(); }, [forgive, hurry]);
   const reader = useReader();
 
   // What a tall phone has left over goes between the parts first, then above and below them all, never between the board and the helpers.
@@ -199,25 +201,25 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const larger = Math.min(reading, 14);
   const helpers = heights.helpers + Math.min(16, spare * 0.15);
   const above = (
-    <View style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
+    <Comes at={motion.build.key} style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} waiting={waiting} uncounted={uncounted} places={spots} still={still} news={news} lamps={won && home} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={slip ? () => use('undo') : undefined} open={screen.fontScale > LARGE ? () => setRules(true) : undefined} room={larger} run={!lined && session.run > 1 && status !== 'outOfLives' && !wrong ? session.run : 0} />
+      <Glows />
       {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? words.outOfLives.contest : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(hint, words, w)}</Says>
         : rules ? <Says over room={room} title={words.needs.title} close={() => setRules(false)}>{words.needs.rules.map((rule) => `• ${rule}`).join('\n')}</Says>
         // With no line under the helpers, a try that breaks no rule is explained here.
         : !lined && wrong && !clash?.length && !closed ? <Says room={room} title={w.playing.notHere} close={() => setClosed(true)}>{[w.playing.noRule, broke && w.playing.runOver].filter(Boolean).join(' ')}</Says>
         : lesson ? <Says room={room} close={() => meet(lesson)}>{lesson === 'undo' ? words.undoNew : w.helpers.lessons[lesson]}</Says> : null}
-    </View>
+    </Comes>
   );
   const middle = (
     <View style={{ alignSelf: 'center' }}>
       <View style={{ padding: tray, borderRadius: theme.board.corner, backgroundColor: theme.board.framed ? colours.tray : 'transparent' }}>
-        {warms && <View style={{ position: 'absolute', left: tray, top: tray }}><Warmth session={session} width={width} still={still} /></View>}
+        {warms && <Comes at={JOINS} style={{ position: 'absolute', left: tray, top: tray }}><Warmth session={session} width={width} still={still} /></Comes>}
         <View ref={spots.put('board')} collapsable={false}><Board board={board} cells={session.cells} width={width} event={session.event} pointer={pointer}
           upset={upset} clash={clash} ripple={ripple} glad={glad} party={isParty(session)}
-          patterns={settings.patterns} still={still} tells won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} onTouch={touch} /></View>
-        {!still && <Unrolling width={width + tray * 2} hurry={session.turn > 0} fresh={untouched(session)} />}
-        {!still && burns && <View pointerEvents="none" style={{ position: 'absolute', left: tray, top: tray }}><Flames session={session} width={width} /></View>}
+          patterns={settings.patterns} still={still} rising={now !== 'no'} tells won={won} locked={status !== 'playing'} onTap={tap} onPlace={place} onNote={note} onPass={pass} onTouch={touch} /></View>
+        {!still && burns && <Comes at={JOINS} style={{ position: 'absolute', left: tray, top: tray, pointerEvents: 'none' }}><Flames session={session} width={width} /></Comes>}
         {/* Up from the foot of the board for a moment, and never in a finger's way: the start of a hard one, and a long run. */}
         {!still && ((hard && !session.turn && untouched(session)) || isParty(session)) && <View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: width + tray * 2, height: width * 1.05 }}><Embers brisk key={session.turn} count={16} width={width + tray * 2} height={width * 1.05} /></View>}
       </View>
@@ -230,17 +232,19 @@ export function PlayScreen({ slot }: { slot: Slot }) {
     : reader ? words.howSpoken : words.how;
   const tidy = won && (home || !!('helped' in session.event && session.event.helped));
   const below = (
-    <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
+    <Comes at={0} takes={motion.build.bar}><Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
       {status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label={w.playing.keepGoing} about={roomy ? w.playing.sameBoard : undefined} onPress={goOn} style={[{ flex: 1.2 }, !roomy && { paddingVertical: 2 }]} /><Button quiet label={w.playing.startAgain} about={roomy ? w.playing.emptyBoard : undefined} onPress={restart} style={[{ flex: 1 }, !roomy && { paddingVertical: 2 }]} /></View>
         : hint ? <Button big label={hintButton(hint, words, w)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words, w)); }} />
         // Once the board is done they are only a picture, till they fade.
-        : <Animated.View key={won ? 'done' : 'on'} ref={asleep(won)} aria-hidden={won} pointerEvents={won ? 'none' : 'auto'} style={resting}><Helpers mark={spots.put('undo')} height={helpers} level={level} undos={undoIsHere ? session.undos : null} canUndo={takes === 'crosses' || takes === 'mistake'} fresh={slip ? 'undo' : lesson} use={use} /></Animated.View>}
-      {lined && (status === 'playing' || won) && !tidy && !hint && <Words kind="small" style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14, textAlign: 'center' }}>{hintBelow}</Words>}
-    </Panel>
+        : <Animated.View key={won ? 'done' : 'on'} ref={asleep(won)} aria-hidden={won} pointerEvents={won ? 'none' : 'auto'} style={resting}><Comes at={motion.build.helpers}><Helpers mark={spots.put('undo')} height={helpers} level={level} undos={undoIsHere ? session.undos : null} canUndo={takes === 'crosses' || takes === 'mistake'} fresh={slip ? 'undo' : lesson} use={use} /></Comes></Animated.View>}
+      {lined && (status === 'playing' || won) && !tidy && !hint && <Comes at={motion.build.helpers} style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14 }}><Words kind="small" style={{ textAlign: 'center' }}>{hintBelow}</Words></Comes>}
+    </Panel></Comes>
   );
-  const bar = <Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} from={!still && session.event.kind === 'undo' && session.event.life ? fromUndo : null} still={still} score={session.score} paid={paid} together={together} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} />;
+  const returning = !still && session.event.kind === 'undo' && !!session.event.life;
+  const bar = <Comes at={motion.build.bar} style={{ zIndex: returning ? 2 : 0 }}><Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} from={returning ? fromUndo : null} still={still} score={session.score} paid={paid} together={together} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} /></Comes>;
 
   return (
+    <Builds value={now}>
     <Screen wide={beside} colour={colours.table} over={<>
       {won && finished && <Finish shown={session.score - (paid < livesKept(session) ? (livesKept(session) - paid) * BONUS : 0)} session={session} seconds={seconds} slot={slot} still={still} next={next} home={back} />}
       {panel && (
@@ -268,6 +272,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
       {!finished && <Stories stories={stories} hidden={wrong} board={board} places={spots} still={still} />}
       {won && !finished && <Pressable accessibilityRole="button" accessibilityLabel={w.playing.goOn} onPress={() => { if (seen) { end(); setHurried(true); } }} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
     </Screen>
+    </Builds>
   );
 }
 
