@@ -289,18 +289,19 @@ export function PlayScreen({ slot }: { slot: Slot }) {
 
 /** A few words in the key for what just happened. They go by themselves. */
 function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: boolean, /** Nothing under the helpers says how the run stands. */ alone: boolean, still: boolean): News | null {
-  const [news, setNews] = useState<News | null>(null);
-  const [coming, gone] = [useRef<ReturnType<typeof setTimeout> | undefined>(undefined), useRef<ReturnType<typeof setTimeout> | undefined>(undefined)];
+  const [news, setNews] = useState<{ readonly what: News; readonly long: number } | null>(null);
+  const coming = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const praised = useRef(false);
   const broken = useRef(false);
-  const stop = () => { clearTimeout(coming.current); clearTimeout(gone.current); praised.current = false; };
-  const show = (what: News, long: number) => { setNews(what); clearTimeout(gone.current); gone.current = setTimeout(() => { setNews(null); praised.current = false; }, long); };
+  const stop = () => { clearTimeout(coming.current); praised.current = false; };
+  // Its time begins when it has been drawn, so a slow phone doesn't show it for any shorter.
+  useEffect(() => { if (!news) return; const gone = setTimeout(() => { setNews(null); praised.current = false; }, news.long); return () => clearTimeout(gone); }, [news]);
   // It comes in the same beat as the points, every time, and takes the place of the one before it. So with quick fingers nothing queues up.
   const praise = (what: News, long: number) => {
     praised.current = true;
     clearTimeout(coming.current);
     coming.current = setTimeout(() => {
-      show(what, long);
+      setNews({ what, long });
     }, still ? 0 : motion.story.points);
   };
   useEffect(() => stop, []);
@@ -328,9 +329,9 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
     if (right && found) return praise(found, still ? motion.story.calm : motion.story.cheer);
     stop();
     if (!found) return setNews(null);
-    show(found, event.kind === 'wrong' ? motion.notice : turn ? motion.cheer : motion.cheer * 1.6);
+    setNews({ what: found, long: event.kind === 'wrong' ? motion.notice : turn ? motion.cheer : motion.cheer * 1.6 });
   }, [session?.turn]);
-  return news;
+  return news?.what ?? null;
 }
 
 /** On at once, and off when it has had time to cool. */
