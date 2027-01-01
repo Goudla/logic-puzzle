@@ -1,9 +1,9 @@
-import { type ReactNode, memo, useEffect, useRef } from 'react';
+import { type ReactNode, memo, useEffect, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { type Session, regionsLeft } from '../../engine/session';
-import { useTheme } from '../../theme';
+import { type MarkStep, useTheme } from '../../theme';
 import { Icon, Life } from '../../ui/Icon';
 import { Words, oneThing } from '../../ui/kit';
 import { motion } from '../../ui/motion';
@@ -23,7 +23,7 @@ const SIDE = 5 * SWATCH + 4 * BETWEEN;
 export type News = { readonly title: string; readonly more?: string; readonly sad?: boolean; /** A run so long that the edge burns. It gets fire of its own. */ readonly hot?: boolean; /** Neither praise nor a mistake. */ readonly plain?: boolean; /** The big moment of a run. It keeps its place longer. */ readonly grand?: boolean };
 
 /** What the map means, as on any paper map: what a piece needs at the left, and the regions, ticked off, at the right. */
-export function Key({ session, waiting, flying, uncounted, places, still, news, lamps, broken = [], undo, open, run = 0, room = 0 }: { /** How many are right in a row, where nothing else says so. */ run?: number; /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but aren't ticked off yet. */ waiting: readonly number[]; /** Those whose ember is in the air. */ flying: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
+export function Key({ session, waiting, breaking, uncounted, places, still, news, lamps, broken = [], undo, open, run = 0, room = 0 }: { /** How many are right in a row, where nothing else says so. */ run?: number; /** Shows the rules as large as the player's own text. Only where they are smaller here. */ open?(): void; /** Regions that are found, but aren't ticked off yet. */ waiting: readonly number[]; /** Those that break right now. */ breaking: readonly number[]; /** Found ones that the count doesn't have yet. */ uncounted: number; places: Places; still: boolean; session: Session; news: News | null; /** The board is done and every marker is found: they light up in turn. */ lamps: boolean; /** Rules a wrong try breaks, counted from nought. They stay lit until it is taken back. */ broken?: readonly number[]; /** Where a mistake can be taken back. */ undo?(): void; /** Height to spare for large text. */ room?: number }) {
   const { colours, life, shape, words } = useTheme();
   const { playing } = useWords().w;
   const { size } = session.board;
@@ -53,7 +53,7 @@ export function Key({ session, waiting, flying, uncounted, places, still, news, 
       </View>
       <View style={{ alignSelf: 'stretch', width: shape.edge ? 2 : 1, marginVertical: 7, borderRadius: 1, backgroundColor: colours.line }} />
       <View style={{ width: SIDE, alignSelf: 'stretch', justifyContent: 'center' }}>
-        <Regions session={session} waiting={waiting} flying={flying} uncounted={uncounted} places={places} still={still} lamps={lamps} away={!!news?.sad} columns={Math.ceil(size / 2)} />
+        <Regions session={session} waiting={waiting} breaking={breaking} uncounted={uncounted} places={places} still={still} lamps={lamps} away={!!news?.sad} columns={Math.ceil(size / 2)} />
         {run > 1 && !news?.sad && <View testID="run" accessible accessibilityLabel={playing.runOf(run)} style={{ position: 'absolute', right: -14, top: -16, flexDirection: 'row', alignItems: 'center', paddingLeft: 3, paddingRight: 8, height: 26, borderRadius: 13, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Life path={life} full colour={colours.life} edge={colours.ink} size={18} /><Words kind="number" maxScale={1.15} style={{ fontSize: 15, lineHeight: 20 }}>{run}</Words></View>}
         {news?.sad && <Said key={news.title + news.more} news={news} still={still} undo={undo} />}
       </View>
@@ -66,8 +66,8 @@ const Title = ({ children, colour }: { children: ReactNode; colour?: string }) =
 /** What a word covers goes out as the word comes in over it, and the other way round, so the place is never empty. */
 const useAway = (away: boolean) => useAnimatedStyle(() => ({ opacity: withTiming(away ? 0 : 1, { duration: motion.leave }) }), [away]);
 
-function Regions({ session, waiting, flying, uncounted, places, still, lamps, away, columns }: { lamps: boolean; session: Session; waiting: readonly number[]; flying: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
-  const { words, hatch, mark: { free } } = useTheme();
+function Regions({ session, waiting, breaking, uncounted, places, still, lamps, away, columns }: { lamps: boolean; session: Session; waiting: readonly number[]; breaking: readonly number[]; uncounted: number; places: Places; still: boolean; away: boolean; columns: number }) {
+  const { words, mark: { free } } = useTheme();
   const { playing } = useWords().w;
   const left = regionsLeft(session);
   const found = session.board.size - left.length - uncounted;
@@ -78,7 +78,7 @@ function Regions({ session, waiting, flying, uncounted, places, still, lamps, aw
       <Animated.View style={giving}><Title>{words.regionsDone(found, session.board.size)}</Title></Animated.View>
       <View style={{ width: columns * SWATCH + (columns - 1) * BETWEEN, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: BETWEEN, rowGap: free ? 2 : BETWEEN }}>
         {Array.from({ length: session.board.size }, (_, r) => (
-          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} away={!!hatch && !still && waiting.includes(r)} coming={flying.includes(r)} still={still} lamp={lamps && !still ? r : -1} put={places.put(`mark-${r}`)} />
+          <Mark key={r} region={r} found={!left.includes(r) && !waiting.includes(r)} breaking={breaking.includes(r)} still={still} lamp={lamps && !still ? r : -1} put={places.put(`mark-${r}`)} />
         ))}
       </View>
     </Animated.View>
@@ -97,26 +97,33 @@ function useSwell(number: number, still: boolean, much: number) {
 }
 
 const { story } = motion;
-/** An ember in the air is so near its marker by then that nobody can take it for another's. */
-const NEAR = story.flight * 0.5;
+/** How large a marker is while it breaks, so that nobody misses it on a phone. */
+const LARGE = 1.36;
 
-/** One region's place in the key. While its ember comes near it leans in with a bright edge, so the eye knows where to look. When the ember is home it lights up, swells, and shows what was found. Where a piece comes out of its marker, the place is hollow till what is left of it comes back. */
-const Mark = memo(function Mark({ region, found, away, coming, still, lamp, put }: { /** What stood here is on the board now. */ away: boolean; /** Its turn to light up at the end, counted from nought. -1 while there is none. */ lamp: number; region: number; found: boolean; /** Its ember is on the way. */ coming: boolean; still: boolean; put: ReturnType<Places['put']> }) {
+/** One region's place in the key. Once its piece is found it grows, shakes, cracks and breaks open, and then it shows what is left of it. */
+const Mark = memo(function Mark({ region, found, breaking, still, lamp, put }: { /** Its turn to light up at the end, counted from nought. -1 while there is none. */ lamp: number; region: number; found: boolean; breaking: boolean; still: boolean; put: ReturnType<Places['put']> }) {
   const { regions, colours, mark: { Draw, free } } = useTheme();
-  const [size, bright, light, was] = [useSharedValue(1), useSharedValue(0), useSharedValue(0), useRef(found)];
+  const [size, bright, light, tilt] = [useSharedValue(1), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
+  const [step, setStep] = useState<MarkStep>(found ? 'found' : 'whole');
+  // What has begun to break breaks to its end, also when its light is home sooner than that.
+  const broken = breaking || found;
+  const was = useRef(broken);
   useEffect(() => {
-    if (still || found === was.current) {
-      size.value = coming && !still ? withDelay(NEAR, withTiming(1.15, { duration: story.flight * 0.3 })) : 1;
-      bright.value = coming && !still ? withDelay(NEAR, withTiming(1, { duration: 120 })) : 0;
-      was.current = found;
+    const fresh = broken && !was.current;
+    was.current = broken;
+    if (!fresh || still) {
+      setStep(broken ? 'found' : 'whole');
+      [size.value, tilt.value, light.value] = [1, 0, 0];
       return;
     }
-    was.current = found;
-    if (!found) { size.value = 1; bright.value = 0; return; }
-    size.value = withSequence(withTiming(1.42, { duration: 110, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 260, easing: Easing.out(Easing.back(2.2)) }));
-    bright.value = withDelay(260, withTiming(0, { duration: 220 }));
-    light.value = withSequence(withTiming(0.9, { duration: 0 }), withTiming(0, { duration: 140 }));
-  }, [found, coming, still, light, was, size, bright]);
+    const { cracks, opens, settles } = story;
+    const open = { duration: 90, easing: Easing.out(Easing.quad) };
+    size.value = withSequence(withTiming(LARGE - 0.12, { duration: opens, easing: Easing.out(Easing.quad) }), withTiming(LARGE, open), withTiming(LARGE, { duration: settles - 90 }), withTiming(1, { duration: 240, easing: Easing.out(Easing.back(1.4)) }));
+    tilt.value = withSequence(...[-9, 9, -7, 7, 0].map((to) => withTiming(to, { duration: opens / 5 })));
+    light.value = withDelay(opens, withSequence(withTiming(0.9, { duration: 0 }), withTiming(0, { duration: 160 })));
+    const timers = [setTimeout(() => setStep('cracked'), cracks), setTimeout(() => setStep('open'), opens), setTimeout(() => setStep('found'), opens + settles)];
+    return () => timers.forEach(clearTimeout);
+  }, [broken, still, size, tilt, light]);
   useEffect(() => {
     if (lamp < 0) return;
     const { wait, step, up, down } = motion.lamps;
@@ -124,12 +131,11 @@ const Mark = memo(function Mark({ region, found, away, coming, still, lamp, put 
     size.value = withDelay(turn, withSequence(withTiming(1.3, { duration: up, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: down, easing: Easing.out(Easing.back(1.6)) })));
     bright.value = withDelay(turn, withSequence(withTiming(1, { duration: up }), withTiming(0.0, { duration: down })));
   }, [lamp, size, bright]);
-  const swelling = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  const swelling = useAnimatedStyle(() => ({ transform: [{ scale: size.value }, { rotate: `${tilt.value}deg` }] }));
   // While it is large it lies over its neighbours.
   const lifting = useAnimatedStyle(() => ({ zIndex: size.value > 1.01 ? 1 : 0 }));
   const edging = useAnimatedStyle(() => ({ opacity: bright.value }));
   const shining = useAnimatedStyle(() => ({ opacity: light.value }));
-  const glow = lamp < 0 ? colours.life : colours.action;
   const high = free ? FREE : SWATCH;
   const art = SWATCH * (free?.size ?? 1);
   return (
@@ -137,14 +143,14 @@ const Mark = memo(function Mark({ region, found, away, coming, still, lamp, put 
       <View ref={put} collapsable={false} style={{ width: SWATCH, height: high }}>
         <Animated.View testID={found ? `found-${region}` : undefined} style={[{ width: SWATCH, height: high }, free && { transformOrigin: '50% 100%' }, swelling]}>
           {free ? <>
-            <Animated.View style={[{ position: 'absolute', left: -3, right: -3, top: -2, bottom: -3, borderTopLeftRadius: '50%', borderTopRightRadius: '50%', borderBottomLeftRadius: '46%', borderBottomRightRadius: '46%', borderWidth: 3.5, borderColor: glow }, edging]} />
-            <View style={{ position: 'absolute', left: (SWATCH - art) / 2, bottom: 0, opacity: away ? 0.2 : 1 }}><Draw region={region} size={art} found={found} /></View>
+            <Animated.View style={[{ position: 'absolute', left: -3, right: -3, top: -2, bottom: -3, borderTopLeftRadius: '50%', borderTopRightRadius: '50%', borderBottomLeftRadius: '46%', borderBottomRightRadius: '46%', borderWidth: 3.5, borderColor: colours.action }, edging]} />
+            <View style={{ position: 'absolute', left: (SWATCH - art) / 2, bottom: 0 }}><Draw region={region} size={art} step={step} /></View>
             <Animated.View style={[{ position: 'absolute', inset: 1, borderTopLeftRadius: '50%', borderTopRightRadius: '50%', borderBottomLeftRadius: '46%', borderBottomRightRadius: '46%', backgroundColor: colours.key }, shining]} />
           </> : <>
-            <Animated.View style={[{ position: 'absolute', inset: -3.5, borderRadius: 10, backgroundColor: glow }, edging]} />
+            <Animated.View style={[{ position: 'absolute', inset: -3.5, borderRadius: 10, backgroundColor: colours.action }, edging]} />
             <View style={{ width: SWATCH, height: SWATCH, borderRadius: 7, borderWidth: 1.5, borderColor: colours.ink, backgroundColor: regions[region].fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
               {/* Until it is found it shows its drawing, so nobody has to go by the colour alone. */}
-              <Draw region={region} size={SWATCH - 3} found={found} />
+              <Draw region={region} size={SWATCH - 3} step={step} />
               <Animated.View style={[{ position: 'absolute', inset: 0, backgroundColor: colours.key }, shining]} />
             </View>
           </>}

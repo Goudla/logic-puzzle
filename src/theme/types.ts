@@ -34,7 +34,6 @@ export type Theme = {
   readonly Ground: ComponentType<GroundProps>;
   /** One region's marker in the key, and what it becomes once its piece is found. */
   readonly mark: MarkStyle;
-  readonly hatch?: HatchStyle;
   /** What grows with each win in a contest, from `at` nought up to `most`. A picture that gets larger, never a row of steps. */
   readonly Growing: ComponentType<{ size: number; at: number; most: number }>;
   /** Where the week's path leads. `found` once the player is there. */
@@ -86,25 +85,16 @@ export type HeroProps = { readonly mood: Mood; readonly size: number; readonly s
 /** `id` is for the code. What it is called is in the theme's words. */
 export type Drawn = { readonly id: string; readonly Draw: ComponentType<{ size: number }> };
 
-/** How a region's marker looks before and after its piece is found. */
+/** A marker breaks open in three steps: `cracked`, `open` while something flies out of it, and `found` from then on. */
+export type MarkStep = 'whole' | 'cracked' | 'open' | 'found';
+/** How a region's marker looks before, while and after its piece is found. */
 export type MarkStyle = {
-  /** They have to differ in outline and not only in colour, and read at 20 points. */
-  readonly Draw: ComponentType<{ region: number; size: number; found: boolean }>;
+  /** `whole` and `found` have to differ in outline and not only in colour, and read at 20 points. */
+  readonly Draw: ComponentType<{ region: number; size: number; step: MarkStep }>;
+  /** What bursts off it as it opens. Without it nothing does. */
+  readonly Bit?: ComponentType<{ region: number; i: number; size: number }>;
   /** It stands free, and its picture is this much larger than its place. Without it the key puts it on a tile of the region's colour. */
   readonly free?: { readonly size: number };
-};
-
-/**
- * What a right piece comes out of, as a row of drawn steps in the square that was tapped. Without it the piece simply lands.
- * What is left of it then flies to the key in place of an ember. More steps or other drawings need no change anywhere else.
- */
-export type HatchStyle = {
-  readonly Draw: ComponentType<{ region: number; size: number; step: number }>;
-  /** When each step after the first one comes, in milliseconds after the tap. The last one stays till its shell leaves. */
-  readonly at: readonly number[];
-  /** How large a picture is for its square. It stands on the square's lower edge. */
-  readonly size: number;
-  readonly Left: ComponentType<{ region: number; size: number }>;
 };
 
 /** The last three belong to a success: it comes down with a bump, draws a breath, and blows out the ember. */

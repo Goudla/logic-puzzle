@@ -8,7 +8,7 @@ import { fromSheet } from '../pictures';
 import { plain } from '../plain';
 import type { Look, RegionStyle } from '../types';
 import { mapScene } from './Scene';
-import { Bits, hatch, mark } from './eggs';
+import { mark } from './eggs';
 import { map as asMap } from './lands';
 import { around } from './outline';
 import { PLACES, facesOf, framesOf, thingsOf } from './prizes';
@@ -26,6 +26,7 @@ import proud from './pictures/placeholder-proud.webp';
 import surprised from './pictures/placeholder-surprised.webp';
 import sit from './pictures/sit.webp';
 import { campfire, cave } from './places';
+import { scrapsOf } from './scraps';
 import harbour from './music/harbour.mp3';
 import highGround from './music/high-ground.mp3';
 import openWater from './music/open-water.mp3';
@@ -106,10 +107,9 @@ export const map: Look = {
   board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
   mark,
-  hatch,
   Growing: campfire(inks),
   Place: cave(inks),
-  Scrap: Bits,
+  Scrap: scrapsOf(regions, { ink: INK, paper: PAPER }),
   Scene: mapScene(Body, { size: 0.42, up: 0.5, things: things.map((thing, i) => ({ ...thing, ...PLACES[i] })) }),
   prizes: { faces: facesOf(headsLarge), frames: framesOf(inks), things },
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },

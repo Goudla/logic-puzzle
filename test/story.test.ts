@@ -57,19 +57,19 @@ test.each(screens)('on a screen of %i by %i every ember leaves its square, bends
     const cell = wide / size;
     const columns = Math.ceil(size / 2);
     for (let i = 0; i < size * size; i += 1) {
-      const mouth = { x: box.x + ((i % size) + 0.5) * cell, y: box.y + (Math.floor(i / size) + 0.74) * cell };
+      const piece = { x: box.x + ((i % size) + 0.5) * cell, y: box.y + (Math.floor(i / size) + 0.74) * cell };
       for (let r = 0; r < size; r++) {
         const key = beside ? { x: box.x + wide + 150, y: 90 } : { x: width - 150, y: 110 };
         const marker = { x: key.x + (r % columns) * 26, y: key.y + Math.floor(r / columns) * 26, width: 23, height: 23 };
-        const { flight } = flightOf(mouth, marker, { width, height });
-        expect(at(flight, 0)).toEqual(mouth);
+        const { flight } = flightOf(piece, marker, { width, height });
+        expect(at(flight, 0)).toEqual(piece);
         const end = at(flight, 1);
         expect([end.x, end.y]).toEqual([marker.x + 11.5, marker.y + 11.5]);
         const way = Array.from({ length: 21 }, (_, k) => at(flight, k / 20));
         for (const { x, y } of way) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(width); expect(y).toBeGreaterThan(0); expect(y).toBeLessThan(height); }
         // How far it is from a straight line, at its furthest.
-        const [dx, dy] = [end.x - mouth.x, end.y - mouth.y];
-        const off = Math.max(...way.map(({ x, y }) => Math.abs((x - mouth.x) * dy - (y - mouth.y) * dx) / Math.hypot(dx, dy)));
+        const [dx, dy] = [end.x - piece.x, end.y - piece.y];
+        const off = Math.max(...way.map(({ x, y }) => Math.abs((x - piece.x) * dy - (y - piece.y) * dx) / Math.hypot(dx, dy)));
         expect(off).toBeGreaterThan(6);
       }
     }
@@ -93,8 +93,8 @@ test.each(screens)('on a screen of %i by %i the points stay whole and clear of t
     // Straight above its square, unless the screen ends there.
     const middle = box.x + ((i % size) + 0.5) * (wide / size);
     if (middle - words.width / 2 - more > 8 && middle + words.width / 2 + more < width - 8) expect(x + words.width / 2).toBeCloseTo(middle);
-    // The number is gone in the first sixth of the flight.
-    if (Array.from({ length: 6 }, (_, k) => at(flight!, k / 29)).filter((p) => p.x > x && p.x < x + words.width && p.y > y + 6 && p.y < y + words.height - 6).length > 1) covered++;
+    // The light leaves the key as the number goes, so only its way to the next-to-last sixth matters: there it is home.
+    if (Array.from({ length: 6 }, (_, k) => at(flight!, 1 - k / 29)).filter((p) => p.x > x && p.x < x + words.width && p.y > y + 6 && p.y < y + words.height - 6).length > 1) covered++;
   }
   expect(covered).toBe(0);
 });
@@ -111,9 +111,9 @@ test('the score turns its hundreds first and then the rest, and never shows more
   expect(shown(-10, 4)).toBe(390);
 });
 
-test('an ember goes round the points and the other pieces where there is a way', () => {
-  const [mouth, marker, screen] = [{ x: 330, y: 560 }, { x: 330, y: 110, width: 23, height: 23 }, { width: 390, height: 763 }];
-  const inside = (box: { x: number; y: number; width: number; height: number }) => Array.from({ length: 21 }, (_, k) => at(flightOf(mouth, marker, screen, [box]).flight, k / 20)).filter(({ x, y }) => x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height).length;
+test('the light goes round the points and the other pieces where there is a way', () => {
+  const [piece, marker, screen] = [{ x: 330, y: 560 }, { x: 330, y: 110, width: 23, height: 23 }, { width: 390, height: 763 }];
+  const inside = (box: { x: number; y: number; width: number; height: number }) => Array.from({ length: 21 }, (_, k) => at(flightOf(piece, marker, screen, [box]).flight, k / 20)).filter(({ x, y }) => x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height).length;
   for (const y of [300, 360, 420, 480]) expect(inside({ x: 300, y, width: 60, height: 40 })).toBe(0);
   // The points right above a square in the corner.
   expect(inside({ x: 270, y: 490, width: 110, height: 50 })).toBeLessThan(2);

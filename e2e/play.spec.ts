@@ -108,7 +108,8 @@ test('someone who taps slowly gets through the lesson, and only then chooses whe
   await more.click();
   await expect(more).toHaveAttribute('aria-checked', 'true');
   await more.click();
-  // Nobody has to answer. The boards keep their usual time.
+  // Nobody has to answer. The boards keep their usual time. The button lets go of a press that was still meant for the board.
+  await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Play level 1' }).click();
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   const [empty] = levelBoard(1, 8).regions.map((_, i) => i).filter((i) => !levelBoard(1, 8).solution.includes(i));
@@ -253,7 +254,7 @@ test('a mistake that was taken back is not forgotten, and words by the board nev
   await expect(page.getByText('You did it all without help.')).toBeVisible();
 });
 
-test('every success flies to the key, and the count is right whatever happens on the way', async ({ page }) => {
+test('every success breaks its marker in the key, and the count is right whatever happens on the way', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
@@ -312,41 +313,25 @@ test('with less movement nothing builds itself, hops or curls, and the line to a
   await expect(page.getByTestId('smoke')).toHaveCount(0);
 });
 
-test('small moments: an egg hatches in the square, and only its empty shell goes back to the key', async ({ page }) => {
-  await at(page, 16);
-  await page.goto('/play/16');
-  await expect(page.getByTestId('board')).toBeVisible();
-  const board = levelBoard(16, 8);
-  const todo = board.solution.filter((c) => !board.givens.includes(c));
-  const [hatching, found] = [page.getByTestId('hatching'), page.locator('[data-testid^="found-"]')];
-  // Who stood there from the start has hatched already.
-  await expect(found).toHaveCount(board.givens.length);
-  await place(page, board.regions.findIndex((_, i) => !board.solution.includes(i)));
-  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
-  await expect(hatching).toHaveCount(0);
-  await place(page, todo[0]);
-  await expect(cell(page, todo[0]).getByTestId('hatching')).toBeVisible({ timeout: 400 });
-  await expect(found).toHaveCount(board.givens.length);
-  await expect(page.getByTestId('left').filter({ visible: true })).toHaveCount(1, { timeout: 2000 });
-  await expect(hatching).toHaveCount(0);
-  await expect(page.getByTestId(`found-${board.regions[todo[0]]}`)).toHaveCount(1);
-  // Opened again it is all there at once, and nothing plays.
-  await page.reload();
-  await expect(page.getByTestId(`found-${board.regions[todo[0]]}`)).toHaveCount(1);
-  await expect(hatching).toHaveCount(0);
-});
-
-test('with less movement the egg in the key simply changes, and nothing builds itself in the square', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('small moments: a marker breaks only for a right one, and a board that is opened again shows what is broken', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
   const first = board.solution.find((c) => !board.givens.includes(c))!;
+  const found = page.locator('[data-testid^="found-"]');
+  // Who stood there from the start has come out already.
+  await expect(found).toHaveCount(board.givens.length);
+  await place(page, board.regions.findIndex((_, i) => !board.solution.includes(i)));
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await page.waitForTimeout(1200);
+  await expect(found).toHaveCount(board.givens.length);
   await place(page, first);
-  await expect(page.getByTestId('points')).toHaveCSS('opacity', '1');
-  await expect(page.getByTestId('hatching')).toHaveCount(0);
   await expect(page.getByTestId(`found-${board.regions[first]}`)).toHaveCount(1);
+  // Opened again it is all there at once, and nothing plays.
+  await page.reload();
+  await expect(page.getByTestId(`found-${board.regions[first]}`)).toHaveCount(1);
+  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(0);
 });
 
 test('three quick ones all fly at once, and each stays till it is home', async ({ page }) => {
@@ -356,7 +341,7 @@ test('three quick ones all fly at once, and each stays till it is home', async (
   const board = levelBoard(16, 8);
   for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3)) await place(page, c);
   await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(3, { timeout: 600 });
-  // Three embers may be up at once, but never more than one number.
+  // Three lights may be up at once, but never more than one number.
   await expect.poll(() => page.getByTestId('points').evaluateAll((all) => all.filter((e) => Number(getComputedStyle(e).opacity) > 0.5).length)).toBe(1);
 });
 
@@ -372,23 +357,28 @@ test('praise comes with the points, also when a cross follows at once', async ({
   await expect(page.getByTestId('said')).toContainText('2 right in a row', { timeout: 700 });
 });
 
+/** Every praise word from now on, frame by frame: how long it was there, and how many were there at once. */
+const praises = (page: Page) => page.evaluateHandle(() => {
+  const spans: { text: string; since: number; long: number; many: number }[] = [];
+  const look = () => {
+    const all = document.querySelectorAll('[data-testid="said"]');
+    const text = all[0]?.textContent ?? '';
+    const last = spans.at(-1);
+    // A frame stands until the next one is drawn, so that is when a word ends.
+    if (last) last.long = performance.now() - last.since;
+    if (last?.text === text) last.many = Math.max(last.many, all.length); else spans.push({ text, since: performance.now(), long: 0, many: all.length });
+    requestAnimationFrame(look);
+  };
+  look();
+  return spans;
+});
+
 test('every one of a run has a praise word of its own in the same place, and it is gone before the next one at an easy pace', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
-  const seen = await page.evaluateHandle(() => {
-    const spans: { text: string; since: number; long: number; many: number }[] = [];
-    const look = () => {
-      const all = document.querySelectorAll('[data-testid="said"]');
-      const text = all[0]?.textContent ?? '';
-      const last = spans.at(-1);
-      if (last?.text === text) { last.long = performance.now() - last.since; last.many = Math.max(last.many, all.length); } else spans.push({ text, since: performance.now(), long: 0, many: all.length });
-      requestAnimationFrame(look);
-    };
-    look();
-    return spans;
-  });
+  const seen = await praises(page);
   for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 4)) { await place(page, c); await page.waitForTimeout(1900); }
   const shown = (await seen.jsonValue()).filter((s) => s.text);
   expect(shown.map((s) => s.text)).toEqual(['Toasty!2 right in a row', 'Crackling!3 right in a row', 'Sizzling!4 right in a row']);
@@ -414,13 +404,13 @@ for (const movement of ['with', 'without'] as const) test(`quick fingers get the
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
+  const seen = await praises(page);
   for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 5)) await place(page, c);
-  // The one before it may still be on its way out.
-  const said = page.getByTestId('said').last();
-  await expect(said).toContainText('5 right in a row', { timeout: 5000 });
-  await page.waitForTimeout(300);
-  await expect(said).toContainText('5 right in a row');
-  await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 4000 });
+  await expect(page.getByTestId('said')).not.toHaveCount(0, { timeout: 5000 });
+  await expect(page.getByTestId('said')).toHaveCount(0, { timeout: 5500 });
+  const last = (await seen.jsonValue()).filter((s) => s.text).at(-1)!;
+  expect(last.text).toContain('5 right in a row');
+  expect(last.long).toBeGreaterThan(600);
 });
 
 test('a helper that places one is told where it went, and not praised for it', async ({ page }) => {

@@ -13,13 +13,13 @@ import { motion } from '../../src/ui/motion';
 const board = levelBoard(16, 8);
 const right = board.solution.filter((c) => !board.givens.includes(c));
 const from = board.givens.length;
-const { leaves: LEAVES, home: HOME, counted: COUNTED, over: OVER } = clockOf(false);
+const { breaks: BREAKS, leaves: LEAVES, home: HOME, counted: COUNTED, over: OVER } = clockOf(false);
 
 /** The key and the score as the play screen puts them together, and how many stories run. */
 function Playing({ session, still = false }: { session: Session; still?: boolean }) {
   const places = usePlaces();
-  const { stories, waiting, flying, uncounted } = useStories(session, { still, sound: true, vibration: true });
-  return <><Rolling value={session.score} still={still} colour="black" /><Key session={session} waiting={waiting} flying={flying} uncounted={uncounted} places={places} still={still} news={null} lamps={false} undo={() => undefined} /><Text testID="running">{stories.length}</Text></>;
+  const { stories, waiting, breaking, uncounted } = useStories(session, { still, sound: true, vibration: true });
+  return <><Rolling value={session.score} still={still} colour="black" /><Key session={session} waiting={waiting} breaking={breaking} uncounted={uncounted} places={places} still={still} news={null} lamps={false} undo={() => undefined} /><Text testID="running">{stories.length}</Text></>;
 }
 const counted = () => screen.queryAllByText(/of 6 lands$/, { includeHiddenElements: true }).map((t) => Number(String(t.props.children).split(' ')[0]))[0];
 const running = () => screen.getByTestId('running').props.children;
@@ -29,7 +29,7 @@ let arrive: ReturnType<typeof jest.spyOn>;
 beforeEach(async () => { await AsyncStorage.clear(); jest.useFakeTimers(); arrive = jest.spyOn(feedback, 'arrive').mockImplementation(() => undefined); });
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks(); });
 
-test('the count goes up when the ember is home, and not before', async () => {
+test('the count goes up when the light is home, and not before', async () => {
   const session = place(start(board), right[0]);
   const { rerender } = await render(<Playing session={start(board)} />);
   await rerender(<Playing session={start(board)} />);
@@ -48,37 +48,35 @@ test('the count goes up when the ember is home, and not before', async () => {
   expect(running()).toBe(0);
 });
 
-test('the score has its beat to itself: the ember leaves when the number goes, and only then does the key move', () => {
-  const { points, read, cheer, roll, score } = motion.story;
+test('one thing leads to the next: the marker breaks with the tap, its light flies, and as it is home the score shows', () => {
+  const { points, roll, score } = motion.story;
+  expect(BREAKS).toBeLessThan(100);
   expect(score).toBe(points);
-  expect(score + roll).toBeLessThan(LEAVES);
-  // The number is fading when the ember leaves, and the praise is off the key.
-  expect(LEAVES).toBeGreaterThanOrEqual(points + read - 170);
-  expect(points + cheer + motion.leave).toBeLessThanOrEqual(LEAVES);
+  expect(Math.abs(points - HOME)).toBeLessThanOrEqual(30);
+  // The count waits until the score has rolled.
+  expect(COUNTED).toBeGreaterThan(score + roll);
+  expect(LEAVES).toBeGreaterThan(BREAKS);
   expect(HOME).toBeGreaterThan(LEAVES);
   expect(COUNTED).toBeGreaterThan(HOME);
   const still = clockOf(true);
-  expect(still.leaves).toBe(points + motion.story.calm);
-  expect(still.home).toBe(still.leaves);
+  expect(still.breaks).toBe(points + motion.story.calm);
+  expect(still.home).toBe(still.breaks);
   expect(still.counted).toBeGreaterThan(still.home);
 });
 
-test('when the next one lands, the ember before it leaves at once, and the count ends right', async () => {
+test('when the next one lands, the one before it is counted at once, and the count ends right', async () => {
   let session = start(board);
   const { rerender } = await render(<Playing session={session} />);
   for (const cell of right.slice(0, 3)) { session = place(session, cell); await rerender(<Playing session={session} />); await later(150); }
-  expect([counted(), running()]).toEqual([from, 3]);
-  // The first left after 150 ms and not after 930. So it is home that much sooner.
-  await later(COUNTED - LEAVES - 300 + 20);
-  expect(counted()).toBe(from + 1);
-  await later(150);
   expect(counted()).toBe(from + 2);
   // The last one has all its time.
-  await later(LEAVES - 70);
+  await later(COUNTED - 150 - 60);
   expect(counted()).toBe(from + 2);
   await later(100);
   expect(counted()).toBe(from + 3);
   expect(arrive.mock.calls.map((call: unknown[]) => call[0])).toEqual([from + 1, from + 2, from + 3]);
+  await later(OVER);
+  expect(running()).toBe(0);
 });
 
 test('a cross in between hurries nothing', async () => {
@@ -97,7 +95,7 @@ test('a new start half-way ends the flight, and nothing arrives later', async ()
   const session = place(start(board), right[0]);
   const { rerender } = await render(<Playing session={start(board)} />);
   await rerender(<Playing session={session} />);
-  await later(500);
+  await later(HOME / 2);
   await rerender(<Playing session={restart(session)} />);
   expect([counted(), running()]).toEqual([from, 0]);
   await later(OVER * 2);

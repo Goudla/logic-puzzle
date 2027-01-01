@@ -84,7 +84,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   useEffect(() => { if (settings.sound) warmUp([...Object.values(theme.sounds), ...theme.tune]); }, [settings.sound, theme.sounds, theme.tune]);
   useEffect(() => { if (settings.voice) warmUp(Object.values(theme.voice).flat()); }, [settings.voice, theme.voice]);
   const spots = usePlaces();
-  const { stories, waiting, flying, uncounted, end } = useStories(session, { still, sound: settings.sound, vibration: settings.vibration });
+  const { stories, waiting, breaking, uncounted, end } = useStories(session, { still, sound: settings.sound, vibration: settings.vibration });
   const telling = useRef(false);
   useEffect(() => { telling.current = stories.length > 0; }, [stories]);
   // Now and then one of them hums as it looks around. Seldom, because a board is for thinking.
@@ -220,7 +220,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const room = heights.key + reading + spare * 0.4;
   const above = (
     <Comes at={motion.build.key} style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
-      <Key session={session} waiting={waiting} flying={flying} uncounted={uncounted} places={spots} still={still} news={news} lamps={won && home} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={slip ? () => use('undo') : undefined} open={screen.fontScale > LARGE ? () => setRules(true) : undefined} room={larger} run={!lined && session.run > 1 && status !== 'outOfLives' && !wrong ? session.run : 0} />
+      <Key session={session} waiting={waiting} breaking={breaking} uncounted={uncounted} places={spots} still={still} news={news} lamps={won && home} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={slip ? () => use('undo') : undefined} open={screen.fontScale > LARGE ? () => setRules(true) : undefined} room={larger} run={!lined && session.run > 1 && status !== 'outOfLives' && !wrong ? session.run : 0} />
       <Glows />
       {status === 'outOfLives' ? <Says room={room} title={words.outOfLives.title}>{price ? words.outOfLives.contest : words.outOfLives.body}</Says>
         : hint ? <Says room={room} close={closeHint}>{hintWords(hint, words, w)}</Says>
@@ -295,7 +295,12 @@ function useNews(session: Session | null, words: Themed, w: Sentences, canUndo: 
   const broken = useRef(false);
   const stop = () => { clearTimeout(coming.current); praised.current = false; };
   // Its time begins when it has been drawn, so a slow phone doesn't show it for any shorter.
-  useEffect(() => { if (!news) return; const gone = setTimeout(() => { setNews(null); praised.current = false; }, news.long); return () => clearTimeout(gone); }, [news]);
+  useEffect(() => {
+    if (!news) return;
+    let gone: ReturnType<typeof setTimeout>;
+    const drawn = requestAnimationFrame(() => { gone = setTimeout(() => { setNews(null); praised.current = false; }, news.long); });
+    return () => { cancelAnimationFrame(drawn); clearTimeout(gone); };
+  }, [news]);
   // It comes in the same beat as the points, every time, and takes the place of the one before it. So with quick fingers nothing queues up.
   const praise = (what: News, long: number) => {
     praised.current = true;

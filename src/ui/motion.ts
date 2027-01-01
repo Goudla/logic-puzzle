@@ -1,3 +1,6 @@
+/** Two orders to choose from while it is being decided: the egg breaks with the tap and then the score shows, or the score comes first (`EXPO_PUBLIC_EGG=after`). */
+const EGG_FIRST = process.env.EXPO_PUBLIC_EGG !== 'after';
+
 /** How long things take, in one place, so the whole game moves as one. No movement ever holds up a finger. */
 export const motion = {
   /** A button that appears where another was ignores the second half of a double tap for this long. */
@@ -34,12 +37,14 @@ export const motion = {
   /** A placed piece falls the last little way. */
   drop: { fall: 110 },
   /**
-   * A success, told in two beats from the moment of the tap. First the score: it lands, one number and its praise show, and the score rolls.
-   * Then, as the number fades, it breathes out an ember that flies to the key, where the marker lights and the count goes up after it.
-   * Nothing of the one runs during the other. `read` is how long the number stays, `calm` the same without movement, `flight` how long the
-   * ember is in the air, and `count` how long after the marker the count follows. When the next piece lands, the number before it goes at once and its ember leaves.
+   * A success, told from the moment of the tap. The piece is there at once. One number and its praise show while the score rolls, and its marker in the key
+   * breaks open and lets a light out that flies to the piece. The count goes up last. `read` is how long the number stays, `calm` the same without movement,
+   * `breaks` when the marker begins to shake, `cracks` and `opens` its next steps, `flight` how long the light is in the air, `settles` how long after
+   * it opened the marker stays as it will be, and `count` how long after the light is home the count follows.
    */
-  story: { land: 110, burst: 520, points: 160, read: 860, calm: 900, score: 160, roll: 280, inhale: 690, ember: 930, flight: 600, count: 200, trail: 300, praise: 280, cheer: 650, settles: 160, face: 300 },
+  story: { land: 110, burst: 520, roll: 280, praise: 280, snug: 160, glad: 420, calm: 900, ...(EGG_FIRST
+    ? { points: 480, read: 780, score: 480, cheer: 560, breaks: 30, cracks: 60, opens: 150, flight: 300, settles: 420, count: 700 }
+    : { points: 110, read: 800, score: 110, cheer: 590, breaks: 770, cracks: 80, opens: 180, flight: 400, settles: 420, count: 130 }) },
   /** The board's border flares up with each piece of a long run, falls back to a low glow as the ember leaves, and goes out with a mistake. */
   warm: { rise: 180, hold: 440, fall: 420, cool: 400, /** The flames themselves are down when the ember leaves, so that they don't take the eye from it. */ flames: { hold: 380, fall: 300 } },
   /** One of the five swings of a wrong piece, and how long its face stays before the cross. */

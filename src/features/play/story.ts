@@ -1,6 +1,6 @@
 import { type Session, isPiece, regionsLeft, settles } from '../../engine/session';
 
-/** One success, told in order: it lands, the points show, and an ember carries it to the key. */
+/** One success, told in order: it lands, the points show, and a light from its marker in the key flies to it. */
 export type Story = {
   /** The turn it began with. */
   readonly id: number;
@@ -45,25 +45,25 @@ const within = (value: number, least: number, most: number) => Math.min(Math.max
 const WAYS = [0.25, 0.02].flatMap((up) => [1, -1, 1.7, -1.7, 2.4, -2.4].map((wide) => ({ wide, up })));
 
 /**
- * From a piece's mouth, up into the air, and into its marker from below, so that it crosses no other marker beside it. It never leaves the screen,
+ * The way between a piece and its marker. It comes to the marker from below, so that it crosses no other marker beside it. It never leaves the screen,
  * and it goes round what has to be seen: of all its ways it takes the one that covers least of `avoid`, and then the one that bends.
  */
-export function flightOf(mouth: Point, marker: Box, screen: { readonly width: number; readonly height: number }, avoid: readonly Box[] = [], /** How far beside the mouth it leaves. */ aside = 0): { readonly flight: Flight; readonly cost: number } {
+export function flightOf(piece: Point, marker: Box, screen: { readonly width: number; readonly height: number }, avoid: readonly Box[] = []): { readonly flight: Flight; readonly cost: number } {
   const to = middleOf(marker);
-  const [dx, dy] = [to.x - mouth.x, to.y - mouth.y];
+  const [dx, dy] = [to.x - piece.x, to.y - piece.y];
   const far = Math.max(1, Math.hypot(dx, dy));
   const bend = Math.max(34, far * 0.24);
   const lift = Math.max(20, far * 0.08);
   // It starts slowly, so what it covers first it covers longest.
   const ways = WAYS.map(({ wide, up: soon }) => {
     const corner = (part: number): Point => ({
-      x: within(mouth.x + dx * part - (dy / far) * bend * wide, 16, screen.width - 16),
-      y: within(mouth.y + dy * part + (dx / far) * bend * wide - (soon < 0.1 ? 0 : lift), 16, screen.height - 16),
+      x: within(piece.x + dx * part - (dy / far) * bend * wide, 16, screen.width - 16),
+      y: within(piece.y + dy * part + (dx / far) * bend * wide - (soon < 0.1 ? 0 : lift), 16, screen.height - 16),
     });
     const up = corner(soon);
     const over = { x: within(to.x + (corner(0.8).x - to.x) * 0.25, 16, screen.width - 16), y: within(to.y + Math.min(70, far * 0.4), 16, screen.height - 16) };
-    const flight = { from: { x: mouth.x + Math.sign(up.x - mouth.x) * aside, y: mouth.y }, up, over, to };
-    const off = Math.abs([up, over].reduce((sum, { x, y }) => sum + ((x - mouth.x) * dy - (y - mouth.y) * dx) / far, 0));
+    const flight = { from: piece, up, over, to };
+    const off = Math.abs([up, over].reduce((sum, { x, y }) => sum + ((x - piece.x) * dy - (y - piece.y) * dx) / far, 0));
     const covers = Array.from({ length: 16 }, (_, k) => at(flight, ease((k + 2) / 18))).filter(({ x, y }) => avoid.some((box) => x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height)).length;
     // Nearly straight is no flight at all, and a wide way round needs a reason.
     return { flight, cost: covers * 10 + (off < 20 ? 12 : 0) + (Math.abs(wide) - 1) * 6 + (soon < 0.1 ? 5 : 0) - Math.min(off, 60) / 60 };
@@ -71,13 +71,13 @@ export function flightOf(mouth: Point, marker: Box, screen: { readonly width: nu
   return ways.reduce((best, way) => (way.cost < best.cost ? way : best));
 }
 
-/** Slow out of the mouth and quicker and quicker, as if the marker drew it in. */
+/** Slow at first and quicker and quicker, as if it knew where it belongs. */
 export function ease(part: number): number {
   'worklet';
   return 0.35 * part + 0.65 * part * part;
 }
 
-/** Where on its way it is, with nought at the piece and one at the marker. */
+/** Where on its way it is, from nought to one. */
 export function at({ from, up, over, to }: Flight, part: number): Point {
   'worklet';
   const [a, b, c, d] = [(1 - part) ** 3, 3 * part * (1 - part) ** 2, 3 * part * part * (1 - part), part ** 3];
@@ -101,15 +101,16 @@ export function pointsAt(cell: number, size: number, board: Box, screen: { reado
 
 const wider = ({ x, y, width, height }: Box, by: number): Box => ({ x: x - by, y: y - by, width: width + by * 2, height: height + by * 2 });
 
-/** The points stand where they belong, and the ember finds a way that covers neither them nor another piece. */
-export function plan(cell: number, others: readonly number[], size: number, board: Box, marker: Box | null, screen: { readonly width: number; readonly height: number }, words: { readonly width: number; readonly height: number }, /** How far below the middle of its square it sets out, for the square. */ below = 0.24): { readonly points: Point; readonly flight: Flight | null } {
+/** The points stand where they belong, and the light finds a way out of its marker to the piece that covers neither them nor another one. */
+export function plan(cell: number, others: readonly number[], size: number, board: Box, marker: Box | null, screen: { readonly width: number; readonly height: number }, words: { readonly width: number; readonly height: number }): { readonly points: Point; readonly flight: Flight | null } {
   const side = board.width / size;
   const middle = (i: number): Point => ({ x: board.x + ((i % size) + 0.5) * side, y: board.y + (Math.floor(i / size) + 0.5) * side });
   const pieces = others.map(middle).map(({ x, y }): Box => wider({ x, y, width: 0, height: 0 }, side * 0.52));
   const { x, y } = middle(cell);
   const points = pointsAt(cell, size, board, screen, words);
-  // An ember leaves beside the face, so that nobody misses the blowing.
-  return { points, flight: marker && flightOf({ x, y: y + side * below }, marker, screen, [wider({ ...points, ...words }, 6), ...pieces], side * 0.4).flight };
+  if (!marker) return { points, flight: null };
+  const { from, up, over, to } = flightOf({ x, y }, marker, screen, [wider({ ...points, ...words }, 6), ...pieces]).flight;
+  return { points, flight: { from: to, up: over, over: up, to: from } };
 }
 
 /** How many digits a score is drawn with. */

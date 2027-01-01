@@ -8,6 +8,7 @@ import { type Clash, type GameEvent, isPiece } from '../../engine/session';
 import { type PieceMood, type Theme, useTheme } from '../../theme';
 import { useWords } from '../../words';
 import { motion } from '../../ui/motion';
+import { clockOf } from './use-stories';
 import { useAfter } from '../../ui/use-after';
 import type { Spot } from './two-taps';
 import { useBoardTouch } from './useBoardTouch';
@@ -183,7 +184,6 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
   const leaving = still ? undefined : ZoomOut.duration(motion.leave).reduceMotion(ReduceMotion.System);
   const act = ({ nativeEvent }: AccessibilityActionEvent) => (nativeEvent.actionName === 'place' ? onPlace(index) : toggle());
   const { Piece } = theme;
-  const hatches = tells && !!theme.hatch;
   const feels = useFeeling(mood, won);
   return (
     <View
@@ -201,7 +201,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
         <Animated.View entering={just || waits !== undefined ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Comes grows at={waits ?? 0} takes={motion.build.rise * 0.8}><Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} after={hop.wait + (row + col) * (won ? hop.step : hop.party)}><Land on={just && !still && !hatches}><Acting on={tells && just && !still} hurries={hurries} region={regions[index]} side={cell}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop></Comes>
+          <Comes grows at={waits ?? 0} takes={motion.build.rise * 0.8}><Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} after={hop.wait + (row + col) * (won ? hop.step : hop.party)}><Land on={just && !still}><Acting on={tells && just && !still} hurries={hurries}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop></Comes>
         </Animated.View>
       )}
     </View>
@@ -352,29 +352,27 @@ function WrongTry({ size, theme, fresh }: { size: number; theme: Theme; fresh: b
 }
 
 const { hop, drop, story } = motion;
-const PLAY: readonly (readonly [at: number, act: PieceMood | null])[] = [[story.land, 'landed'], [story.land + 120, 'happy'], [story.inhale, 'inhale'], [story.ember - 30, 'exhale'], [story.ember + story.face, null]];
-const BREATHES = story.ember - 30;
+const { breaks: BREAKS, home: HOME, next: NEXT } = clockOf(false);
+const PLAY: readonly (readonly [at: number, act: PieceMood | null])[] = [[story.land, 'landed'], [story.land + 120, 'happy'], ...(BREAKS > story.land ? [[BREAKS, 'calm'], [HOME, 'happy']] as const : []), [HOME + story.glad, null]];
 
-/** The faces of a success, one after another. It goes on to the end whatever happens on the rest of the board, only sooner when the next piece has landed. */
-function Acting({ on, hurries, region, side, children }: { on: boolean; hurries: boolean; region: number; side: number; children: (act: PieceMood | null) => ReactNode }) {
-  const { hatch } = useTheme();
+/** The faces of a success, one after another, and a swell for joy as the light from its marker comes home to it. It goes on to the end whatever happens on the rest of the board, only sooner when the next piece has landed. */
+function Acting({ on, hurries, children }: { on: boolean; hurries: boolean; children: (act: PieceMood | null) => ReactNode }) {
   const [acts] = useState(on);
-  // A number is a step of what it comes out of.
-  const [act, setAct] = useState<PieceMood | number | null>(on && hatch ? 0 : null);
+  const [act, setAct] = useState<PieceMood | null>(null);
+  const size = useSharedValue(1);
   const began = useRef(0);
   useEffect(() => {
     if (!acts) return;
     const now = Date.now();
     began.current ||= now;
     const gone = now - began.current;
-    const from = hurries ? Math.max(gone, BREATHES) : gone;
-    const play = hatch ? [...hatch.at.map((at, i) => [at, i + 1] as const), ...PLAY.filter(([at]) => at >= BREATHES)] : PLAY;
-    const timers = play.filter(([at]) => at >= from).map(([at, next]) => setTimeout(() => setAct(next), at - from));
+    const from = hurries ? Math.max(gone, NEXT) : gone;
+    const timers = PLAY.filter(([at]) => at >= from).map(([at, next]) => setTimeout(() => setAct(next), at - from));
+    if (HOME >= from) size.value = withDelay(HOME - from, withSequence(withTiming(1.2, { duration: 90, easing: Easing.out(Easing.quad) }), withTiming(1, { duration: 240, easing: Easing.out(Easing.back(1.8)) })));
     return () => timers.forEach(clearTimeout);
-  }, [acts, hurries, hatch]);
-  if (typeof act !== 'number') return children(act);
-  const size = side * (hatch?.size ?? 1);
-  return <View style={{ width: side, height: side }}>{hatch && <Animated.View testID="hatching" entering={ZoomIn.duration(motion.drop.fall)} style={{ position: 'absolute', left: (side - size) / 2, bottom: 0 }}><hatch.Draw region={region} size={size} step={act} /></Animated.View>}</View>;
+  }, [acts, hurries, size]);
+  const swelling = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
+  return <Animated.View style={swelling}>{children(act)}</Animated.View>;
 }
 
 /** A placed piece falls the last little way. What the landing does to it is drawn, and never made by bending its picture. */
