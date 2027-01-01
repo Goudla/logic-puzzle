@@ -15,13 +15,13 @@ const rowsFor = ({ noises }: Themed, { options: o }: Sentences): readonly (reado
   ['patterns', o.patterns, o.patternsAbout],
   ['noteAround', o.noteAround, o.noteAroundAbout],
   ['lessMovement', o.lessMovement, ''],
-  ['slowTaps', o.slowTaps, o.slowTapsAbout],
+  ['slowerTaps', o.slowTaps, o.slowTapsAbout],
   ['bigger', o.bigger, o.biggerAbout],
 ];
 
 /** The switches, the same over a board as from home. */
 export function SettingRows({ leave }: { /** Before the lesson opens over the board. */ leave?(): void }) {
-  const { colours, words, music, voice } = useTheme();
+  const { words, music, voice } = useTheme();
   const { w } = useWords();
   const { settings, change, ahead } = useProgress();
   // A look without music has no switch for it. The boards are changed from home, not under someone's hands, and only once there is something to change.
@@ -30,13 +30,21 @@ export function SettingRows({ leave }: { /** Before the lesson opens over the bo
     <View>
       <Way label={w.learn.title} open={() => { leave?.(); go('/learn?again=1'); }} />
       {rows.map(([key, name, about]) => (
-        <Pressable key={key} accessibilityRole="switch" accessibilityLabel={about ? `${name}. ${about}` : name} aria-checked={settings[key]} onPress={() => { if (key === 'music') askForMusic(); change({ [key]: !settings[key] }); }}
-          style={{ minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
-          <View style={{ flex: 1 }}><Words>{name}</Words>{!!about && <Words kind="small" colour={colours.quiet}>{about}</Words>}</View>
-          <Track on={settings[key]} />
-        </Pressable>
+        <Switch key={key} name={name} about={about} on={settings[key]} flip={() => { if (key === 'music') askForMusic(); change({ [key]: !settings[key] }); }} />
       ))}
     </View>
+  );
+}
+
+/** A row with a switch. */
+export function Switch({ name, about, on, flip }: { name: string; about?: string; on: boolean; flip(): void }) {
+  const { colours } = useTheme();
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel={about ? `${name}. ${about}` : name} aria-checked={on} onPress={flip}
+      style={{ minHeight: 56, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderColor: colours.line }}>
+      <View style={{ flex: 1 }}><Words>{name}</Words>{!!about && <Words kind="small" colour={colours.quiet}>{about}</Words>}</View>
+      <Track on={on} />
+    </Pressable>
   );
 }
 

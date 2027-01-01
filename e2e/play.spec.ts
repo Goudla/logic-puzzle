@@ -24,8 +24,9 @@ async function finish(page: Page, level: number) {
 
 const steps = lesson.flatMap((part) => part.steps.map((step) => ({ step, board: part.board })));
 /** Does the lesson by hand, up to a step or to the end. */
-async function learn(page: Page, until = steps.length) {
+async function learn(page: Page, until = steps.length, from = 0) {
   for (const [n, { step, board }] of steps.slice(0, until).entries()) {
+    if (n < from) continue;
     await expect(page.getByLabel(`Step ${n + 1} of ${steps.length}`)).toBeVisible();
     if (step.kind === 'place') await place(page, step.cell);
     else if (step.kind === 'cross') for (const c of step.cells) await cell(page, c).click();
@@ -93,6 +94,29 @@ test('the lesson can be skipped, and a wrong try in it costs nothing', async ({ 
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
+});
+
+test('someone who taps slowly gets through the lesson, and only then chooses whether the boards wait longer', async ({ page }) => {
+  await page.goto('/play/1');
+  const first = steps[0].step;
+  if (first.kind !== 'place') throw new Error('the lesson begins with a pair of taps');
+  for (let n = 0; n < 3; n++) { await cell(page, first.cell).click(); await page.waitForTimeout(350); }
+  await state(page, first.cell, 'dragon');
+  await learn(page, steps.length, 1);
+  const more = page.getByRole('switch', { name: /^Slower double taps/ });
+  await expect(more).toHaveAttribute('aria-checked', 'false');
+  await more.click();
+  await expect(more).toHaveAttribute('aria-checked', 'true');
+  await more.click();
+  // Nobody has to answer. The boards keep their usual time.
+  await page.getByRole('button', { name: 'Play level 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Level 1' })).toBeVisible();
+  const [empty] = levelBoard(1, 8).regions.map((_, i) => i).filter((i) => !levelBoard(1, 8).solution.includes(i));
+  await cell(page, empty).click();
+  await page.waitForTimeout(450);
+  await cell(page, empty).click();
+  await state(page, empty, 'empty');
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '3 of 3 lives left');
 });
 
 test('the lesson can be opened again without losing a half-played board', async ({ page }) => {

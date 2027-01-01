@@ -16,14 +16,18 @@ import { Board, type Pointer } from '../play/Board';
 import { Builds, Comes, useBuild } from '../play/Building';
 import { hintButton, hintWords } from '../play/hint-words';
 import { pointerOf } from '../play/pointing';
-import { DOUBLE_TAP, SLOW_DOUBLE_TAP, type Spot, twoTaps } from '../play/two-taps';
+import { ANY_PAIR, DOUBLE_TAP, SLOW_DOUBLE_TAP, type Spot, twoTaps } from '../play/two-taps';
 import { brokenRules, places } from '../play/why';
 import { Sign } from '../play/Key';
 import { useForgivingBack } from '../play/use-back';
 import { useWords } from '../../words';
 import { useProgress } from '../progress';
+import { Switch } from '../settings/SettingRows';
 import { Finger } from './Finger';
 import { type Lesson, begin, crossOut, forgive, howFar, isDone, land, next, stepOf } from './lesson';
+
+/** What the row with the switch takes, with the gap under it. */
+const OFFER = 72;
 
 /** The first lesson, by doing: tiny boards, one thing at a time, and a wrong try costs nothing. */
 export function LearnScreen({ again }: { /** Opened from settings, over whatever was there. */ again: boolean }) {
@@ -47,8 +51,9 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const touch = () => { goBack(); finish(); };
   // It can still be the first of two, so nothing is said until that is known.
   const nearly = useAfter(half, DOUBLE_TAP + 60);
-  // Not every finger is quick. After two single taps where it takes a pair, a slow pair counts too, here and on every board.
+  // Not every finger is quick. After two single taps where it takes a pair, any pair counts in here. The boards keep their time unless the player asks for more at the end.
   const singles = useRef(0);
+  const [slow, setSlow] = useState(false);
   const [remind, setRemind] = useState(false);
   const [taps] = useState(() => twoTaps<Lesson>());
   const now = useRef(lesson);
@@ -93,12 +98,12 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
     // Where there is only crossing out to do, two quick taps are two taps.
     if (step.kind === 'cross') return cross([cell], true);
     const landing = step.kind === 'place' && step.cell === cell;
-    const first = taps.second(cell, spot, down, landing && singles.current > 1 ? SLOW_DOUBLE_TAP : settings.slowTaps ? SLOW_DOUBLE_TAP : DOUBLE_TAP);
-    if (first && landing && down - first.at >= DOUBLE_TAP) change({ slowTaps: true });
+    const first = taps.second(cell, spot, down, landing && (slow || singles.current > 1) ? ANY_PAIR : settings.slowerTaps ? SLOW_DOUBLE_TAP : DOUBLE_TAP);
+    if (first && landing && down - first.at >= DOUBLE_TAP) setSlow(true);
     if (!first && landing) singles.current += 1;
     // The first tap may have left a cross. The two are one act, so that goes.
     if (first) { now.current = { ...first.before, session: { ...first.before.session, turn: now.current.session.turn } }; return move(land(now.current, first.cell)); }
-    taps.first(cell, spot, Date.now(), now.current);
+    taps.first(cell, spot, Date.now(), now.current, down);
     cross([cell], now.current.session.cells[cell] === '.');
   };
   const leave = () => {
@@ -114,7 +119,7 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
   const { size } = session.board;
   // Large text takes more lines, and the board makes room for them.
   const larger = Math.min(tall < 640 ? 0.35 : 0.6, Math.max(0, screen.fontScale - 1)) * 300;
-  const width = Math.floor(Math.min(beside ? 560 : 420, screen.width - 48, beside ? tall - 60 : Math.max(tall < 640 ? 176 : 200, tall - (screen.fontScale < 1.25 ? 376 : 330) - larger - (both ? 108 : 0))));
+  const width = Math.floor(Math.min(beside ? 560 : 420, screen.width - 48, beside ? tall - 60 : Math.max(over && slow ? 120 : tall < 640 ? 176 : 200, tall - (screen.fontScale < 1.25 ? 376 : 330) - larger - (both ? 108 : over && slow ? OFFER : 0))));
   const cell = width / size;
   const alone = step.kind === 'alone';
   const todo = step.kind === 'cross' ? step.cells.filter((c) => session.cells[c] === '.') : [];
@@ -161,15 +166,20 @@ export function LearnScreen({ again }: { /** Opened from settings, over whatever
     </Comes>
   );
   const rules = <Learnt upTo={at} still={still} titled={both} />;
+  const offer = over && slow && (
+    <View style={beside && { borderRadius: 16, paddingHorizontal: 16, backgroundColor: colours.card }}>
+      <Switch name={w.options.slowTaps} about={w.options.slowTapsAbout} on={settings.slowerTaps} flip={() => change({ slowerTaps: !settings.slowerTaps })} />
+    </View>
+  );
   const button = over ? <Button big label={again ? w.learn.toGame : w.learn.toFirst} onPress={() => { if (ended) leave(); }} />
     : hint ? <Button big label={hintButton(hint, words, w)} onPress={() => { if (ready) move({ ...now.current, session: takeHint(now.current.session, hint) }); }} />
     : reader && done ? <Button big label={w.learn.next} onPress={onward} />
     : alone ? <Button big icon="hint" label={w.hint} off={done} onPress={() => { if (done || !calm) return; const l = forgive(now.current); move(l); setHint(findHint(l.session, true)); }} style={both ? undefined : { flex: 1 }} /> : null;
   const buttons = (
     <Panel off={beside} style={{ minHeight: 94, justifyContent: 'center' }}><Comes at={motion.build.helpers} style={{ gap: 12 }}>
-      {!button || both ? <>{rules}{button}</>
+      {!button || both ? <>{offer || rules}{button}</>
         : alone && !hint && !over && !(reader && done) ? <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><Signs beside={beside} tell={() => setRemind(true)} />{button}</View>
-        : button}
+        : <>{offer}{button}</>}
     </Comes></Panel>
   );
   const top = <Comes at={motion.build.bar}><Dots at={over ? of : at} of={of} close={over ? undefined : again ? w.close : w.skip} leave={leave} /></Comes>;

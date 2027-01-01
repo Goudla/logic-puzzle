@@ -129,13 +129,14 @@ export const usePlay = create<Play>((set, get) => {
       if (!session) return;
       // While a hint has the screen, a tap on the board only puts it away. It can still be the first of two.
       if (hint) {
-        taps.first(cell, spot, up, session);
+        taps.first(cell, spot, up, session, down);
         return set({ hint: null });
       }
-      const first = taps.second(cell, spot, down, useProgress.getState().settings.slowTaps ? SLOW_DOUBLE_TAP : undefined);
+      const first = taps.second(cell, spot, down, useProgress.getState().settings.slowerTaps ? SLOW_DOUBLE_TAP : undefined);
       // The first tap already noted the cell. Take that back, so the two taps are one act.
       if (first) return move(() => ({ ...game.place(first.before, first.cell, options()), turn: session.turn + 1 }));
-      taps.first(cell, spot, up, session);
+      if (taps.justNow(cell, down) && session.cells[cell] === 'n') taps.forget();
+      else taps.first(cell, spot, up, session, down);
       move((s) => game.note(s, [cell], s.cells[cell] === '.'));
     },
     place: (cell) => move((s) => game.place(s, cell, options())),

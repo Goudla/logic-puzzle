@@ -31,13 +31,13 @@ test('a new player is taught first, and two taps land the first piece', async ()
   expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.en.piece}$`));
 });
 
-test('slow double taps are allowed for after two misses, and from then on', async () => {
+test('slow double taps are allowed for in the lesson after two misses, and change nothing on the boards', async () => {
   await renderRouter('./src/app', { initialUrl: '/learn' });
   const cell = (await screen.findByTestId('board')).props.style.width / 4;
   const slowly = () => act(async () => { jest.advanceTimersByTime(600); });
   for (let n = 0; n < 3; n++) { await touch([{ x: cell * 1.5, y: cell / 2 }]); await slowly(); }
   expect(screen.getByTestId('cell-1').props.accessibilityLabel).toMatch(new RegExp(`, ${themes.map.words.en.piece}$`));
-  expect(useProgress.getState().settings.slowTaps).toBe(true);
+  expect(useProgress.getState().settings.slowerTaps).toBe(false);
 });
 
 test('skipping the lesson opens level 1', async () => {
