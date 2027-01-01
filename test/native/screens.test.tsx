@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, DeviceEventEmitter, Linking, Platform, Share } from 'react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import { today } from '../../src/content/boards';
+import { usePlay } from '../../src/features/play/store';
 import { usePlayers } from '../../src/features/players/store';
 import { useProgress } from '../../src/features/progress';
 import { BUILT, useBuild } from '../../src/features/play/Building';
@@ -61,7 +62,20 @@ test('no screen slides in from the side', async () => {
   for (const page of ['/play/3', '/learn', `/daily/${today()}`, '/daily', '/me', '/settings', '/about'] as const) await act(async () => router.push(page));
   const all = screen.container.queryAll((part) => part.props.stackAnimation !== undefined);
   expect(all.length).toBeGreaterThan(1);
-  for (const one of all) expect(one.props).toMatchObject({ stackAnimation: 'fade', transitionDuration: 220 });
+  for (const one of all) expect(one.props).toMatchObject({ stackAnimation: 'fade', transitionDuration: motion.screens });
+});
+
+test('a board that was read ahead is there without a wait, so nothing stays empty after the tap', async () => {
+  const slot = { kind: 'level', n: 20 } as const;
+  const { prepare, open } = usePlay.getState();
+  await prepare(slot);
+  void open(slot, 8);
+  expect(usePlay.getState()).toMatchObject({ slot, session: { turn: 0 } });
+  // It is read once. What is on the phone by then counts the next time.
+  const again = open(slot, 8);
+  expect(usePlay.getState().session).toBeNull();
+  await again;
+  expect(usePlay.getState().session).not.toBeNull();
 });
 
 test('a board stops building itself in time, and at once when a finger comes', async () => {

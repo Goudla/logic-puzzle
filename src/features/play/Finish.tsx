@@ -42,6 +42,8 @@ export function Finish({ session, seconds, slot, still, shown, next, home }: { /
     say([contest && words.contest.earned(contest.lives, contest.grown, worth(contest.lives, contest.grown)), ended !== null && w.finish.timeUp(ended), ...won.map((p) => `${p.says} ${p.name}`), bigger && `${w.finish.bigger.why(bigger.after)} ${w.finish.bigger.ask}`].filter(Boolean).join(' '));
   }, [prizes, contest, ended, bigger]);
   const day = slot.kind === 'day';
+  // The next board is read while this one is being celebrated.
+  useEffect(() => { if (!day) void usePlay.getState().prepare({ kind: 'level', n: useProgress.getState().level }); }, [day]);
   const sharing = useSharing();
   const ending = endingOf(session);
   const mood = useComeback(ending === 'again' && !still);

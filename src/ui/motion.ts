@@ -18,12 +18,12 @@ export const motion = {
   /** The one who crosses out for the player jumps from square to square, draws, and is gone. */
   hops: { jump: 230, draw: 110, leave: 160 },
   /** One screen fades into the next, and back. A browser changes them at once. */
-  screens: 220,
+  screens: 160,
   /**
    * A fresh board builds itself. The bar fades in, the regions rise in a `wave` from one corner to the other, the last one starting `spread` after the first,
    * the key and the helpers come meanwhile, coast and lines join it all, and the key glows once. The first finger makes it `quick`.
    */
-  build: { bar: 60, fade: 220, wave: 180, spread: 480, rise: 340, key: 420, helpers: 600, join: 160, glow: 1000, glows: 460, quick: 110 },
+  build: { bar: 0, fade: 160, wave: 0, spread: 480, rise: 340, key: 300, helpers: 480, join: 160, glow: 880, glows: 460, quick: 110 },
   /** Half-way, every piece looks up. After such a long quiet, one of them looks to where help is. */
   half: 1150,
   stuck: 50_000,

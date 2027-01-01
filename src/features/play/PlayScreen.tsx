@@ -1,5 +1,5 @@
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -117,7 +117,9 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const pass = useCallback(() => feel('pass', theme.sounds, settings), [theme.sounds, settings]);
 
   const forgive = useForgivingBack();
-  const { now, hurry } = useBuild(session?.board, !!session && untouched(session), still, !!session?.turn || !!hint);
+  // The bar comes with the first frame. The board has a lot to draw, so it follows in the next one.
+  const put = useAfter(!!session, 0);
+  const { now, hurry } = useBuild(session?.board, !!session && untouched(session), still, !!session?.turn || !!hint, put);
   const touch = useCallback(() => { forgive(); hurry(); }, [forgive, hurry]);
   const reader = useReader();
 
@@ -168,7 +170,20 @@ export function PlayScreen({ slot }: { slot: Slot }) {
     glad: tidied(session)?.pieces,
     ripple: rippleOf(session, tidied(session)?.pieces ?? []),
   } : { pointer: null }), [session, hint]);
-  if (!session) return <Screen colour={colours.table}>{null}</Screen>;
+  const gap = Math.min(16, spare / 6);
+  const larger = Math.min(reading, 14);
+  const helpers = heights.helpers + Math.min(16, spare * 0.15);
+  /** Where everything stands. Also before the board is there, so that the shore is in its place from the first frame. */
+  const laid = (bar: ReactNode, above: ReactNode, middle: ReactNode, below: ReactNode) => (beside ? (
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+      {middle}
+      <View style={{ flex: 1, maxWidth: 420, gap: 18 }}>{bar}{above}{below}</View>
+    </View>
+  ) : (
+    <>{bar}<View style={{ flex: theme.shape.panel ? 0.3 : 0.45, minHeight: 5 }} />{above}<View style={{ height: Math.max(9, gap * 0.6) }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 26 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.2 : 1 }} /></>
+  ));
+  const waits = (bar: ReactNode) => laid(bar, <View style={{ height: heights.key + reading }} />, <View style={{ height: width + tray * 2, width: beside ? width + tray * 2 : undefined }} />, <Panel off={beside} style={{ height: helpers }}>{null}</Panel>);
+  if (!session) return <Screen wide={beside} colour={colours.table}>{waits(<View style={{ height: heights.bar }} />)}</Screen>;
 
   const { board, status } = session;
   // In a contest another go costs something, and it says so before the button is pressed.
@@ -196,10 +211,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
     if (after) say(helper !== 'hint' ? whatChanged(after, words, w) : found ? places(after, squaresOf(found), w) : '');
   };
 
-  const gap = Math.min(16, spare / 6);
   const room = heights.key + reading + spare * 0.4;
-  const larger = Math.min(reading, 14);
-  const helpers = heights.helpers + Math.min(16, spare * 0.15);
   const above = (
     <Comes at={motion.build.key} style={{ zIndex: 1, marginTop: beside ? 0 : reading - larger, width: beside ? undefined : Math.max(width + tray * 2, Math.min(screen.width - insets.left - insets.right - 14, 380)), alignSelf: beside ? undefined : 'center' }}>
       <Key session={session} waiting={waiting} uncounted={uncounted} places={spots} still={still} news={news} lamps={won && home} broken={wrong ? clashes(session).flatMap((c) => c.by.map(lineOf)) : undefined} undo={slip ? () => use('undo') : undefined} open={screen.fontScale > LARGE ? () => setRules(true) : undefined} room={larger} run={!lined && session.run > 1 && status !== 'outOfLives' && !wrong ? session.run : 0} />
@@ -232,16 +244,16 @@ export function PlayScreen({ slot }: { slot: Slot }) {
     : reader ? words.howSpoken : words.how;
   const tidy = won && (home || !!('helped' in session.event && session.event.helped));
   const below = (
-    <Comes at={0} takes={motion.build.bar}><Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
+    <Panel off={beside} style={{ height: helpers, justifyContent: 'center' }}>
       {status === 'outOfLives' ? <View style={{ flexDirection: 'row', gap: 10 }}>{/* Not where Undo was a moment ago. */}<Button label={w.playing.keepGoing} about={roomy ? w.playing.sameBoard : undefined} onPress={goOn} style={[{ flex: 1.2 }, !roomy && { paddingVertical: 2 }]} /><Button quiet label={w.playing.startAgain} about={roomy ? w.playing.emptyBoard : undefined} onPress={restart} style={[{ flex: 1 }, !roomy && { paddingVertical: 2 }]} /></View>
         : hint ? <Button big label={hintButton(hint, words, w)} onPress={() => { if (!ready) return; takeHint(); const after = usePlay.getState().session; if (after) say(whatChanged(after, words, w)); }} />
         // Once the board is done they are only a picture, till they fade.
         : <Animated.View key={won ? 'done' : 'on'} ref={asleep(won)} aria-hidden={won} pointerEvents={won ? 'none' : 'auto'} style={resting}><Comes at={motion.build.helpers}><Helpers mark={spots.put('undo')} height={helpers} level={level} undos={undoIsHere ? session.undos : null} canUndo={takes === 'crosses' || takes === 'mistake'} fresh={slip ? 'undo' : lesson} use={use} /></Comes></Animated.View>}
       {lined && (status === 'playing' || won) && !tidy && !hint && <Comes at={motion.build.helpers} style={{ position: 'absolute', left: 0, right: 0, top: helpers + 14 }}><Words kind="small" style={{ textAlign: 'center' }}>{hintBelow}</Words></Comes>}
-    </Panel></Comes>
+    </Panel>
   );
   const returning = !still && session.event.kind === 'undo' && !!session.event.life;
-  const bar = <Comes at={motion.build.bar} style={{ zIndex: returning ? 2 : 0 }}><Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} from={returning ? fromUndo : null} still={still} score={session.score} paid={paid} together={together} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} /></Comes>;
+  const bar = <Comes first at={motion.build.bar} style={{ zIndex: returning ? 2 : 0 }}><Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} from={returning ? fromUndo : null} still={still} score={session.score} paid={paid} together={together} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} /></Comes>;
 
   return (
     <Builds value={now}>
@@ -261,14 +273,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
         </Popup>
       )}
     </>}>
-      {covered ? null : beside ? (
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
-          {middle}
-          <View style={{ flex: 1, maxWidth: 420, gap: 18 }}>{bar}{above}{below}</View>
-        </View>
-      ) : (
-        <>{bar}<View style={{ flex: theme.shape.panel ? 0.3 : 0.45, minHeight: 5 }} />{above}<View style={{ height: Math.max(9, gap * 0.6) }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 26 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.2 : 1 }} /></>
-      )}
+      {covered ? null : put ? laid(bar, above, middle, below) : waits(bar)}
       {!finished && <Stories stories={stories} hidden={wrong} board={board} places={spots} still={still} />}
       {won && !finished && <Pressable accessibilityRole="button" accessibilityLabel={w.playing.goOn} onPress={() => { if (seen) { end(); setHurried(true); } }} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
     </Screen>

@@ -12,6 +12,7 @@ import { useNow } from '../../ui/use-now';
 import { useWords } from '../../words';
 import { CONTEST_FROM, isOn, minutesLeft } from '../contest/contest';
 import { clock } from '../play/clock';
+import { usePlay } from '../play/store';
 import { Avatar } from '../players/Avatar';
 import { me, nameOf, usePlayers } from '../players/store';
 import { Week, useWeek } from '../prizes/Week';
@@ -50,6 +51,9 @@ export function HomeScreen() {
   const hard = levelIsHard(level + ahead);
   // Nothing moves while another screen covers this one.
   const covered = !useIsFocused();
+  // What the player is about to open is read before the tap.
+  const { prepare } = usePlay.getState();
+  useEffect(() => { if (!covered) void prepare({ kind: 'level', n: level }); }, [covered, level, player.id, prepare]);
   const still = useLessMotion() || settings.lessMovement || covered;
   const [poked, setPoked] = useState(false);
   useEffect(() => {
