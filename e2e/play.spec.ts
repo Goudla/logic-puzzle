@@ -334,15 +334,28 @@ test('small moments: a marker breaks only for a right one, and a board that is o
   await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(0);
 });
 
-test('three quick ones all fly at once, and each stays till it is home', async ({ page }) => {
+test('after three quick ones there is never more than one number, and all three are counted', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');
   await expect(page.getByTestId('board')).toBeVisible();
   const board = levelBoard(16, 8);
-  for (const c of board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3)) await place(page, c);
-  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(3, { timeout: 600 });
-  // Three lights may be up at once, but never more than one number.
-  await expect.poll(() => page.getByTestId('points').evaluateAll((all) => all.filter((e) => Number(getComputedStyle(e).opacity) > 0.5).length)).toBe(1);
+  // Looked at in every frame, so that it holds on a slow machine too.
+  const most = await page.evaluateHandle(() => {
+    const seen = { numbers: 0 };
+    const look = () => {
+      const all = [...document.querySelectorAll('[data-testid="points"]')].filter((e) => Number(getComputedStyle(e).opacity) > 0.5);
+      seen.numbers = Math.max(seen.numbers, all.length);
+      requestAnimationFrame(look);
+    };
+    look();
+    return seen;
+  });
+  const three = board.solution.filter((c) => !board.givens.includes(c)).slice(0, 3);
+  for (const c of three) await place(page, c);
+  await expect(page.locator('[data-testid^="found-"]')).toHaveCount(board.givens.length + 3);
+  await expect(page.getByText(`${board.givens.length + 3} of ${board.size} lands`)).toBeVisible();
+  await expect(page.getByTestId('points').filter({ visible: true })).toHaveCount(0);
+  expect((await most.jsonValue()).numbers).toBe(1);
 });
 
 test('praise comes with the points, also when a cross follows at once', async ({ page }) => {
