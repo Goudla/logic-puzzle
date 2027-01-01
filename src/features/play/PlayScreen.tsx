@@ -241,17 +241,7 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   const bar = <Bar lives={session.lives} worth={livesKept(session)} hard={hard} back={back} settings={() => setPanel(true)} from={!still && session.event.kind === 'undo' && session.event.life ? fromUndo : null} still={still} score={session.score} paid={paid} together={together} fact={slot.kind === 'level' ? [w.playing.level, slot.n] : [w.playing.daily, clock(seconds)]} />;
 
   return (
-    <Screen wide={beside} colour={colours.table}>
-      {covered ? null : beside ? (
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
-          {middle}
-          <View style={{ flex: 1, maxWidth: 420, gap: 18 }}>{bar}{above}{below}</View>
-        </View>
-      ) : (
-        <>{bar}<View style={{ flex: theme.shape.panel ? 0.3 : 0.45, minHeight: 5 }} />{above}<View style={{ height: Math.max(9, gap * 0.6) }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 26 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.2 : 1 }} /></>
-      )}
-      {!finished && <Stories stories={stories} hidden={wrong} board={board} places={spots} still={still} />}
-      {won && !finished && <Pressable accessibilityRole="button" accessibilityLabel={w.playing.goOn} onPress={() => { if (seen) { end(); setHurried(true); } }} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
+    <Screen wide={beside} colour={colours.table} over={<>
       {won && finished && <Finish shown={session.score - (paid < livesKept(session) ? (livesKept(session) - paid) * BONUS : 0)} session={session} seconds={seconds} slot={slot} still={still} next={next} home={back} />}
       {panel && (
         <Popup title={w.settings} close={closePanel} foot={<>
@@ -266,6 +256,17 @@ export function PlayScreen({ slot }: { slot: Slot }) {
           <SettingRows leave={closePanel} />
         </Popup>
       )}
+    </>}>
+      {covered ? null : beside ? (
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+          {middle}
+          <View style={{ flex: 1, maxWidth: 420, gap: 18 }}>{bar}{above}{below}</View>
+        </View>
+      ) : (
+        <>{bar}<View style={{ flex: theme.shape.panel ? 0.3 : 0.45, minHeight: 5 }} />{above}<View style={{ height: Math.max(9, gap * 0.6) }} />{middle}{theme.shape.panel ? <View style={{ flex: 0.3, minHeight: 26 }} /> : <View style={{ height: 14 }} />}{below}<View style={{ flex: theme.shape.panel ? 0.2 : 1 }} /></>
+      )}
+      {!finished && <Stories stories={stories} hidden={wrong} board={board} places={spots} still={still} />}
+      {won && !finished && <Pressable accessibilityRole="button" accessibilityLabel={w.playing.goOn} onPress={() => { if (seen) { end(); setHurried(true); } }} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
     </Screen>
   );
 }

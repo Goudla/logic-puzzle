@@ -36,10 +36,10 @@ function useSpoken(text: ReactNode) {
   }, [text]);
 }
 
-export function Screen({ children, scroll = false, wide = false, colour, behind, top, foot, scrolled }: { /** Told when the top of the page goes out of sight, and when it is back. */ scrolled?(away: boolean): void; /** Stays in sight above what scrolls. */ top?: ReactNode; /** Stays in sight below it. */ foot?: ReactNode; /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
+export function Screen({ children, scroll = false, wide = false, colour, behind, over, top, foot, scrolled }: { /** Lies over the whole page, from edge to edge. */ over?: ReactNode; /** Told when the top of the page goes out of sight, and when it is back. */ scrolled?(away: boolean): void; /** Stays in sight above what scrolls. */ top?: ReactNode; /** Stays in sight below it. */ foot?: ReactNode; /** A picture behind everything, as wide as the screen. */ behind?: ReactNode; children: ReactNode; scroll?: boolean; wide?: boolean; colour?: string }) {
   const { colours } = useTheme();
   const inside: ViewStyle = { flexGrow: 1, width: '100%', maxWidth: wide ? undefined : 700, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 12 };
-  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={64} onScroll={scrolled && (({ nativeEvent }) => scrolled(nativeEvent.contentOffset.y > 140))} contentContainerStyle={[inside, { paddingBottom: 32 }]}><Largest.Provider value={2}>{children}</Largest.Provider></ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}{foot && <View style={[inside, { flexGrow: 0, paddingTop: 6 }]}>{foot}</View>}</SafeAreaView>;
+  return <SafeAreaView style={{ flex: 1, backgroundColor: colour ?? colours.page, overflow: 'hidden' }}>{!colour && <StatusBar style="dark" />}{behind && <View style={{ position: 'absolute', inset: 0 }} pointerEvents="none">{behind}</View>}{top && <View style={[inside, { flexGrow: 0, paddingBottom: 4 }]}>{top}</View>}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" scrollEventThrottle={64} onScroll={scrolled && (({ nativeEvent }) => scrolled(nativeEvent.contentOffset.y > 140))} contentContainerStyle={[inside, { paddingBottom: 32 }]}><Largest.Provider value={2}>{children}</Largest.Provider></ScrollView> : <View style={[inside, { flex: 1 }]}>{children}</View>}{foot && <View style={[inside, { flexGrow: 0, paddingTop: 6 }]}>{foot}</View>}{over}</SafeAreaView>;
 }
 
 /** Japanese, Korean and Chinese letters fill their whole square, so they look larger at the same size. */
@@ -79,6 +79,12 @@ export const raised = ({ lift }: Theme['shape'], ink: string, pressed: boolean):
   ? { boxShadow: `0px ${pressed ? 0 : lift}px 0px ${ink}`, transform: [{ translateY: pressed ? lift : 0 }] }
   : { transform: [{ scale: pressed ? 0.96 : 1 }] });
 
+/** A layer as wide as the screen under what stands in the middle of it. Never with a percentage: a phone takes that from the page without its padding, and a browser with it. */
+export function Wide({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const { width } = useWindowDimensions();
+  return <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }, style]}><View testID="wide" style={{ flex: 1, width }}>{children}</View></View>;
+}
+
 /** What the lowest buttons stand on. It runs to the edges of the screen, whatever is above it. */
 export function Panel({ children, style, off = false }: { /** For buttons that stand beside the board instead. */ off?: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { shape: { panel, edge }, colours } = useTheme();
@@ -86,10 +92,10 @@ export function Panel({ children, style, off = false }: { /** For buttons that s
   return (
     <View style={style}>
       {panel && !off && (
-        <View pointerEvents="none" style={{ position: 'absolute', top: -20, bottom: -400, left: '50%', marginLeft: -width / 2, width }}>
+        <Wide style={{ top: -20, bottom: -400 }}>
           <Svg width={width} height={22} viewBox="0 0 390 22" preserveAspectRatio="none"><Path d="M-4 11C30 3 52 15 92 9S150 5 188 10S262 15 300 8S360 4 396 11V30H-4Z" fill={panel} stroke={colours.ink} strokeWidth={edge + 0.6} /></Svg>
           <View style={{ flex: 1, marginTop: -3, backgroundColor: panel }} />
-        </View>
+        </Wide>
       )}
       {children}
     </View>

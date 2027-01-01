@@ -30,7 +30,7 @@ import type { Box } from './story';
 export function Finish({ session, seconds, slot, still, shown, next, home }: { /** The score as it stood on the board, before the last of it was added. */ shown: number; session: Session; seconds: number; slot: Slot; still: boolean; next(): void; home(): void }) {
   const { words, colours, shape, Scene } = useTheme();
   const { w, locale } = useWords();
-  const { top } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const [free, setFree] = useState({ top: 0, height: 0 });
   const { width, height, fontScale } = useWindowDimensions();
   const progress = useProgress();
@@ -98,9 +98,9 @@ export function Finish({ session, seconds, slot, still, shown, next, home }: { /
   );
   return (
     <ArrivingAs value={how}>
-    <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} onStartShouldSetResponderCapture={() => { setHurried(true); earned.look(); return false; }} testID="finish" style={{ position: 'absolute', top: 0, bottom: 0, left: '50%', marginLeft: -width / 2, width, zIndex: 4, backgroundColor: colours.stage }}>
+    <Animated.View entering={still ? undefined : FadeIn.duration(motion.finish)} onStartShouldSetResponderCapture={() => { setHurried(true); earned.look(); return false; }} testID="finish" style={{ position: 'absolute', top, bottom, left: 0, right: 0, zIndex: 4, backgroundColor: colours.stage }}>
       {/* As wide as the screen and up behind the clock, whatever this stands in. A phone on its side has no room for it. */}
-      {free.height > 100 && <View pointerEvents="none" style={{ position: 'absolute', left: '50%', marginLeft: -width / 2, width, top: -top }}><Scene near mood={mood} ending={ending} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0) - (flawless(session) ? HEAD * 0.4 : 0)} still={still} /></View>}
+      {free.height > 100 && <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -top }}><Scene near mood={mood} ending={ending} width={width} top={top + free.top} height={free.height - (shape.panel ? 20 : 0) - (flawless(session) ? HEAD * 0.4 : 0)} still={still} /></View>}
       {!still && ending !== 'hard' && <Confetti count={ending === 'slipped' ? 12 : undefined} />}
       {!still && ending === 'hard' && <Embers count={34} width={width} height={height} />}
       {/* However little room there is, the way on stays in sight. */}
