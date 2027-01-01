@@ -102,14 +102,14 @@ export function pointsAt(cell: number, size: number, board: Box, screen: { reado
 const wider = ({ x, y, width, height }: Box, by: number): Box => ({ x: x - by, y: y - by, width: width + by * 2, height: height + by * 2 });
 
 /** The points stand where they belong, and the ember finds a way that covers neither them nor another piece. */
-export function plan(cell: number, others: readonly number[], size: number, board: Box, marker: Box | null, screen: { readonly width: number; readonly height: number }, words: { readonly width: number; readonly height: number }): { readonly points: Point; readonly flight: Flight | null } {
+export function plan(cell: number, others: readonly number[], size: number, board: Box, marker: Box | null, screen: { readonly width: number; readonly height: number }, words: { readonly width: number; readonly height: number }, /** How far below the middle of its square it sets out, for the square. */ below = 0.24): { readonly points: Point; readonly flight: Flight | null } {
   const side = board.width / size;
   const middle = (i: number): Point => ({ x: board.x + ((i % size) + 0.5) * side, y: board.y + (Math.floor(i / size) + 0.5) * side });
   const pieces = others.map(middle).map(({ x, y }): Box => wider({ x, y, width: 0, height: 0 }, side * 0.52));
   const { x, y } = middle(cell);
   const points = pointsAt(cell, size, board, screen, words);
-  // It leaves beside the face, so that nobody misses the blowing.
-  return { points, flight: marker && flightOf({ x, y: y + side * 0.24 }, marker, screen, [wider({ ...points, ...words }, 6), ...pieces], side * 0.4).flight };
+  // An ember leaves beside the face, so that nobody misses the blowing.
+  return { points, flight: marker && flightOf({ x, y: y + side * below }, marker, screen, [wider({ ...points, ...words }, 6), ...pieces], side * 0.4).flight };
 }
 
 /** How many digits a score is drawn with. */

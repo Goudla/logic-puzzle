@@ -39,7 +39,7 @@ export const motion = {
    * Nothing of the one runs during the other. `read` is how long the number stays, `calm` the same without movement, `flight` how long the
    * ember is in the air, and `count` how long after the marker the count follows. When the next piece lands, the number before it goes at once and its ember leaves.
    */
-  story: { land: 110, burst: 520, points: 110, read: 910, calm: 900, score: 110, roll: 280, inhale: 690, ember: 930, flight: 600, count: 200, trail: 300, praise: 280, cheer: 700, settles: 160, face: 300 },
+  story: { land: 110, burst: 520, points: 160, read: 860, calm: 900, score: 160, roll: 280, inhale: 690, ember: 930, flight: 600, count: 200, trail: 300, praise: 280, cheer: 650, settles: 160, face: 300 },
   /** The board's border flares up with each piece of a long run, falls back to a low glow as the ember leaves, and goes out with a mistake. */
   warm: { rise: 180, hold: 440, fall: 420, cool: 400, /** The flames themselves are down when the ember leaves, so that they don't take the eye from it. */ flames: { hold: 380, fall: 300 } },
   /** One of the five swings of a wrong piece, and how long its face stays before the cross. */
@@ -55,8 +55,8 @@ export const motion = {
   bonus: { wait: 540, step: 340, roll: 220, stay: 480, /** Its flame drops into the score. */ fly: 260 },
   /** Before that the key's markers light up in turn, like lamps along a coast. */
   lamps: { wait: 40, step: 45, up: 110, down: 420 },
-  /** The board celebrates this long before the whole screen does. */
-  admire: 3500,
+  /** From the last count on the board celebrates this long before the whole screen does. */
+  admire: 1770,
   /** A glum face before the dance, after another go. */
   comeback: 900,
   /** The finish comes in parts, from the picture down to the way on, and is all there within 1.4 seconds. The times are from when it opens. */

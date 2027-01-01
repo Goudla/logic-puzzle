@@ -40,6 +40,9 @@ const patterns = ['dots', 'slant', 'plain', 'plus', 'bars', 'rings', 'back', 'wa
 const regions = fills.map(([name, fill], i) => ({ name, fill, ink: INK, pattern: patterns[i] }));
 const board = { corner: 6, gap: 2, round: 0.08, framed: true, dim: [INK, 0.55] as const };
 
+const Pattern = pattern(regions);
+const Tick = ({ size }: { size: number }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M5 13L10 18L19 7" stroke={INK} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>;
+
 export const plain: Look = {
   id: 'plain',
   words: {
@@ -70,8 +73,7 @@ export const plain: Look = {
   regions,
   board,
   Ground: squares(regions, board),
-  Marker: pattern(regions),
-  Found: ({ size }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M5 13L10 18L19 7" stroke={INK} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round" fill="none" /></Svg>,
+  mark: { Draw: ({ region, size, found }) => (found ? <Tick size={size} /> : <Pattern region={region} size={size} />) },
   Growing: ({ size, at, most }) => <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden><Circle cx={50} cy={50} r={44} fill="none" stroke={INK} strokeWidth={3} strokeDasharray="4 6" /><Circle cx={50} cy={50} r={10 + (32 * at) / most} fill="#f3bd8b" stroke={INK} strokeWidth={5} /></Svg>,
   Place: ({ size, found }) => <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><Path d="M12 2L15 9L22 9.6L16.6 14.4L18.4 21.6L12 17.6L5.6 21.6L7.4 14.4L2 9.6L9 9Z" fill={found ? '#f3dd8c' : '#ffffff'} stroke={INK} strokeWidth={2} strokeLinejoin="round" /></Svg>,
   Scrap: ({ region, size }) => <View style={{ width: size * 0.7, height: size * 0.7, backgroundColor: regions[region].fill, borderWidth: 1, borderColor: INK }} />,

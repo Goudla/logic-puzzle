@@ -9,6 +9,7 @@ import { Life } from '../../ui/Icon';
 import { Lettering, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
 import { type Flight, POP, type Point, type Story, at, ease, plan, sizeOf } from './story';
+import { FREE, SWATCH } from './Key';
 import { type Places, clockOf } from './use-stories';
 
 const { story } = motion;
@@ -17,6 +18,8 @@ const TELLERS = 4;
 const SCRAPS = 7;
 const TRAIL = 5;
 const EMBER = 40;
+/** A shell is drawn this large and then sized, so that it stays sharp. */
+const SHELL = 64;
 /** Where everything of one story is, on this layer. */
 type Stage = { readonly cell: number; readonly middle: Point; readonly points: Point; readonly flight: Flight | null };
 const NOWHERE: Stage = { cell: 0, middle: { x: 0, y: 0 }, points: { x: 0, y: 0 }, flight: null };
@@ -36,7 +39,7 @@ const measured = (view: ComponentRef<typeof View> | null) => new Promise<Point |
 
 /** One clock runs through the whole story, and every part reads from it where it is. */
 const Teller = memo(function Teller({ story: told, board, places, here, still, early }: { story: Story | null; /** The next one has landed. The number makes room for its number, and the ember leaves. */ early: boolean; board: Board; places: Places; here: React.RefObject<ComponentRef<typeof View> | null>; still: boolean }) {
-  const { colours, life, words, Scrap } = useTheme();
+  const { colours, hatch, life, mark, words, Scrap } = useTheme();
   const screen = useWindowDimensions();
   const time = useSharedValue(-1);
   const stage = useSharedValue(NOWHERE);
@@ -63,7 +66,7 @@ const Teller = memo(function Teller({ story: told, board, places, here, still, e
       const cell = whole.width / board.size;
       const middle = { x: inside.x + ((told.cell % board.size) + 0.5) * cell, y: inside.y + (Math.floor(told.cell / board.size) + 0.5) * cell };
       const room = { width: wide(`+${told.points}`), height: size * 1.16 * Math.min(1.15, screen.fontScale) };
-      const { points, flight } = plan(told.cell, told.others, board.size, inside, marker && { ...marker, x: marker.x - origin.x, y: marker.y - origin.y }, screen, room);
+      const { points, flight } = plan(told.cell, told.others, board.size, inside, marker && { ...marker, x: marker.x - origin.x, y: marker.y - origin.y }, screen, room, hatch ? -0.1 : 0.24);
       stage.value = { cell, middle, points, flight };
     });
     return () => { gone = true; };
@@ -78,37 +81,40 @@ const Teller = memo(function Teller({ story: told, board, places, here, still, e
   return (
     // Kept, but out of the way of the phone's drawing while there is nothing to tell.
     <View style={{ position: 'absolute', inset: 0, display: told ? 'flex' : 'none' }}>
-      {!still && Array.from({ length: SCRAPS }, (_, i) => <Bit key={`s${i}`} i={i} {...play}><Scrap region={region} i={i} size={16} /></Bit>)}
+      {!still && Array.from({ length: SCRAPS }, (_, i) => <Bit key={`s${i}`} i={i} up={!!hatch} from={hatch ? hatch.at.at(-1)! - 20 : story.land} {...play}><Scrap region={region} i={i} size={BIT} /></Bit>)}
       {points > 0 && (
         <Points still={still} {...play}>
           <Lettering size={size} rounds={10} heavy fill={colours.key}>{`+${points}`}</Lettering>
         </Points>
       )}
       {settles && <Settled still={still} {...play}><View style={{ paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Words kind="small" maxScale={1.15} oneLine style={{ fontWeight: '700', lineHeight: 19 }}>{words.snug}</Words></View></Settled>}
-      {!still && Array.from({ length: TRAIL + 1 }, (_, i) => TRAIL - i).map((i) => <Ember key={`e${i}`} behind={i} {...play}>{i ? <Life path={life} full size={EMBER} colour={i % 2 ? colours.action : colours.life} edge={colours.ink} /> : <Glowing path={life} hot={colours.life} heart={colours.action} light={colours.key} ink={colours.ink} />}</Ember>)}
+      {!still && Array.from({ length: TRAIL }, (_, i) => TRAIL - i).map((i) => <Ember key={`e${i}`} behind={i} {...play}><Life path={life} full size={EMBER} colour={i % 2 ? colours.action : colours.life} edge={colours.ink} /></Ember>)}
+      {!still && (hatch ? <Left from={hatch.size} to={SWATCH * (mark.free?.size ?? 1)} {...play}><hatch.Left region={region} size={SHELL} /></Left> : <Ember behind={0} {...play}><Glowing path={life} hot={colours.life} heart={colours.action} light={colours.key} ink={colours.ink} /></Ember>)}
     </View>
   );
 });
 
-/** A bit of the map, thrown up where the piece came down. */
-function Bit({ i, time, stage, children }: Play & { i: number; children: React.ReactNode }) {
-  const way = (i / SCRAPS) * Math.PI * 2 + spread(i) * 0.7;
-  const far = 0.62 + spread(i, 0.43) * 0.42;
+const BIT = 18;
+
+/** A bit of what broke, thrown up where the piece came down or came out. */
+function Bit({ i, up, from, time, stage, children }: Play & { i: number; /** Out of the top of something, and not from all round it, so that nothing falls across a face. */ up: boolean; /** When it flies. */ from: number; children: React.ReactNode }) {
+  const way = up ? Math.PI * (0.94 + ((i + 0.5) / SCRAPS) * 1.12) : (i / SCRAPS) * Math.PI * 2 + spread(i) * 0.7;
+  const far = (up ? 0.86 : 0.62) + spread(i, 0.43) * 0.42;
   const style = useAnimatedStyle(() => {
-    const part = (time.value - story.land) / (story.burst * (0.75 + spread(i, 0.31) * 0.25));
+    const part = (time.value - from) / (story.burst * (0.75 + spread(i, 0.31) * 0.25));
     const { cell, middle } = stage.value;
     if (part <= 0 || part >= 1 || !cell) return { opacity: 0 };
     const out = 1 - (1 - part) ** 3;
     return {
       opacity: Math.min(1, (1 - part) * 3),
       transform: [
-        { translateX: middle.x - 8 + Math.cos(way) * (0.55 + 0.6 * out) * cell * far },
-        { translateY: middle.y - 8 + cell * 0.2 + Math.sin(way) * (0.55 + 0.6 * out) * cell * far * 0.6 - Math.sin(part * Math.PI) * cell * 0.5 + part * part * cell * 0.42 },
+        { translateX: middle.x - BIT / 2 + Math.cos(way) * (0.55 + 0.6 * out) * cell * far },
+        { translateY: middle.y - BIT / 2 + cell * 0.2 + Math.sin(way) * (0.55 + 0.6 * out) * cell * far * (up ? 1 : 0.6) - Math.sin(part * Math.PI) * cell * 0.5 + part * part * cell * 0.42 },
         { rotate: `${(spread(i, 0.61) - 0.5) * 420 * part}deg` },
         { scale: (cell / 48) * (1 - part * 0.35) },
       ],
     };
-  });
+  }, [from, way, far, up]);
   return <Animated.View style={[{ position: 'absolute', opacity: 0 }, style]}>{children}</Animated.View>;
 }
 
@@ -134,6 +140,22 @@ function Ember({ behind, time, stage, children }: Play & { behind: number; child
     return { opacity: behind ? (1 - behind / (TRAIL + 2)) * Math.min(1, (1 - part) * 4) : 1, transform: [{ translateX: where.x - EMBER / 2 + sway }, { translateY: where.y - EMBER / 2 }, { rotate: `${Math.sin(part * 8) * 14 * (1 - part)}deg` }, { scale: large }] };
   });
   return <Animated.View style={[{ position: 'absolute', opacity: 0 }, style]}>{children}</Animated.View>;
+}
+
+/** What a piece came out of, on its way back to the key. It begins as large as it stands in the square and ends as large as it stays. */
+function Left({ from, to, time, stage, children }: Play & { /** How large it is for its square. */ from: number; /** How large it is in the key, in points. */ to: number; children: React.ReactNode }) {
+  const style = useAnimatedStyle(() => {
+    const part = (time.value - story.ember) / story.flight;
+    const { cell, flight } = stage.value;
+    if (part <= 0 || part >= 1 || !flight) return { opacity: 0 };
+    const eased = ease(part);
+    const where = at(flight, eased);
+    const size = cell * from + (to - cell * from) * eased;
+    // Its picture stands on the lower edge of its square, and of its place in the key.
+    const up = ((size - cell) * (1 - eased) + (size - FREE) * eased) / 2;
+    return { opacity: 1, transform: [{ translateX: where.x - SHELL / 2 }, { translateY: where.y - up - SHELL / 2 }, { rotate: `${Math.sin(part * Math.PI * 2) * 16}deg` }, { scale: size / SHELL }] };
+  }, [from, to]);
+  return <Animated.View testID="left" style={[{ position: 'absolute', opacity: 0 }, style]}>{children}</Animated.View>;
 }
 
 /** What it was worth, at the square where it was earned. */

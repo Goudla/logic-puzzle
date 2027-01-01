@@ -74,16 +74,6 @@ export function map(styles: readonly RegionStyle[], { ink, paper }: { ink: strin
 
 const Lines = ({ paths }: { paths: Line[] }) => <G transform="translate(8 7) scale(0.85)">{paths.map((p, k) => <Path key={k} d={p.d} fill={p.fill ?? 'none'} stroke={p.stroke} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round" />)}</G>;
 
-/** One land's drawing for the key: its largest stamp, or its lines. */
-export function marker(styles: readonly RegionStyle[]): FunctionComponent<{ region: number; size: number }> {
-  return memo(function Marker({ region, size }: { region: number; size: number }) {
-    const { stamps: put, paths } = lands[styles[region].name][0];
-    const best = put && stamps[put.reduce((a, b) => (b[3] > a[3] ? b : a))[0]];
-    if (!best) return <Svg width={size} height={size} viewBox="0 0 100 100">{paths && <Lines paths={paths} />}</Svg>;
-    return <Svg width={size} height={size} viewBox={`-10 -10 ${best.w + 20} ${best.h + 20}`}>{best.inks.map(([colour, d]) => <Path key={colour} d={d} fill={colour} transform={`matrix(1 0 0 -1 0 ${best.h})`} />)}</Svg>;
-  });
-}
-
 /** Dotted lines between two squares of one land. */
 function inner(size: number, regions: readonly number[], region: number): string {
   const line = (x1: number, y1: number, x2: number, y2: number) => [wobble([x1, y1]), wobble([x2, y2])].map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');

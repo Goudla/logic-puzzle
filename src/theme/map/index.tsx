@@ -4,11 +4,12 @@ import { LondrinaSolid_900Black } from '@expo-google-fonts/londrina-solid/900Bla
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { fromPoses } from '../body';
-import { extra, fromSheet } from '../pictures';
+import { fromSheet } from '../pictures';
 import { plain } from '../plain';
 import type { Look, RegionStyle } from '../types';
 import { mapScene } from './Scene';
-import { map as asMap, marker } from './lands';
+import { Bits, hatch, mark } from './eggs';
+import { map as asMap } from './lands';
 import { around } from './outline';
 import { PLACES, facesOf, framesOf, thingsOf } from './prizes';
 import headsLarge from './pictures/heads-large.webp';
@@ -25,7 +26,6 @@ import proud from './pictures/placeholder-proud.webp';
 import surprised from './pictures/placeholder-surprised.webp';
 import sit from './pictures/sit.webp';
 import { campfire, cave } from './places';
-import { scrapsOf } from './scraps';
 import harbour from './music/harbour.mp3';
 import highGround from './music/high-ground.mp3';
 import openWater from './music/open-water.mp3';
@@ -64,8 +64,6 @@ const SEA = '#1c4e7a';
 
 // Changing the character means new pictures and nothing else.
 const Head = fromSheet({ small: heads, large: headsLarge, more: { small: poses, large: posesLarge }, fills: 1, sharp: 144 });
-/** Asleep and glad. Its fins may leave the marker, so that the face is as large as it can be. */
-const Asleep = extra(poses, 'tiny');
 /** Two pictures side by side: in the air with its brush up, and drawing. */
 const Crab = ({ size, busy }: { size: number; busy: boolean }) => <View aria-hidden style={{ width: size, height: size, overflow: 'hidden' }}><Image source={crab} transition={0} style={{ width: size * 2, height: size, marginLeft: busy ? -size : 0 }} /></View>;
 /** The head comes up out of the curl, so these pictures reach further to the left and up than the curled ones. The body lies in the same place. */
@@ -107,11 +105,11 @@ export const map: Look = {
   regions,
   board: { corner: 0, gap: 0, round: 0.16, framed: false, dim: [PAPER, 0.66], busy: true, cut: around },
   Ground: asMap(regions, { ink: INK, paper: PAPER }),
-  Marker: marker(regions),
-  Found: ({ size }) => <View style={{ margin: -size * 0.01 }}><Asleep size={size * 1.02} /></View>,
+  mark,
+  hatch,
   Growing: campfire(inks),
   Place: cave(inks),
-  Scrap: scrapsOf(regions, { ink: INK, paper: PAPER }),
+  Scrap: Bits,
   Scene: mapScene(Body, { size: 0.42, up: 0.5, things: things.map((thing, i) => ({ ...thing, ...PLACES[i] })) }),
   prizes: { faces: facesOf(headsLarge), frames: framesOf(inks), things },
   shape: { edge: 3, lift: 4, panel: PAPER, lettering: PAPER },

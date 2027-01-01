@@ -15,6 +15,8 @@ export const clockOf = (still: boolean) => {
   return { leaves, home, counted: home + story.count, over: home + story.trail };
 };
 
+const { counted: COUNTED } = clockOf(false);
+
 /** The successes that are being told, the regions that aren't ticked off yet, those whose ember is in the air, and how many the count still leaves out. */
 export function useStories(session: Session | null, { still, sound, vibration }: { still: boolean; sound: boolean; vibration: boolean }) {
   const { tune } = useTheme();
@@ -74,7 +76,7 @@ export function useBonus(session: Session | null, still: boolean, together = fal
   useEffect(() => {
     setPaid(0);
     if (!left) return;
-    const timers = together ? [setTimeout(() => setPaid(left), clockOf(false).counted)] : Array.from({ length: left }, (_, i) => setTimeout(() => setPaid(i + 1), clockOf(false).counted + motion.bonus.wait + i * motion.bonus.step));
+    const timers = together ? [setTimeout(() => setPaid(left), COUNTED)] : Array.from({ length: left }, (_, i) => setTimeout(() => setPaid(i + 1), COUNTED + motion.bonus.wait + i * motion.bonus.step));
     return () => timers.forEach(clearTimeout);
   }, [left, together]);
   return left ? Math.min(paid, left) : Infinity;

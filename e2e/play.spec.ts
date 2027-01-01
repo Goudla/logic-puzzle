@@ -288,6 +288,43 @@ test('with less movement nothing builds itself, hops or curls, and the line to a
   await expect(page.getByTestId('smoke')).toHaveCount(0);
 });
 
+test('small moments: an egg hatches in the square, and only its empty shell goes back to the key', async ({ page }) => {
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const todo = board.solution.filter((c) => !board.givens.includes(c));
+  const [hatching, found] = [page.getByTestId('hatching'), page.locator('[data-testid^="found-"]')];
+  // Who stood there from the start has hatched already.
+  await expect(found).toHaveCount(board.givens.length);
+  await place(page, board.regions.findIndex((_, i) => !board.solution.includes(i)));
+  await expect(page.getByTestId('lives')).toHaveAttribute('aria-label', '2 of 3 lives left');
+  await expect(hatching).toHaveCount(0);
+  await place(page, todo[0]);
+  await expect(cell(page, todo[0]).getByTestId('hatching')).toBeVisible({ timeout: 400 });
+  await expect(found).toHaveCount(board.givens.length);
+  await expect(page.getByTestId('left').filter({ visible: true })).toHaveCount(1, { timeout: 2000 });
+  await expect(hatching).toHaveCount(0);
+  await expect(page.getByTestId(`found-${board.regions[todo[0]]}`)).toHaveCount(1);
+  // Opened again it is all there at once, and nothing plays.
+  await page.reload();
+  await expect(page.getByTestId(`found-${board.regions[todo[0]]}`)).toHaveCount(1);
+  await expect(hatching).toHaveCount(0);
+});
+
+test('with less movement the egg in the key simply changes, and nothing builds itself in the square', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await at(page, 16);
+  await page.goto('/play/16');
+  await expect(page.getByTestId('board')).toBeVisible();
+  const board = levelBoard(16, 8);
+  const first = board.solution.find((c) => !board.givens.includes(c))!;
+  await place(page, first);
+  await expect(page.getByTestId('points')).toHaveCSS('opacity', '1');
+  await expect(page.getByTestId('hatching')).toHaveCount(0);
+  await expect(page.getByTestId(`found-${board.regions[first]}`)).toHaveCount(1);
+});
+
 test('three quick ones all fly at once, and each stays till it is home', async ({ page }) => {
   await at(page, 16);
   await page.goto('/play/16');

@@ -127,9 +127,10 @@ export function PlayScreen({ slot }: { slot: Slot }) {
   /** Room for a line of words under the helpers. */
   const lined = !beside && spare > 60;
 
-  const admired = useAfter(won, still ? clockOf(true).counted + motion.story.praise + 600 : motion.admire);
+  const { counted } = clockOf(still);
+  const admired = useAfter(won, counted + (still ? motion.story.praise + 600 : motion.admire));
   // What belongs to playing stays until the last piece is home and counted. The full board has a short breath, and only then it is won.
-  const home = useAfter(won, clockOf(still).counted + motion.story.praise);
+  const home = useAfter(won, counted + motion.story.praise);
   // In a contest the lives are counted one by one on the next screen, for the contest.
   const together = !!gains.contest;
   const paid = useBonus(session, still, together);

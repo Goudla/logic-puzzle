@@ -10,7 +10,6 @@ const [COLUMNS, ROWS] = [6, 3];
 type Picture = (typeof ORDER)[number];
 /** A second sheet of one row, for what the first one has no picture of yet. */
 const MORE = ['inhale', 'exhale', 'landed', 'yawn', 'snug', 'tiny'] as const;
-type Extra = (typeof MORE)[number];
 const isExtra = (mood: Mood): mood is 'inhale' | 'exhale' | 'landed' => mood === 'inhale' || mood === 'exhale' || mood === 'landed';
 
 const pictureOf = (mood: Exclude<Mood, 'inhale' | 'exhale' | 'landed'>, look: Look): Picture => {
@@ -22,9 +21,6 @@ const pictureOf = (mood: Exclude<Mood, 'inhale' | 'exhale' | 'landed'>, look: Lo
 export function portrait(sheet: number, picture: Picture): FunctionComponent<{ size: number }> {
   return window(sheet, ORDER.indexOf(picture), ROWS);
 }
-/** The same from the second sheet. */
-export const extra = (sheet: number, picture: Extra): FunctionComponent<{ size: number }> => window(sheet, MORE.indexOf(picture), 1);
-
 function window(sheet: number, i: number, rows: number): FunctionComponent<{ size: number }> {
   return function Portrait({ size }) {
     return <View aria-hidden style={{ width: size, height: size, overflow: 'hidden' }}><Image source={sheet} transition={0} style={{ position: 'absolute', left: -(i % COLUMNS) * size, top: -Math.floor(i / COLUMNS) * size, width: size * COLUMNS, height: size * rows }} /></View>;
