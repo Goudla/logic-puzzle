@@ -16,7 +16,6 @@ module.exports = {
   withSequence: same,
   Easing: { quad: same, cubic: same, bezier: () => same, in: same, out: same, inOut: same, linear: same, back: () => same },
   cancelAnimation: () => undefined,
-  interpolateColor: (at, from, colours) => colours[from.findLastIndex((f) => f <= at)],
   ReduceMotion: { System: 'system', Never: 'never' },
   FadeIn: step,
   FadeInDown: step,

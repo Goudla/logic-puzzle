@@ -7,8 +7,6 @@ export type Story = {
   readonly cell: number;
   readonly region: number;
   readonly points: number;
-  /** How many were right in a row, counting this one. The longer the run, the warmer its number. */
-  readonly run: number;
   /** It closed the last gap among the regions beside it. */
   readonly settles: boolean;
   /** Where the other pieces are. */
@@ -32,7 +30,7 @@ export function follow(seen: Seen, session: Session | null): Seen {
   const stories = seen.stories.filter((s) => isPiece(cells[s.cell]));
   if (event.kind !== 'right' && event.kind !== 'won') return { ...seen, turn, stories };
   const [cell] = event.cells;
-  return { board, turn, told: seen.told + 1, stories: [...stories, { id: turn, cell, region: board.regions[cell], points: event.points, run: session.run, settles: !!settles(session), others: [...cells].flatMap((c, i) => (i !== cell && isPiece(c) ? [i] : [])), place: seen.told, nth: board.size - regionsLeft(session).length }] };
+  return { board, turn, told: seen.told + 1, stories: [...stories, { id: turn, cell, region: board.regions[cell], points: event.points, settles: !!settles(session), others: [...cells].flatMap((c, i) => (i !== cell && isPiece(c) ? [i] : [])), place: seen.told, nth: board.size - regionsLeft(session).length }] };
 }
 
 export type Point = { readonly x: number; readonly y: number };
@@ -89,12 +87,16 @@ export function at({ from, up, over, to }: Flight, part: number): Point {
 /** How large the points are written: about as high as a piece, and never too small to be read in a glance. */
 export const sizeOf = (screen: { readonly width: number; readonly height: number }, size: number) => Math.min(48, Math.max(38, (Math.min(screen.width, screen.height) / size) * 0.9));
 
-/** Where the points stand: straight above their square, or below it on the top row. They only move aside at the edge of the screen. `words` is their own size. */
+/** How much larger the points are at the top of their pop. */
+export const POP = 1.22;
+
+/** Where the points stand: straight above their square, or below it on the top row. They only move aside at the edge of the screen, and stay 8 points clear of it even at the top of their pop. `words` is their own size. */
 export function pointsAt(cell: number, size: number, board: Box, screen: { readonly width: number }, words: { readonly width: number; readonly height: number }): Point {
   const side = board.width / size;
   const [row, col] = [Math.floor(cell / size), cell % size];
+  const clear = 8 + (words.width * (POP - 1)) / 2;
   const [left, top] = [board.x + col * side, board.y + row * side];
-  return { x: within(left + side / 2 - words.width / 2, 6, screen.width - words.width - 6), y: row ? top - words.height * 0.94 : top + side * 0.96 };
+  return { x: within(left + side / 2 - words.width / 2, clear, screen.width - words.width - clear), y: row ? top - words.height * 0.94 : top + side * 0.96 };
 }
 
 const wider = ({ x, y, width, height }: Box, by: number): Box => ({ x: x - by, y: y - by, width: width + by * 2, height: height + by * 2 });

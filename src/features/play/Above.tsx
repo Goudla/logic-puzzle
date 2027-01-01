@@ -28,7 +28,7 @@ export function Bar({ fact, score, paid = Infinity, together = false, hard, stil
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' }}>
         <Number fact={fact} hard={hard} main />
         <Lives left={lives} all={together && paid < Infinity && paid > 0 ? worth * BONUS : 0} paid={together ? Infinity : paid} goal={goal} from={from} />
-        <Number fact={[w.playing.score, score]}><View ref={goal} collapsable={false}><Rolling value={score - (paid < worth ? (worth - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: motion.bonus.fly * 0.8, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} hot={colours.action} /></View></Number>
+        <Number fact={[w.playing.score, score]}><View ref={goal} collapsable={false}><Rolling value={score - (paid < worth ? (worth - paid) * BONUS : 0)} {...(paid < Infinity && paid ? { wait: motion.bonus.fly * 0.8, roll: motion.bonus.roll } : null)} still={still} colour={colours.onTable} /></View></Number>
       </View>
       <IconButton icon="settings" label={w.settings} own onPress={settings} />
     </View>

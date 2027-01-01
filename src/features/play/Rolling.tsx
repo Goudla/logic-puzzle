@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, type SharedValue, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
 import { Words } from '../../ui/kit';
@@ -9,7 +9,7 @@ const { story } = motion;
 const [SIZE, HIGH, WIDE, LARGEST] = [22, 26, 12.4, 1.15];
 
 /** A score that rolls to its new value like the numbers on an old counter, and gives a little when it gets there. Every digit has the same width, so nothing shakes. */
-export function Rolling({ value, wait = story.score, roll = story.roll, still, colour, hot }: { value: number; /** Before it begins to roll. */ wait?: number; roll?: number; still: boolean; colour: string; /** While it grows, so that it is seen from the board. */ hot: string }) {
+export function Rolling({ value, wait = story.score, roll = story.roll, still, colour }: { value: number; /** Before it begins to roll. */ wait?: number; roll?: number; still: boolean; colour: string }) {
   const larger = Math.min(LARGEST, useWindowDimensions().fontScale);
   // The hundreds turn by themselves and first, and then the rest, as the points show them. So a child can read every number on the way.
   const [hundreds, rest, size] = [useSharedValue(0), useSharedValue(value), useSharedValue(1)];
@@ -31,21 +31,11 @@ export function Rolling({ value, wait = story.score, roll = story.roll, still, c
     rest.value = withDelay(wait + first, withTiming(to.rest, { duration: roll - first, easing }));
     size.value = withDelay(wait + roll, withSequence(withTiming(1.3, { duration: 80 }), withTiming(1, { duration: 170, easing: Easing.out(Easing.back(2)) })));
   }, [value, wait, roll, still, hundreds, rest, size]);
-  const [warm, setWarm] = useState(false);
-  const before = useRef(value);
-  useEffect(() => {
-    const up = value > before.current;
-    before.current = value;
-    setWarm(false);
-    if (!up || still) return;
-    const timers = [setTimeout(() => setWarm(true), wait), setTimeout(() => setWarm(false), wait + roll + 420)];
-    return () => timers.forEach(clearTimeout);
-  }, [value, wait, roll, still]);
   const giving = useAnimatedStyle(() => ({ transform: [{ scale: size.value }] }));
   const count = digitsOf(value);
   return (
     <Animated.View aria-hidden testID="score" style={[{ flexDirection: 'row', height: HIGH * larger, overflow: 'visible' }, giving]}>
-      {Array.from({ length: count }, (_, i) => count - 1 - i).map((place) => <Digit key={place} place={place} hundreds={hundreds} rest={rest} high={HIGH * larger} wide={WIDE * larger} colour={warm ? hot : colour} />)}
+      {Array.from({ length: count }, (_, i) => count - 1 - i).map((place) => <Digit key={place} place={place} hundreds={hundreds} rest={rest} high={HIGH * larger} wide={WIDE * larger} colour={colour} />)}
     </Animated.View>
   );
 }

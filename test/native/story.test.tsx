@@ -19,7 +19,7 @@ const { leaves: LEAVES, home: HOME, counted: COUNTED, over: OVER } = clockOf(fal
 function Playing({ session, still = false }: { session: Session; still?: boolean }) {
   const places = usePlaces();
   const { stories, waiting, flying, uncounted } = useStories(session, { still, sound: true, vibration: true });
-  return <><Rolling value={session.score} still={still} colour="black" hot="gold" /><Key session={session} waiting={waiting} flying={flying} uncounted={uncounted} places={places} still={still} news={null} lamps={false} undo={() => undefined} /><Text testID="running">{stories.length}</Text></>;
+  return <><Rolling value={session.score} still={still} colour="black" /><Key session={session} waiting={waiting} flying={flying} uncounted={uncounted} places={places} still={still} news={null} lamps={false} undo={() => undefined} /><Text testID="running">{stories.length}</Text></>;
 }
 const counted = () => screen.queryAllByText(/of 6 lands$/, { includeHiddenElements: true }).map((t) => Number(String(t.props.children).split(' ')[0]))[0];
 const running = () => screen.getByTestId('running').props.children;

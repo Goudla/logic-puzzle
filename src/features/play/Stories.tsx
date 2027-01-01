@@ -1,14 +1,14 @@
 import { type ComponentRef, memo, useEffect, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { Easing, ReduceMotion, type SharedValue, cancelAnimation, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, type SharedValue, cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Board } from '../../engine/board';
 import { useTheme } from '../../theme';
 import { spread } from '../../ui/Embers';
 import { Life } from '../../ui/Icon';
 import { Lettering, Words } from '../../ui/kit';
 import { motion } from '../../ui/motion';
-import { type Flight, type Point, type Story, at, ease, plan, sizeOf } from './story';
+import { type Flight, POP, type Point, type Story, at, ease, plan, sizeOf } from './story';
 import { type Places, clockOf } from './use-stories';
 
 const { story } = motion;
@@ -45,7 +45,7 @@ const Teller = memo(function Teller({ story: told, board, places, here, still, e
   const last = useRef<Story | null>(null);
   // What it told last stays drawn, out of sight, so that the next one only has to move it.
   if (told) last.current = told;
-  const { region, points, run, settles } = last.current ?? { region: 0, points: 0, run: 0, settles: false };
+  const { region, points, settles } = last.current ?? { region: 0, points: 0, settles: false };
   const size = sizeOf(screen, board.size);
   const wide = (text: string) => (text.length * 0.5 * size + 8) * Math.min(1.15, screen.fontScale);
 
@@ -81,8 +81,7 @@ const Teller = memo(function Teller({ story: told, board, places, here, still, e
       {!still && Array.from({ length: SCRAPS }, (_, i) => <Bit key={`s${i}`} i={i} {...play}><Scrap region={region} i={i} size={16} /></Bit>)}
       {points > 0 && (
         <Points still={still} {...play}>
-          {/* One number says it all. A long run shows in how hot it is. */}
-          <Lettering size={size} rounds={8} fill={interpolateColor(run, [1, 4, 8], [colours.key, colours.action, colours.life])}>{`+${points}`}</Lettering>
+          <Lettering size={size} rounds={10} heavy fill={colours.key}>{`+${points}`}</Lettering>
         </Points>
       )}
       {settles && <Settled still={still} {...play}><View style={{ paddingHorizontal: 8, borderRadius: 11, borderWidth: 2, borderColor: colours.ink, backgroundColor: colours.key }}><Words kind="small" maxScale={1.15} oneLine style={{ fontWeight: '700', lineHeight: 19 }}>{words.snug}</Words></View></Settled>}
@@ -145,7 +144,7 @@ function Points({ still, time, stage, children }: Play & { still: boolean; child
     if (since <= 0 || left <= 0 || !cell) return { opacity: 0 };
     const opacity = Math.min(1, since / 60, left / 170);
     if (still) return { opacity, transform: [{ translateX: points.x }, { translateY: points.y }, { scale: 1 }] };
-    const pop = since < 110 ? 0.45 + (since / 110) * 0.77 : 1 + 0.22 * Math.max(0, 1 - (since - 110) / 130);
+    const pop = since < 110 ? 0.45 + (since / 110) * (POP - 0.45) : 1 + (POP - 1) * Math.max(0, 1 - (since - 110) / 130);
     return { opacity, transform: [{ translateX: points.x }, { translateY: points.y + 10 * (1 - Math.min(1, since / 110)) - Math.max(0, 1 - left / 170) * 12 }, { scale: pop }] };
   });
   return <Animated.View testID="points" style={[{ position: 'absolute', opacity: 0, flexDirection: 'row', alignItems: 'flex-end' }, style]}>{children}</Animated.View>;

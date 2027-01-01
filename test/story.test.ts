@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { levelBoard } from '../src/content/boards';
 import { BONUS, goOn, note, place, restart, start, undo } from '../src/engine/session';
 import { layout } from '../src/features/play/fit';
-import { NOTHING_SEEN, at, flightOf, follow, plan, sizeOf, turned } from '../src/features/play/story';
+import { NOTHING_SEEN, POP, at, flightOf, follow, plan, sizeOf, turned } from '../src/features/play/story';
 
 const board = levelBoard(16, 8);
 const right = board.solution.filter((c) => !board.givens.includes(c));
@@ -14,15 +14,15 @@ test('a success is told once, with what it was worth and which one it is', () =>
   expect(seen.stories).toEqual([]);
   session = place(session, right[0]);
   seen = follow(seen, session);
-  expect(seen.stories).toEqual([{ id: 1, cell: right[0], region: board.regions[right[0]], points: 100, run: 1, settles: false, others: board.givens, place: 0, nth: board.givens.length + 1 }]);
+  expect(seen.stories).toEqual([{ id: 1, cell: right[0], region: board.regions[right[0]], points: 100, settles: false, others: board.givens, place: 0, nth: board.givens.length + 1 }]);
   expect(follow(seen, session)).toBe(seen);
   // Three quick ones are three stories at once, and crosses in between change nothing.
   session = place(place(note(session, [wrong], true), right[1]), right[2]);
   seen = follow(follow(follow(seen, place(note(place(start(board), right[0]), [wrong], true), right[1])), session), session);
   expect(seen.stories.map((s) => s.nth - board.givens.length)).toEqual([1, 2, 3]);
-  // Each has a place of its own, and knows how long the run is, which warms its number.
+  // Each has a place of its own, and says what it is worth.
   expect(seen.stories.map((s) => s.place)).toEqual([0, 1, 2]);
-  expect(seen.stories.map((s) => [s.points, s.run])).toEqual([[100, 1], [110, 2], [120, 3]]);
+  expect(seen.stories.map((s) => s.points)).toEqual([100, 110, 120]);
 });
 
 test('a mistake taken back leaves the stories alone, and a new start ends them', () => {
@@ -85,12 +85,14 @@ test.each(screens)('on a screen of %i by %i the points stay whole and clear of t
     const words = { width: large * 2.3, height: large * 1.16 };
     const marker = { x: beside ? box.x + wide + 150 : width - 100, y: 110, width: 23, height: 23 };
     const { points: { x, y }, flight } = plan(i, [], size, box, marker, { width, height }, words);
-    expect(x).toBeGreaterThanOrEqual(4);
-    expect(x + words.width).toBeLessThanOrEqual(width - 4);
+    // All of it, also at the top of its pop.
+    const more = (words.width * (POP - 1)) / 2;
+    expect(x - more).toBeGreaterThanOrEqual(8);
+    expect(x + words.width + more).toBeLessThanOrEqual(width - 8);
     expect(y).toBeGreaterThan(box.y - 12);
     // Straight above its square, unless the screen ends there.
     const middle = box.x + ((i % size) + 0.5) * (wide / size);
-    if (middle - words.width / 2 > 7 && middle + words.width / 2 < width - 7) expect(x + words.width / 2).toBeCloseTo(middle);
+    if (middle - words.width / 2 - more > 8 && middle + words.width / 2 + more < width - 8) expect(x + words.width / 2).toBeCloseTo(middle);
     // The number is gone in the first sixth of the flight.
     if (Array.from({ length: 6 }, (_, k) => at(flight!, k / 29)).filter((p) => p.x > x && p.x < x + words.width && p.y > y + 6 && p.y < y + words.height - 6).length > 1) covered++;
   }

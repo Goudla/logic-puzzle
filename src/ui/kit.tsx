@@ -106,12 +106,12 @@ export function Panel({ children, style, off = false }: { /** For buttons that s
 /** For something that is read out as one, by its label. A browser takes a label only on what has a role, and a phone would add "image" for nothing. */
 export const oneThing = Platform.OS === 'web' ? 'image' : undefined;
 
-export function Lettering({ children, size, rounds = 16, fill }: { children: string; size: number; /** How many copies make the outline. Small words need fewer. */ rounds?: number; /** Instead of the look's own colour. */ fill?: string }) {
+export function Lettering({ children, size, rounds = 16, fill, heavy = false }: { children: string; size: number; /** With a thicker outline, for words that stand on a drawing. */ heavy?: boolean; /** How many copies make the outline. Small words need fewer. */ rounds?: number; /** Instead of the look's own colour. */ fill?: string }) {
   const theme = useTheme();
   const { colours, shape: { lettering } } = theme;
   const style = { textAlign: 'center', fontSize: size, lineHeight: size * 1.04, ...asName(theme) } as const;
   if (!lettering) return <Words kind="title" maxScale={1.15} colour={colours.onStage} style={style}>{children}</Words>;
-  const by = size * 0.055;
+  const by = size * (heavy ? 0.085 : 0.055);
   const round = Array.from({ length: rounds }, (_, i) => (i * Math.PI * 2) / rounds).map((a) => [Math.cos(a) * by, Math.sin(a) * by + (Math.sin(a) >= -0.01 ? by * 0.7 : 0)]);
   return (
     <View>
