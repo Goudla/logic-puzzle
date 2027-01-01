@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** What a character does with its head when nobody touches it. A theme draws as many of these as it has pictures for. */
-export type Look = 'front' | 'shut' | 'lookLeft' | 'left1' | 'left2' | 'left3' | 'lookRight' | 'right1' | 'right2' | 'right3' | 'up1' | 'up' | 'down';
+export type Look = 'front' | 'shut' | 'lookLeft' | 'left1' | 'left2' | 'left3' | 'lookRight' | 'right1' | 'right2' | 'right3' | 'up1' | 'up' | 'down' | 'breatheIn' | 'breatheOut';
 
 const FRAME = 42;
 const HOLD = 900;
@@ -13,6 +13,7 @@ const turn = (side: 'left' | 'right'): [Look, number][] => {
 const acts: readonly (readonly [Look, number][])[] = [
   [['shut', 125], ['front', 0]],
   [['shut', 125], ['front', 0]],
+  [['breatheIn', 620], ['breatheOut', 560], ['front', 0]],
   turn('left'),
   turn('right'),
   [['up1', 60], ['up', 700], ['up1', 60], ['front', 90], ['down', 110], ['front', 90], ['down', 110], ['front', 0]],

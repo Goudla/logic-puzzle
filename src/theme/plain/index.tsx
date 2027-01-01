@@ -13,7 +13,7 @@ import outOfLives from './sounds/outOfLives.wav';
 import won from './sounds/won.wav';
 
 const INK = '#1f2430';
-const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58', landed: 'M32 62H68', inhale: 'M44 64H56', exhale: 'M47 62H53V68H47Z' };
+const mouths: Record<Mood, string> = { calm: 'M36 64H64', happy: 'M32 58Q50 80 68 58', wrong: 'M34 70Q50 54 66 70', sad: 'M36 70Q50 60 64 70', asleep: 'M42 66H58', gather: 'M32 62H68', rising: 'M36 60Q50 68 64 60', top: 'M32 58Q50 80 68 58', falling: 'M36 60Q50 68 64 60', landed: 'M32 58Q50 80 68 58' };
 
 /** A counter with a face: as little as a theme can get away with. */
 function Counter({ mood, size }: { mood: Mood; size: number }) {

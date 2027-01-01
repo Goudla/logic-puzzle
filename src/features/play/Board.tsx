@@ -1,11 +1,11 @@
 import { type ReactNode, memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type AccessibilityActionEvent, Platform, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { Easing, ReduceMotion, FadeIn, FadeOut, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, FadeIn, FadeOut, ZoomIn, ZoomOut, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { G, Mask, Path, Rect } from 'react-native-svg';
 import { type Board as BoardShape, colOf, rowOf } from '../../engine/board';
 import { type Clash, type GameEvent, isPiece } from '../../engine/session';
-import { type PieceMood, type Theme, useTheme } from '../../theme';
+import { type HopStep, type PieceMood, type Theme, useTheme } from '../../theme';
 import { useWords } from '../../words';
 import { motion } from '../../ui/motion';
 import { clockOf } from './use-stories';
@@ -201,7 +201,7 @@ const Cell = memo(function Cell({ index, letter, board, cell, theme, mood, just,
       {letter === 'w' && <WrongTry size={cell} theme={theme} fresh={just && !still} />}
       {isPiece(letter) && (
         <Animated.View entering={just || waits !== undefined ? undefined : arriving} exiting={leaving} pointerEvents="none">
-          <Comes grows at={waits ?? 0} takes={motion.build.rise * 0.8}><Hop times={still ? 0 : won ? hop.times : party ? 1 : 0} after={hop.wait + (row + col) * (won ? hop.step : hop.party)}><Land on={just && !still}><Acting on={tells && just && !still} hurries={hurries}>{(act) => <Piece mood={act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land></Hop></Comes>
+          <Comes grows at={waits ?? 0} takes={motion.build.rise * 0.8}><Hop high={cell * 0.24} times={still ? 0 : won ? hop.times : party ? 1 : 0} after={hop.wait + (row + col) * (won ? hop.step : hop.party)}>{(hop) => <Land on={just && !still}><Acting on={tells && just && !still} hurries={hurries}>{(act) => <Piece mood={hop ?? act ?? feels} size={cell * 0.94} still={still} />}</Acting></Land>}</Hop></Comes>
         </Animated.View>
       )}
     </View>
@@ -358,7 +358,7 @@ const PLAY: readonly (readonly [at: number, act: PieceMood | null])[] = [[story.
 /** The faces of a success, one after another, and a swell for joy as the light from its marker comes home to it. It goes on to the end whatever happens on the rest of the board, only sooner when the next piece has landed. */
 function Acting({ on, hurries, children }: { on: boolean; hurries: boolean; children: (act: PieceMood | null) => ReactNode }) {
   const [acts] = useState(on);
-  const [act, setAct] = useState<PieceMood | null>(null);
+  const [act, setAct] = useState<PieceMood | null>(on ? 'falling' : null);
   const size = useSharedValue(1);
   const began = useRef(0);
   useEffect(() => {
@@ -383,14 +383,24 @@ function Land({ on, children }: { on: boolean; children: ReactNode }) {
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-/** One after another, every piece jumps: when the board is done, and once in the middle of a long run. */
-function Hop({ times, after, children }: { times: number; after: number; children: ReactNode }) {
+/** The steps of one hop, from the moment it begins. */
+const HOP: readonly (readonly [at: number, step: HopStep])[] = [[0, 'gather'], [hop.gather, 'rising'], [hop.gather + hop.high, 'top'], [hop.gather + hop.falls, 'falling']];
+const ONE_HOP = hop.gather + hop.up + hop.down;
+
+/** One after another, every piece jumps: when the board is done, and once in the middle of a long run. Tells which drawn step it is at. */
+export function Hop({ high, times, after, children }: { /** In points. */ high: number; times: number; after: number; children: (step: HopStep | null) => ReactNode }) {
   const up = useSharedValue(0);
+  const [step, setStep] = useState<HopStep | null>(null);
   useEffect(() => {
-    if (times) up.value = withDelay(after, withRepeat(withSequence(withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
+    if (!times) return;
+    up.value = withDelay(after, withRepeat(withSequence(withDelay(hop.gather, withTiming(1, { duration: hop.up, easing: Easing.out(Easing.quad) })), withTiming(0, { duration: hop.down, easing: Easing.in(Easing.quad) })), times));
+    const end = after + times * ONE_HOP;
+    const timers = Array.from({ length: times }, (_, n) => HOP.map(([at, next]) => setTimeout(() => setStep(next), after + n * ONE_HOP + at))).flat();
+    timers.push(setTimeout(() => setStep('landed'), end), setTimeout(() => setStep(null), end + hop.landed));
+    return () => { timers.forEach(clearTimeout); setStep(null); cancelAnimation(up); up.value = 0; };
   }, [times, after, up]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -9 }] }));
-  return <Animated.View style={style}>{children}</Animated.View>;
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: up.value * -high }] }), [high]);
+  return <Animated.View style={style}>{children(step)}</Animated.View>;
 }
 
 /** Arrow keys move, space crosses out, enter places. */

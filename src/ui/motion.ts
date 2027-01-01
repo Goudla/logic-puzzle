@@ -52,8 +52,8 @@ export const motion = {
   face: 750,
   /** How long a piece stays delighted or shocked before it goes back to looking around. */
   feeling: 1600,
-  /** Pieces jump one after another when the board is done. */
-  hop: { wait: 180, step: 45, /** In the middle of a run they are done before the ember leaves. */ party: 20, up: 170, down: 190, times: 3 },
+  /** Pieces jump one after another when the board is done. Each hop is told in drawn steps: it gathers, rises, is at the top from `high` on, falls for the last part, and lands. */
+  hop: { wait: 180, step: 45, /** In the middle of a run they are done before the count goes up. */ party: 20, gather: 60, up: 160, down: 170, high: 110, falls: 210, landed: 170, times: 3 },
   card: 200,
   finish: 260,
   /** When the last piece is home, each life that is left pays its points, one after another. */

@@ -98,7 +98,9 @@ export type MarkStyle = {
 };
 
 /** The last three belong to a success: it comes down with a bump, draws a breath, and blows out the ember. */
-export type PieceMood = 'calm' | 'happy' | 'wrong' | 'landed' | 'inhale' | 'exhale';
+/** The five in the middle are the drawn steps of one hop. A look without pictures of them shows a happy face instead. */
+export type PieceMood = 'calm' | 'happy' | 'wrong' | HopStep;
+export type HopStep = 'gather' | 'rising' | 'top' | 'falling' | 'landed';
 export type Mood = PieceMood | 'sad' | 'asleep';
 /** `pass` is a finger sliding over one more cell. */
 export type Moment = 'note' | 'clear' | 'right' | 'wrong' | 'outOfLives' | 'won' | 'undo' | 'pass';
